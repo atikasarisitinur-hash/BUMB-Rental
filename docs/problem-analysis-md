@@ -1,0 +1,53 @@
+# Problem Analysis
+
+## 1. Latar Belakang
+
+BUMB RENTAL menjalankan usaha persewaan kostum dan perlengkapan pementasan. Berdasarkan wawancara, aktivitas promosi, pemesanan, pemeriksaan inventaris, dan pencatatan transaksi masih dilakukan melalui beberapa media dan cara manual.
+
+Kondisi tersebut menimbulkan hambatan dalam pelayanan pelanggan dan pengelolaan operasional. Salah satu dampak yang disampaikan narasumber adalah pesan pelanggan yang terlambat dibalas atau tidak terbaca sehingga calon penyewa dapat membatalkan niat menyewa.
+
+## 2. Identifikasi Masalah
+
+| Area | Temuan wawancara | Dampak operasional |
+|---|---|---|
+| Pemasaran | Promosi terbatas pada Instagram organisasi dan rekomendasi | Jangkauan informasi belum maksimal |
+| Pelayanan | DM dapat tertimbun dan terlambat dibalas | Permintaan pelanggan berisiko terlewat |
+| Booking | Pesanan tidak dicatat secara terpusat | Riwayat dan status pesanan sulit dipantau |
+| Inventaris | Daftar barang belum lengkap | Pengurus kesulitan mencari barang |
+| Ketersediaan | Dicek manual melalui barang dan riwayat chat | Konfirmasi ketersediaan membutuhkan waktu |
+| Kondisi aset | Belum ada klasifikasi kondisi dan perawatan terstruktur | Kelayakan barang tidak terdokumentasi |
+| Pengembalian | SOP batas pengembalian belum jelas | Terjadi keterlambatan pengembalian |
+| Keuangan | Pencatatan Excel belum mencakup semua transaksi | Rekap pendapatan belum sepenuhnya akurat |
+| Pelanggan | Belum ada database pelanggan | Riwayat penyewaan tidak terpusat |
+| Pengadaan | Barang dibeli atau diperoleh dari sumbangan tanpa penentuan kebutuhan rutin | Perencanaan penambahan inventaris belum terstruktur |
+
+## 3. Analisis Akar Permasalahan
+
+Temuan wawancara menunjukkan bahwa aktivitas usaha belum didukung oleh prosedur operasional dan pencatatan terintegrasi. Informasi tersebar di DM Instagram, WhatsApp, pemeriksaan fisik barang, dan file Excel. Selain itu, beberapa ketentuan operasional—terutama pengembalian barang dan penanganan kondisi barang—belum dirumuskan menjadi SOP yang jelas.
+
+## 4. Kebutuhan Perbaikan
+
+1. Menyediakan satu kanal informasi dan pengajuan booking yang terstruktur.
+2. Membuat database inventaris yang lengkap dan mudah diperbarui.
+3. Mencatat jadwal, status, dan riwayat penyewaan.
+4. Menerapkan pencatatan transaksi dan laporan pendapatan yang konsisten.
+5. Menyimpan data pelanggan dan histori penyewaan.
+6. Menetapkan SOP penyerahan, pengembalian, dan pemeriksaan kondisi barang.
+7. Menyediakan informasi katalog yang lebih lengkap untuk mendukung pemasaran.
+
+## 5. Hubungan Masalah dengan Solusi Sistem
+
+| Masalah | Solusi yang diusulkan |
+|---|---|
+| Pesan pelanggan tertimbun | Form booking terpusat dan dashboard admin |
+| Sulit mencari barang | Database inventaris dan pencarian katalog |
+| Sulit mengetahui ketersediaan | Kalender atau pemeriksaan jadwal booking |
+| Transaksi tidak lengkap | Modul transaksi dan riwayat pembayaran |
+| Pendapatan sulit dipantau | Dashboard dan laporan keuangan |
+| Kondisi barang tidak terdokumentasi | Status kondisi dan catatan perawatan |
+| Tidak ada histori pelanggan | Database customer dan rental history |
+| SOP belum jelas | Dokumentasi ketentuan sewa dan alur operasional |
+
+## 6. Kesimpulan
+
+Permasalahan utama BUMB RENTAL terletak pada belum terintegrasinya proses pemasaran, pemesanan, pengelolaan inventaris, transaksi, dan pelayanan pelanggan. Sistem informasi terintegrasi diharapkan dapat membantu pengurus mengelola informasi secara lebih terstruktur dan meningkatkan kualitas layanan.
