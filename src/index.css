@@ -1,0 +1,65 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --bg-canvas: #F7F5EF;
+    --bg-surface: #FFFFFF;
+    --bg-surface-muted: #EFECE4;
+    --bg-hero-tint: #DCE8E6;
+    --ink-primary: #131F22;
+    --ink-secondary: #485659;
+    --ink-muted: #667578;
+    --action-primary: #1E5657;
+    --action-primary-hover: #29696A;
+    --sand-accent: #D8C39E;
+    --brass-accent: #A87B3E;
+    --sidebar-bg: #131F22;
+    --sidebar-surface: #1B2B2F;
+    --border-subtle: #E2DDD1;
+  }
+
+  .dark {
+    --bg-canvas: #0E1618;
+    --bg-surface: #152124;
+    --bg-surface-muted: #1C2A2D;
+    --bg-hero-tint: #172B2D;
+    --ink-primary: #F2F0EA;
+    --ink-secondary: #BCC7C9;
+    --ink-muted: #8B9A9D;
+    --action-primary: #4BA0A2;
+    --action-primary-hover: #5BB2B4;
+    --sand-accent: #D8C39E;
+    --brass-accent: #C79B5B;
+    --sidebar-bg: #0B1214;
+    --sidebar-surface: #162225;
+    --border-subtle: #243438;
+  }
+
+  html {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+  }
+
+  .font-display {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+  }
+
+  .font-mono-tabular {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

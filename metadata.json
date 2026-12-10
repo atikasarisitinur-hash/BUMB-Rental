@@ -1,0 +1,8 @@
+{
+  "name": "Remix BUMB RENTAL",
+  "description": "BUMB Rental is a modern rental platform offering costumes, clothing, blazers, backdrops, lighting equipment, and stage props for students, organizations, theatre communities, and creative events. Discover rental collections, explore product details, check availability, and book your items through a simple and convenient digital experience. for seamless inventory management and automated scheduling across all bookings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

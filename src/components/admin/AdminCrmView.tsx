@@ -1,0 +1,560 @@
+import * as React from 'react';
+import { MessageSquare, Plus, Search, Shield, Users } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext.tsx';
+import { apiFetch } from '../../lib/api.ts';
+import {
+  formatDateID,
+  formatIDR,
+  getBookingStatusPresentation,
+  getRentalStatusPresentation,
+} from '../../lib/utils.ts';
+import { isAuthorizedAdminEmail } from '../../types/bumb.ts';
+import { Button } from '../ui/button.tsx';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog.tsx';
+import { type FeedbackModalState } from '../ui/feedback-modal.tsx';
+import { Input, Textarea } from '../ui/input.tsx';
+
+export function AdminCrmView({
+  onFeedback,
+}: {
+  onFeedback: (fb: FeedbackModalState) => void;
+}) {
+  const { appUser } = useAuth();
+  const isAdmin = appUser?.role === 'ADMIN';
+
+  const [tab, setTab] = React.useState<'customers' | 'complaints' | 'users'>('customers');
+  const [customers, setCustomers] = React.useState<any[]>([]);
+  const [complaints, setComplaints] = React.useState<any[]>([]);
+  const [systemUsers, setSystemUsers] = React.useState<any[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [search, setSearch] = React.useState('');
+
+  // Customer detail modal
+  const [detail, setDetail] = React.useState<any>(null);
+
+  // Add customer modal
+  const [addOpen, setAddOpen] = React.useState(false);
+  const [newCust, setNewCust] = React.useState({
+    fullName: '',
+    phone: '',
+    email: '',
+    organizationName: '',
+    address: '',
+  });
+
+  const loadAll = React.useCallback(async () => {
+    setLoading(true);
+    try {
+      const [cRes, cmpRes] = await Promise.all([
+        apiFetch<{ customers: any[] }>('/api/admin/customers'),
+        apiFetch<{ complaints: any[] }>('/api/admin/complaints'),
+      ]);
+      setCustomers(cRes.customers);
+      setComplaints(cmpRes.complaints);
+
+      if (isAdmin) {
+        const uRes = await apiFetch<{ users: any[] }>('/api/admin/users');
+        setSystemUsers(uRes.users);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, [isAdmin]);
+
+  React.useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  const openCustomerDetail = async (id: number) => {
+    try {
+      const res = await apiFetch(`/api/admin/customers/${id}`);
+      setDetail(res);
+    } catch (err: any) {
+      onFeedback({
+        open: true,
+        kicker: 'CRM / GAGAL',
+        title: 'Gagal memuat detail pelanggan',
+        description: err.message,
+        tone: 'error',
+      });
+    }
+  };
+
+  const submitAddCustomer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await apiFetch('/api/admin/customers', {
+        method: 'POST',
+        body: JSON.stringify(newCust),
+      });
+      setAddOpen(false);
+      setNewCust({
+        fullName: '',
+        phone: '',
+        email: '',
+        organizationName: '',
+        address: '',
+      });
+      await loadAll();
+      onFeedback({
+        open: true,
+        kicker: 'CRM / TERSIMPAN',
+        title: 'Pelanggan baru ditambahkan',
+        description: 'Data pelanggan kini tersedia untuk pemilihan transaksi rental.',
+        tone: 'success',
+      });
+    } catch (err: any) {
+      onFeedback({
+        open: true,
+        kicker: 'CRM / GAGAL',
+        title: 'Gagal menambahkan pelanggan',
+        description: err.message,
+        tone: 'error',
+      });
+    }
+  };
+
+  const updateComplaint = async (id: number, status: string, resolutionNotes?: string) => {
+    try {
+      await apiFetch(`/api/admin/complaints/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status, resolutionNotes }),
+      });
+      await loadAll();
+      onFeedback({
+        open: true,
+        kicker: 'CRM / LAYANAN PELANGGAN',
+        title: 'Status keluhan diperbarui',
+        description: `Tiket keluhan kini berstatus ${status}.`,
+        tone: 'success',
+      });
+    } catch (err: any) {
+      onFeedback({
+        open: true,
+        kicker: 'CRM / GAGAL',
+        title: 'Gagal memperbarui keluhan',
+        description: err.message,
+        tone: 'error',
+      });
+    }
+  };
+
+  const changeUserRole = async (userId: number, role: string) => {
+    try {
+      await apiFetch(`/api/admin/users/${userId}/role`, {
+        method: 'PATCH',
+        body: JSON.stringify({ role }),
+      });
+      await loadAll();
+      onFeedback({
+        open: true,
+        kicker: 'AKSES / DIPERBARUI',
+        title: 'Hak akses pengguna diperbarui',
+        description: `Role pengguna telah diubah menjadi ${role}.`,
+        tone: 'success',
+      });
+    } catch (err: any) {
+      onFeedback({
+        open: true,
+        kicker: 'AKSES / GAGAL',
+        title: 'Gagal mengubah role',
+        description: err.message,
+        tone: 'error',
+      });
+    }
+  };
+
+  const filteredCustomers = customers.filter((c) => {
+    const q = search.trim().toLowerCase();
+    return (
+      !q ||
+      c.fullName.toLowerCase().includes(q) ||
+      c.phone.toLowerCase().includes(q) ||
+      (c.organizationName || '').toLowerCase().includes(q)
+    );
+  });
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
+            CRM / Hubungan Pelanggan &amp; Layanan
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-semibold">Pelanggan</h1>
+        </div>
+        {tab === 'customers' ? (
+          <Button onClick={() => setAddOpen(true)}>
+            <Plus className="h-4 w-4" />
+            Tambah pelanggan
+          </Button>
+        ) : null}
+      </div>
+
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-1 w-fit rounded-lg border border-[#E2DDD1] bg-white p-1 dark:border-[#263539] dark:bg-[#162124]">
+          <button
+            type="button"
+            onClick={() => setTab('customers')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+              tab === 'customers'
+                ? 'bg-[#356F70] text-white dark:bg-[#4A8E90]'
+                : 'text-[#516063] hover:text-[#182326] dark:text-[#B8C3C5]'
+            }`}
+          >
+            <Users className="h-3.5 w-3.5" />
+            Direktori pelanggan
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('complaints')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+              tab === 'complaints'
+                ? 'bg-[#356F70] text-white dark:bg-[#4A8E90]'
+                : 'text-[#516063] hover:text-[#182326] dark:text-[#B8C3C5]'
+            }`}
+          >
+            <MessageSquare className="h-3.5 w-3.5" />
+            Keluhan &amp; layanan ({complaints.length})
+          </button>
+          {isAdmin ? (
+            <button
+              type="button"
+              onClick={() => setTab('users')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                tab === 'users'
+                  ? 'bg-[#356F70] text-white dark:bg-[#4A8E90]'
+                  : 'text-[#516063] hover:text-[#182326] dark:text-[#B8C3C5]'
+              }`}
+            >
+              <Shield className="h-3.5 w-3.5" />
+              Pengguna &amp; Akses
+            </button>
+          ) : null}
+        </div>
+
+        {tab === 'customers' ? (
+          <div className="relative w-full md:w-72">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C7B7E]" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari nama, telepon, organisasi..."
+              className="pl-9"
+            />
+          </div>
+        ) : null}
+      </div>
+
+      {/* Direktori Pelanggan (Figma Page 12) */}
+      {tab === 'customers' && (
+        <div className="rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-[#E2DDD1] bg-[#F4F2EC]/60 text-xs font-semibold text-[#516063] dark:border-[#263539] dark:bg-[#1D2B2E] dark:text-[#B8C3C5]">
+                <tr>
+                  <th className="px-5 py-3">Pelanggan</th>
+                  <th className="px-5 py-3">Kontak</th>
+                  <th className="px-5 py-3">Organisasi</th>
+                  <th className="px-5 py-3 text-right">Total Booking</th>
+                  <th className="px-5 py-3 text-right">Total Belanja</th>
+                  <th className="px-5 py-3">Terakhir Sewa</th>
+                  <th className="px-5 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+                {loading ? (
+                  <tr>
+                    <td colSpan={7} className="px-5 py-8 text-center text-xs">
+                      Memuat pelanggan...
+                    </td>
+                  </tr>
+                ) : (
+                  filteredCustomers.map((c) => (
+                    <tr
+                      key={c.id}
+                      className="hover:bg-[#F4F2EC]/50 dark:hover:bg-[#1D2B2E]/60"
+                    >
+                      <td className="px-5 py-3.5 font-semibold">{c.fullName}</td>
+                      <td className="px-5 py-3.5 text-xs">
+                        <p className="font-mono-tabular">{c.phone}</p>
+                        {c.email ? (
+                          <p className="text-[#6C7B7E] dark:text-[#8B9A9D]">{c.email}</p>
+                        ) : null}
+                      </td>
+                      <td className="px-5 py-3.5 text-xs">{c.organizationName || '-'}</td>
+                      <td className="px-5 py-3.5 text-right font-mono-tabular">
+                        {c.totalBookings}
+                      </td>
+                      <td className="px-5 py-3.5 text-right font-mono-tabular font-semibold">
+                        {formatIDR(c.totalSpent)}
+                      </td>
+                      <td className="px-5 py-3.5 text-xs tabular-nums">
+                        {formatDateID(c.lastRentalDate)}
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => openCustomerDetail(c.id)}
+                        >
+                          Lihat
+                        </Button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Keluhan Pelanggan */}
+      {tab === 'complaints' && (
+        <div className="rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
+          <div className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+            {complaints.length === 0 ? (
+              <p className="p-6 text-xs text-[#6C7B7E]">Belum ada keluhan pelanggan.</p>
+            ) : (
+              complaints.map((cp) => (
+                <div
+                  key={cp.id}
+                  className="p-5 flex flex-wrap items-start justify-between gap-4"
+                >
+                  <div className="space-y-1 max-w-2xl">
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="font-mono-tabular font-bold">
+                        {cp.complaintCode}
+                      </span>
+                      <span>· {cp.customerName}</span>
+                      <span className="text-[#6C7B7E]">({cp.customerPhone})</span>
+                      <span className="rounded border border-[#D8D3C7] px-1.5 py-0.5 font-semibold">
+                        {cp.priority}
+                      </span>
+                    </div>
+                    <p className="font-semibold text-sm">{cp.subject}</p>
+                    <p className="text-xs text-[#516063] dark:text-[#B8C3C5]">
+                      {cp.description}
+                    </p>
+                    {cp.resolutionNotes ? (
+                      <p className="text-xs text-[#356F70] dark:text-[#7BC0C2]">
+                        Tindak lanjut: {cp.resolutionNotes}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={cp.status}
+                      onChange={(e) =>
+                        updateComplaint(
+                          cp.id,
+                          e.target.value,
+                          e.target.value === 'RESOLVED'
+                            ? 'Diselesaikan oleh tim operasional BUMB RENTAL.'
+                            : cp.resolutionNotes
+                        )
+                      }
+                      className="h-9 rounded-lg border border-[#D8D3C7] bg-white px-2.5 text-xs font-semibold dark:border-[#2C3C40] dark:bg-[#162124]"
+                    >
+                      <option value="OPEN">OPEN</option>
+                      <option value="IN_PROGRESS">IN_PROGRESS</option>
+                      <option value="RESOLVED">RESOLVED</option>
+                      <option value="CLOSED">CLOSED</option>
+                    </select>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* RBAC Users Management (ADMIN only) */}
+      {tab === 'users' && isAdmin && (
+        <div className="space-y-4">
+          <div className="rounded-xl border border-[#D8C39E] bg-[#F5ECD8]/65 px-4 py-3 text-xs text-[#6B4E1B] dark:border-[#68522B] dark:bg-[#3A2E19]/60 dark:text-[#EAD8B1]">
+            Akses Workspace Admin dikunci khusus untuk{' '}
+            <span className="font-semibold">atikasarisitinur@gmail.com</span> dan{' '}
+            <span className="font-semibold">teaterbuih19802@gmail.com</span>. Semua akun Google lain
+            otomatis berstatus Pelanggan (CUSTOMER).
+          </div>
+          <div className="rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[#E2DDD1] bg-[#F4F2EC]/60 text-xs font-semibold text-[#516063] dark:border-[#263539] dark:bg-[#1D2B2E] dark:text-[#B8C3C5]">
+                  <tr>
+                    <th className="px-5 py-3">Nama Pengguna</th>
+                    <th className="px-5 py-3">Email</th>
+                    <th className="px-5 py-3">Status Akses</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+                  {systemUsers.map((u) => {
+                    const allowedAdmin = isAuthorizedAdminEmail(u.email);
+                    return (
+                      <tr key={u.id}>
+                        <td className="px-5 py-3.5 font-semibold">{u.fullName}</td>
+                        <td className="px-5 py-3.5 text-xs">{u.email}</td>
+                        <td className="px-5 py-3.5">
+                          {allowedAdmin ? (
+                            <span className="inline-flex items-center rounded-md border border-[#A8CBCB] bg-[#E8F3F3] px-2.5 py-1 text-xs font-semibold text-[#1E5657] dark:border-[#2E5556] dark:bg-[#183031] dark:text-[#7BC0C2]">
+                              ADMIN RESMI
+                            </span>
+                          ) : u.role !== 'CUSTOMER' ? (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => changeUserRole(u.id, 'CUSTOMER')}
+                            >
+                              Cabut ke CUSTOMER
+                            </Button>
+                          ) : (
+                            <span className="inline-flex items-center rounded-md border border-[#E2DDD1] bg-[#F7F5EF] px-2.5 py-1 text-xs font-semibold text-[#516063] dark:border-[#263539] dark:bg-[#1D2B2E] dark:text-[#B8C3C5]">
+                              CUSTOMER
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Customer Modal */}
+      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+        <DialogContent className="max-w-md p-6">
+          <DialogHeader>
+            <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase">
+              CRM / PELANGGAN BARU
+            </p>
+            <DialogTitle>Tambah Data Pelanggan</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={submitAddCustomer} className="mt-4 space-y-3.5">
+            <Input
+              required
+              placeholder="Nama lengkap *"
+              value={newCust.fullName}
+              onChange={(e) => setNewCust({ ...newCust, fullName: e.target.value })}
+            />
+            <Input
+              required
+              placeholder="Nomor WhatsApp *"
+              value={newCust.phone}
+              onChange={(e) => setNewCust({ ...newCust, phone: e.target.value })}
+            />
+            <Input
+              type="email"
+              placeholder="Email"
+              value={newCust.email}
+              onChange={(e) => setNewCust({ ...newCust, email: e.target.value })}
+            />
+            <Input
+              placeholder="Organisasi / Komunitas"
+              value={newCust.organizationName}
+              onChange={(e) =>
+                setNewCust({ ...newCust, organizationName: e.target.value })
+              }
+            />
+            <Textarea
+              placeholder="Alamat lengkap..."
+              value={newCust.address}
+              onChange={(e) => setNewCust({ ...newCust, address: e.target.value })}
+            />
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="secondary" onClick={() => setAddOpen(false)}>
+                Batal
+              </Button>
+              <Button type="submit">Simpan pelanggan</Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Customer Detail Modal */}
+      <Dialog open={Boolean(detail)} onOpenChange={(o) => !o && setDetail(null)}>
+        <DialogContent className="max-w-2xl p-6">
+          <DialogHeader>
+            <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase">
+              CRM / PROFIL PELANGGAN
+            </p>
+            <DialogTitle>{detail?.customer?.fullName}</DialogTitle>
+          </DialogHeader>
+          {detail ? (
+            <div className="mt-4 space-y-5 text-sm">
+              <div className="rounded-lg bg-[#F4F2EC] p-4 grid grid-cols-2 gap-3 text-xs dark:bg-[#1D2B2E]">
+                <div>
+                  <span className="text-[#6C7B7E]">Telepon: </span>
+                  <span className="font-mono-tabular font-semibold">
+                    {detail.customer.phone}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[#6C7B7E]">Organisasi: </span>
+                  <span className="font-semibold">
+                    {detail.customer.organizationName || '-'}
+                  </span>
+                </div>
+                <div className="col-span-2">
+                  <span className="text-[#6C7B7E]">Alamat: </span>
+                  <span>{detail.customer.address || '-'}</span>
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase text-[#6C7B7E]">
+                  Riwayat Transaksi Sewa ({detail.rentals?.length || 0})
+                </p>
+                {detail.rentals?.length === 0 ? (
+                  <p className="text-xs text-[#6C7B7E]">Belum ada transaksi sewa.</p>
+                ) : (
+                  <div className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+                    {detail.rentals.map((r: any) => {
+                      const rst = getRentalStatusPresentation(r.status);
+                      return (
+                        <div key={r.id} className="py-2 flex justify-between text-xs">
+                          <span className="font-mono-tabular font-semibold">
+                            {r.rentalCode} · {formatDateID(r.startDate)}
+                          </span>
+                          <span>
+                            {formatIDR(r.totalAmount)} ·{' '}
+                            <span className="font-semibold">{rst.label}</span>
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase text-[#6C7B7E]">
+                  Riwayat Booking ({detail.bookings?.length || 0})
+                </p>
+                <div className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+                  {detail.bookings?.map((b: any) => {
+                    const bst = getBookingStatusPresentation(b.status);
+                    return (
+                      <div key={b.id} className="py-2 flex justify-between text-xs">
+                        <span className="font-mono-tabular font-semibold">
+                          {b.bookingCode}
+                        </span>
+                        <span>{bst.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

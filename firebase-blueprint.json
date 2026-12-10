@@ -1,0 +1,559 @@
+{
+  "entities": {
+    "Organization": {
+      "title": "Organization",
+      "description": "Studio and business profile for BUMB RENTAL.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number", "description": "Numeric organization identifier." },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[a-z0-9\\-]+$" },
+        "tagline": { "type": "string", "maxLength": 160 },
+        "contactEmail": { "type": "string", "maxLength": 160 },
+        "contactPhone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 400 },
+        "seeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "slug", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Rental equipment catalog category.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "organizationId": { "type": "number" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[a-z0-9\\-]+$" },
+        "description": { "type": "string", "maxLength": 500 },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "name", "slug", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Catalog rental item (costume, formal wear, backdrop, lighting, prop).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "organizationId": { "type": "number" },
+        "categoryId": { "type": "number" },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[A-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[a-z0-9\\-]+$" },
+        "description": { "type": "string", "maxLength": 2000 },
+        "sizeSpec": { "type": "string", "maxLength": 240 },
+        "materialNote": { "type": "string", "maxLength": 240 },
+        "dailyRate": { "type": "number" },
+        "depositAmount": { "type": "number" },
+        "imageUrl": { "type": "string", "maxLength": 800000 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "categoryId", "sku", "name", "slug", "description", "dailyRate", "depositAmount", "isActive", "createdAt", "updatedAt"]
+    },
+    "Inventory": {
+      "title": "Inventory",
+      "description": "Asset stock quantities, warehouse location, and physical condition.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "organizationId": { "type": "number" },
+        "productId": { "type": "number" },
+        "assetCode": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[A-Z0-9_\\-]+$" },
+        "location": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "totalQuantity": { "type": "number" },
+        "availableQuantity": { "type": "number" },
+        "rentedQuantity": { "type": "number" },
+        "maintenanceQuantity": { "type": "number" },
+        "damagedQuantity": { "type": "number" },
+        "unavailableQuantity": { "type": "number" },
+        "lowStockThreshold": { "type": "number" },
+        "physicalCondition": { "type": "string", "enum": ["BAIK", "PERLU_PERBAIKAN", "BELUM_DIPERIKSA"] },
+        "availabilityStatus": { "type": "string", "enum": ["TERSEDIA", "SEDANG_DISEWA", "PERLU_PERAWATAN", "TIDAK_TERSEDIA"] },
+        "notes": { "type": "string", "maxLength": 600 },
+        "lastInspectedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "productId", "assetCode", "location", "totalQuantity", "availableQuantity", "rentedQuantity", "maintenanceQuantity", "damagedQuantity", "unavailableQuantity", "lowStockThreshold", "physicalCondition", "availabilityStatus", "createdAt", "updatedAt"]
+    },
+    "InventoryMovement": {
+      "title": "InventoryMovement",
+      "description": "Audit log of stock quantity changes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "organizationId": { "type": "number" },
+        "productId": { "type": "number" },
+        "inventoryId": { "type": "number" },
+        "movementType": { "type": "string", "enum": ["INITIAL", "RENTAL_OUT", "RETURN_IN", "MAINTENANCE_OUT", "MAINTENANCE_DONE", "PROCUREMENT_IN", "ADJUSTMENT", "DAMAGED"] },
+        "quantityDelta": { "type": "number" },
+        "referenceCode": { "type": "string", "maxLength": 64 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "performedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "productId", "inventoryId", "movementType", "quantityDelta", "createdAt"]
+    },
+    "RentalPolicy": {
+      "title": "RentalPolicy",
+      "description": "Public SOP rules, lead/grace days, payment instructions, QRIS, and COD config.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "organizationId": { "type": "number" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "summary": { "type": "string", "maxLength": 1500 },
+        "pickupLeadDays": { "type": "number" },
+        "returnGraceDays": { "type": "number" },
+        "identityCardRequired": { "type": "boolean" },
+        "identityRuleText": { "type": "string", "maxLength": 1000 },
+        "minDpPercent": { "type": "number" },
+        "lateFeePerDay": { "type": "number" },
+        "lateFeeRuleText": { "type": "string", "maxLength": 1000 },
+        "damagePolicyText": { "type": "string", "maxLength": 1000 },
+        "paymentInstructions": { "type": "string", "maxLength": 1000 },
+        "qrisImageUrl": { "type": "string", "maxLength": 800000 },
+        "qrisLabel": { "type": "string", "maxLength": 120 },
+        "bankAccountInfo": { "type": "string", "maxLength": 240 },
+        "codEnabled": { "type": "boolean" },
+        "codRuleText": { "type": "string", "maxLength": 1000 },
+        "rulesJson": { "type": "array" },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "title", "pickupLeadDays", "returnGraceDays", "identityCardRequired", "minDpPercent", "lateFeePerDay", "codEnabled", "rulesJson", "createdAt", "updatedAt"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Authenticated user account and RBAC role assignment.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "organizationName": { "type": "string", "maxLength": 160 },
+        "avatarUrl": { "type": "string", "maxLength": 1024 },
+        "role": { "type": "string", "enum": ["ADMIN", "STAFF", "CUSTOMER"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "email", "fullName", "role", "createdAt", "updatedAt"]
+    },
+    "RoleMarker": {
+      "title": "RoleMarker",
+      "description": "Trusted role lookup document keyed by user UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "grantedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "CRM customer profile linked to an owner UID.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "organizationId": { "type": "number" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "number" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "organizationName": { "type": "string", "maxLength": 160 },
+        "address": { "type": "string", "maxLength": 400 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "ownerUid", "fullName", "phone", "createdAt", "updatedAt"]
+    },
+    "RentalBooking": {
+      "title": "RentalBooking",
+      "description": "Customer rental booking request before handover.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "organizationId": { "type": "number" },
+        "bookingCode": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^BR-[A-Z0-9]+$" },
+        "customerId": { "type": "number" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "number" },
+        "startDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "endDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "CANCELLED", "CONVERTED"] },
+        "purpose": { "type": "string", "maxLength": 300 },
+        "preferredPaymentPlan": { "type": "string", "enum": ["DP", "FULL", "COD"] },
+        "customerNotes": { "type": "string", "maxLength": 800 },
+        "adminNotes": { "type": "string", "maxLength": 800 },
+        "estimatedTotal": { "type": "number" },
+        "reviewedByUid": { "type": "string", "maxLength": 128 },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "bookingCode", "customerId", "ownerUid", "startDate", "endDate", "status", "preferredPaymentPlan", "estimatedTotal", "createdAt", "updatedAt"]
+    },
+    "RentalBookingItem": {
+      "title": "RentalBookingItem",
+      "description": "Line item belonging to a RentalBooking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "bookingId": { "type": "number" },
+        "bookingDocId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productId": { "type": "number" },
+        "quantity": { "type": "number" },
+        "dailyRate": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "bookingId", "bookingDocId", "ownerUid", "productId", "quantity", "dailyRate", "subtotal", "createdAt"]
+    },
+    "AvailabilityLock": {
+      "title": "AvailabilityLock",
+      "description": "Non-PII reservation window per product for public availability checks.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationId": { "type": "number" },
+        "productId": { "type": "number" },
+        "kind": { "type": "string", "enum": ["RENTAL", "APPROVED_BOOKING", "PENDING_BOOKING"] },
+        "sourceType": { "type": "string", "enum": ["BOOKING", "RENTAL"] },
+        "sourceId": { "type": "number" },
+        "sourceDocId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "startDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "endDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "quantity": { "type": "number" },
+        "status": { "type": "string", "enum": ["ACTIVE", "RELEASED"] },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "productId", "kind", "sourceType", "sourceId", "sourceDocId", "startDate", "endDate", "quantity", "status", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "RentalTransaction": {
+      "title": "RentalTransaction",
+      "description": "Active or completed rental transaction after approval or direct issuance.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "organizationId": { "type": "number" },
+        "rentalCode": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^RN-[A-Z0-9]+$" },
+        "bookingId": { "type": "number" },
+        "customerId": { "type": "number" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "startDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "endDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "handoverDate": { "type": "string", "maxLength": 20 },
+        "expectedReturnDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "actualReturnDate": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["CONFIRMED", "ONGOING", "OVERDUE", "COMPLETED", "CANCELLED"] },
+        "handoverNotes": { "type": "string", "maxLength": 800 },
+        "returnNotes": { "type": "string", "maxLength": 800 },
+        "subtotalAmount": { "type": "number" },
+        "lateFee": { "type": "number" },
+        "damageFee": { "type": "number" },
+        "additionalCharges": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["UNRECORDED", "PENDING", "PARTIAL", "PAID"] },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "inspectedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "rentalCode", "customerId", "ownerUid", "startDate", "endDate", "expectedReturnDate", "status", "subtotalAmount", "lateFee", "damageFee", "additionalCharges", "discountAmount", "totalAmount", "paidAmount", "paymentStatus", "createdAt", "updatedAt"]
+    },
+    "RentalTransactionItem": {
+      "title": "RentalTransactionItem",
+      "description": "Line item in a RentalTransaction.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "rentalTransactionId": { "type": "number" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productId": { "type": "number" },
+        "quantity": { "type": "number" },
+        "dailyRate": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "returnedQuantity": { "type": "number" },
+        "conditionOnReturn": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "rentalTransactionId", "ownerUid", "productId", "quantity", "dailyRate", "subtotal", "returnedQuantity", "createdAt", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Customer payment submission or admin-recorded payment.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "organizationId": { "type": "number" },
+        "paymentCode": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^PAY-[A-Z0-9]+$" },
+        "rentalTransactionId": { "type": "number" },
+        "customerId": { "type": "number" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "amount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["TRANSFER", "QRIS", "CASH"] },
+        "paymentPlan": { "type": "string", "enum": ["FULL", "DP", "COD"] },
+        "status": { "type": "string", "enum": ["PENDING", "RECORDED", "VOIDED"] },
+        "paymentDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "referenceNote": { "type": "string", "maxLength": 500 },
+        "recordedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "paymentCode", "rentalTransactionId", "customerId", "ownerUid", "amount", "paymentMethod", "paymentPlan", "status", "paymentDate", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Operational, maintenance, or procurement expense.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "organizationId": { "type": "number" },
+        "expenseCode": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^EXP-[A-Z0-9]+$" },
+        "category": { "type": "string", "enum": ["MAINTENANCE", "PROCUREMENT", "OPERATIONAL", "OTHER"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 600 },
+        "amount": { "type": "number" },
+        "expenseDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "referenceCode": { "type": "string", "maxLength": 64 },
+        "recordedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "expenseCode", "category", "title", "amount", "expenseDate", "createdAt"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "SCM vendor or workshop partner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "organizationId": { "type": "number" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "contactPerson": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "address": { "type": "string", "maxLength": 400 },
+        "suppliedCategories": { "type": "string", "maxLength": 300 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "name", "phone", "createdAt"]
+    },
+    "PurchaseOrder": {
+      "title": "PurchaseOrder",
+      "description": "SCM purchase or internal donation procurement order.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "organizationId": { "type": "number" },
+        "poCode": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^PO-[A-Z0-9]+$" },
+        "supplierId": { "type": "number" },
+        "requestType": { "type": "string", "enum": ["PURCHASE", "DONATION"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "reason": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["REQUESTED", "APPROVED", "ORDERED", "RECEIVED", "CANCELLED"] },
+        "totalCost": { "type": "number" },
+        "requestedByUid": { "type": "string", "maxLength": 128 },
+        "approvedByUid": { "type": "string", "maxLength": 128 },
+        "expectedDate": { "type": "string", "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "poCode", "requestType", "title", "status", "totalCost", "createdAt", "updatedAt"]
+    },
+    "PurchaseOrderItem": {
+      "title": "PurchaseOrderItem",
+      "description": "Line item in a PurchaseOrder.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "purchaseOrderId": { "type": "number" },
+        "productId": { "type": "number" },
+        "itemName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "quantity": { "type": "number" },
+        "unitCost": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "receivedQuantity": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "purchaseOrderId", "itemName", "quantity", "unitCost", "subtotal", "receivedQuantity", "createdAt", "updatedAt"]
+    },
+    "GoodsReceipt": {
+      "title": "GoodsReceipt",
+      "description": "Warehouse receiving confirmation for a PurchaseOrder.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "organizationId": { "type": "number" },
+        "receiptCode": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^GR-[A-Z0-9]+$" },
+        "purchaseOrderId": { "type": "number" },
+        "receivedByUid": { "type": "string", "maxLength": 128 },
+        "receivedDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "conditionSummary": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "receiptCode", "purchaseOrderId", "receivedDate", "conditionSummary", "createdAt"]
+    },
+    "MaintenanceRecord": {
+      "title": "MaintenanceRecord",
+      "description": "Asset repair and maintenance workflow ticket.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "organizationId": { "type": "number" },
+        "maintenanceCode": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^MNT-[A-Z0-9]+$" },
+        "productId": { "type": "number" },
+        "inventoryId": { "type": "number" },
+        "issueDescription": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "actionTaken": { "type": "string", "maxLength": 800 },
+        "cost": { "type": "number" },
+        "status": { "type": "string", "enum": ["SCHEDULED", "IN_PROGRESS", "COMPLETED"] },
+        "reportedDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "completedDate": { "type": "string", "maxLength": 20 },
+        "performedBy": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "maintenanceCode", "productId", "issueDescription", "cost", "status", "reportedDate", "createdAt", "updatedAt"]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "Customer service ticket or issue report.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "organizationId": { "type": "number" },
+        "complaintCode": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^CMP-[A-Z0-9]+$" },
+        "customerId": { "type": "number" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "rentalTransactionId": { "type": "number" },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"] },
+        "resolutionNotes": { "type": "string", "maxLength": 800 },
+        "handledByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "complaintCode", "customerId", "ownerUid", "subject", "description", "priority", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/organizations/{orgId}": {
+      "schema": { "$ref": "#/entities/Organization" },
+      "description": "Public studio organization metadata."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Public product catalog categories."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Public rental product catalog items."
+    },
+    "/inventory/{inventoryId}": {
+      "schema": { "$ref": "#/entities/Inventory" },
+      "description": "Public asset stock summary & warehouse condition."
+    },
+    "/inventoryMovements/{movementId}": {
+      "schema": { "$ref": "#/entities/InventoryMovement" },
+      "description": "Staff/Admin stock movement audit records."
+    },
+    "/rentalPolicies/{policyId}": {
+      "schema": { "$ref": "#/entities/RentalPolicy" },
+      "description": "Public SOP rules, lead/grace days, payment & QRIS config."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles keyed by Firebase UID (PII-isolated)."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/RoleMarker" },
+      "description": "Admin role lookup marker keyed by Firebase UID."
+    },
+    "/staff/{userId}": {
+      "schema": { "$ref": "#/entities/RoleMarker" },
+      "description": "Staff role lookup marker keyed by Firebase UID."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "CRM customer records restricted to owner or staff/admin."
+    },
+    "/rentalBookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/RentalBooking" },
+      "description": "Customer booking requests restricted to owner or staff/admin."
+    },
+    "/rentalBookingItems/{itemId}": {
+      "schema": { "$ref": "#/entities/RentalBookingItem" },
+      "description": "Line items for rentalBookings."
+    },
+    "/availabilityLocks/{lockId}": {
+      "schema": { "$ref": "#/entities/AvailabilityLock" },
+      "description": "Non-PII reservation windows used for conflict checking."
+    },
+    "/rentalTransactions/{rentalId}": {
+      "schema": { "$ref": "#/entities/RentalTransaction" },
+      "description": "Active and historical rental transactions."
+    },
+    "/rentalTransactionItems/{itemId}": {
+      "schema": { "$ref": "#/entities/RentalTransactionItem" },
+      "description": "Line items for rentalTransactions."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Customer payment submissions and admin ledger entries."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Staff/Admin operational expense ledger."
+    },
+    "/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "SCM supplier directory."
+    },
+    "/purchaseOrders/{poId}": {
+      "schema": { "$ref": "#/entities/PurchaseOrder" },
+      "description": "SCM procurement orders."
+    },
+    "/purchaseOrderItems/{itemId}": {
+      "schema": { "$ref": "#/entities/PurchaseOrderItem" },
+      "description": "Line items for purchaseOrders."
+    },
+    "/goodsReceipts/{receiptId}": {
+      "schema": { "$ref": "#/entities/GoodsReceipt" },
+      "description": "SCM warehouse goods receipts."
+    },
+    "/maintenanceRecords/{maintId}": {
+      "schema": { "$ref": "#/entities/MaintenanceRecord" },
+      "description": "Asset maintenance and repair tickets."
+    },
+    "/complaints/{complaintId}": {
+      "schema": { "$ref": "#/entities/Complaint" },
+      "description": "Customer complaint tickets restricted to owner or staff/admin."
+    }
+  }
+}
