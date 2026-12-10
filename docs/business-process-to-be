@@ -1,0 +1,63 @@
+# Business Process — TO-BE (Proposed)
+
+Dokumen ini merupakan usulan proses bisnis setelah BUMB RENTAL menggunakan sistem informasi terintegrasi. Alur berikut adalah rancangan yang perlu disesuaikan dengan keputusan pengurus dan fitur aplikasi yang benar-benar diimplementasikan.
+
+## 1. Pencarian dan Pemilihan Barang
+
+1. Pelanggan membuka website BUMB RENTAL.
+2. Pelanggan melihat katalog barang yang memuat informasi produk yang tersedia, seperti nama, foto, kategori, deskripsi, ukuran atau spesifikasi, dan harga sewa apabila telah ditetapkan.
+3. Pelanggan memilih barang dan tanggal penyewaan yang diinginkan.
+4. Sistem menampilkan status ketersediaan berdasarkan data inventaris dan jadwal booking yang tersimpan.
+
+## 2. Pengajuan Booking
+
+1. Pelanggan mengisi formulir booking.
+2. Sistem menyimpan pengajuan dan menghasilkan nomor atau identitas booking.
+3. Status awal booking ditampilkan sebagai `Pending`.
+4. Pengurus menerima dan memeriksa pengajuan melalui dashboard.
+5. Pengurus memverifikasi ketersediaan, detail tanggal, serta ketentuan jaminan.
+6. Pengurus menyetujui atau menolak pengajuan dan memperbarui status booking.
+
+## 3. Persiapan dan Penyerahan Barang
+
+1. Setelah booking disetujui, pengurus menyiapkan barang.
+2. Pengurus mencatat penyerahan barang dan kondisi awalnya.
+3. Pelanggan menyerahkan KTM atau identitas lain sebagai jaminan sesuai kebijakan BUMB.
+4. Barang diserahkan melalui pengambilan di sekretariat atau pengantaran apabila layanan tersebut disepakati.
+5. Status penyewaan diperbarui menjadi `Ongoing`.
+
+## 4. Pengembalian Barang
+
+1. Pengurus memeriksa barang saat dikembalikan.
+2. Kondisi barang setelah penyewaan dicatat.
+3. Jika barang kembali dalam kondisi baik, transaksi dapat ditandai `Returned` dan barang tersedia kembali setelah proses pemeriksaan.
+4. Jika barang rusak atau memerlukan perawatan, status inventaris diperbarui dan barang tidak ditawarkan untuk penyewaan sampai dinyatakan layak.
+5. Jika terlambat, pengurus mencatat keterlambatan. Penerapan denda hanya dilakukan jika kebijakan denda telah ditetapkan BUMB.
+
+## 5. Pengelolaan Admin
+
+Melalui dashboard, pengurus diusulkan dapat:
+- Mengelola data barang, kategori, foto, ukuran, harga, dan jumlah stok.
+- Memantau booking berdasarkan status dan tanggal.
+- Melihat barang yang sedang disewa.
+- Mencatat penyerahan dan pengembalian.
+- Memperbarui kondisi barang.
+- Mengelola data pelanggan dan riwayat penyewaan.
+- Mencatat pembayaran dan transaksi.
+- Melihat ringkasan pendapatan serta laporan transaksi.
+
+## 6. Alur Ringkas
+
+`Pelanggan melihat katalog → Memilih barang dan tanggal → Mengajukan booking → Pengurus memverifikasi → Booking disetujui → Barang diserahkan → Penyewaan berlangsung → Barang dikembalikan → Kondisi diperiksa → Transaksi diselesaikan`
+
+## 7. Aturan yang Masih Memerlukan Keputusan Pengurus
+
+Sebelum alur ini diterapkan, BUMB perlu menetapkan:
+- Durasi dan periode sewa untuk setiap kategori barang.
+- Batas waktu pengembalian.
+- Ketentuan DP atau pembayaran.
+- Bentuk, pencatatan, dan pengembalian jaminan identitas.
+- Kebijakan keterlambatan dan denda (jika ada).
+- Prosedur barang rusak atau hilang.
+- Biaya dan mekanisme pengantaran.
+- Pihak yang berwenang menyetujui booking dan mencatat transaksi.
