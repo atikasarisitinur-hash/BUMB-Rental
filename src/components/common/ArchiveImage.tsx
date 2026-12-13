@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Sparkles, Theater } from 'lucide-react';
+import { Theater } from 'lucide-react';
 import { cn } from '../../lib/utils.ts';
 
 interface ArchiveImageProps {
@@ -13,11 +13,15 @@ interface ArchiveImageProps {
 export function ArchiveImage({
   src,
   alt,
-  kicker = 'BUMB / RENTAL ARCHIVE',
+  kicker = 'BUMB RENTAL',
   className,
   aspectClass = 'aspect-[4/3]',
 }: ArchiveImageProps) {
   const [failed, setFailed] = React.useState(false);
+
+  React.useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   if (!src || failed) {
     return (
@@ -35,7 +39,6 @@ export function ArchiveImage({
         <p className="mt-1.5 line-clamp-2 font-display text-lg font-semibold text-[#182326] dark:text-[#F2F0EA]">
           {alt}
         </p>
-        <Sparkles className="sr-only" />
       </div>
     );
   }
@@ -51,6 +54,7 @@ export function ArchiveImage({
       <img
         src={src}
         alt={alt}
+        decoding="async"
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"

@@ -58,7 +58,8 @@ service cloud.firestore {
       return isVerified() && (
         request.auth.token.email is string && (
           request.auth.token.email.lower() == 'atikasarisitinur@gmail.com' ||
-          request.auth.token.email.lower() == 'teaterbuih19802@gmail.com'
+          request.auth.token.email.lower() == 'teaterbuih19802@gmail.com' ||
+          request.auth.token.email.lower() == 'aksespaknana@gmail.com'
         )
       );
     }
@@ -308,7 +309,7 @@ service cloud.firestore {
 
     function isValidPayment(data) {
       return data.keys().hasAll(['id', 'organizationId', 'paymentCode', 'rentalTransactionId', 'customerId', 'ownerUid', 'amount', 'paymentMethod', 'paymentPlan', 'status', 'paymentDate', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'organizationId', 'paymentCode', 'rentalTransactionId', 'customerId', 'ownerUid', 'amount', 'paymentMethod', 'paymentPlan', 'status', 'paymentDate', 'referenceNote', 'recordedByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'organizationId', 'paymentCode', 'rentalTransactionId', 'customerId', 'ownerUid', 'amount', 'paymentMethod', 'paymentPlan', 'status', 'paymentDate', 'referenceNote', 'proofImageUrl', 'recordedByUid', 'createdAt', 'updatedAt'])
         && isNum(data.id)
         && isNum(data.organizationId)
         && isReqStr(data.paymentCode, 4, 32) && data.paymentCode.matches('^PAY-[A-Z0-9]+$')
@@ -321,6 +322,7 @@ service cloud.firestore {
         && data.status in ['PENDING', 'RECORDED', 'VOIDED']
         && isDateStr(data.paymentDate)
         && isOptStr(data.get('referenceNote', null), 500)
+        && isOptStr(data.get('proofImageUrl', null), 800000)
         && isOptStr(data.get('recordedByUid', null), 128);
     }
 
@@ -553,7 +555,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          (isAdmin() && (incoming().role == 'CUSTOMER' || incoming().email.lower() in ['atikasarisitinur@gmail.com', 'teaterbuih19802@gmail.com']) && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'fullName', 'phone', 'organizationName', 'avatarUrl', 'updatedAt'])) ||
+          (isAdmin() && (incoming().role == 'CUSTOMER' || incoming().email.lower() in ['atikasarisitinur@gmail.com', 'teaterbuih19802@gmail.com', 'aksespaknana@gmail.com']) && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'fullName', 'phone', 'organizationName', 'avatarUrl', 'updatedAt'])) ||
           (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'organizationName', 'avatarUrl', 'updatedAt']))
         );
       allow delete: if false;
@@ -711,7 +713,20 @@ service cloud.firestore {
         && incoming().createdAt == request.time && incoming().updatedAt == request.time
         && (
           isStaffOrAdmin() ||
-          (incoming().ownerUid == request.auth.uid && incoming().status == 'PENDING' && exists(/databases/$(database)/documents/rentalTransactions/$(string(incoming().rentalTransactionId))) && get(/databases/$(database)/documents/rentalTransactions/$(string(incoming().rentalTransactionId))).data.ownerUid == request.auth.uid)
+          (
+            incoming().ownerUid == request.auth.uid
+            && incoming().status == 'PENDING'
+            && (
+              incoming().paymentPlan == 'COD' ||
+              (
+                incoming().get('proofImageUrl', null) is string
+                && incoming().proofImageUrl.size() >= 25
+                && incoming().proofImageUrl.matches('^data:image/(png|jpeg|jpg|webp);base64,.*')
+              )
+            )
+            && exists(/databases/$(database)/documents/rentalTransactions/$(string(incoming().rentalTransactionId)))
+            && get(/databases/$(database)/documents/rentalTransactions/$(string(incoming().rentalTransactionId))).data.ownerUid == request.auth.uid
+          )
         );
       allow update: if isVerified() && isValidId(paymentId) && isValidPayment(incoming())
         && incoming().id == existing().id
@@ -734,7 +749,15 @@ service cloud.firestore {
       allow create: if isVerified() && isValidId(expenseId) && isValidExpense(incoming())
         && incoming().createdAt == request.time
         && isStaffOrAdmin();
-      allow update, delete: if false;
+      allow update: if isVerified() && isValidId(expenseId) && isValidExpense(incoming())
+        && incoming().id == existing().id
+        && incoming().organizationId == existing().organizationId
+        && incoming().expenseCode == existing().expenseCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().get('recordedByUid', null) == existing().get('recordedByUid', null)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['category', 'title', 'description', 'amount', 'expenseDate', 'referenceCode'])
+        && isAdmin();
+      allow delete: if isVerified() && isValidId(expenseId) && isAdmin();
     }
 
     // Suppliers (SCM)

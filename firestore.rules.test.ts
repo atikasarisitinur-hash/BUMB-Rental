@@ -129,9 +129,53 @@ export const DIRTY_DOZEN_PAYLOADS: AdversarialCase[] = [
   },
 ];
 
+export const PAYMENT_PROOF_CASES: AdversarialCase[] = [
+  {
+    id: 'PAY-01',
+    name: 'Non-COD Customer Payment Submission Without Proof Image',
+    collection: 'payments/778',
+    operation: 'create',
+    actor: { uid: 'cust-1', email: 'cust@example.com', emailVerified: true, role: 'CUSTOMER' },
+    payload: {
+      id: 778,
+      paymentCode: 'PAY-778',
+      rentalTransactionId: 1,
+      customerId: 1,
+      ownerUid: 'cust-1',
+      amount: 250000,
+      paymentMethod: 'TRANSFER',
+      paymentPlan: 'FULL',
+      status: 'PENDING_VERIFICATION',
+      paymentDate: '2026-12-12',
+    },
+    expectedResult: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'PAY-02',
+    name: 'COD Customer Payment Submission Without Proof Image',
+    collection: 'payments/779',
+    operation: 'create',
+    actor: { uid: 'cust-1', email: 'cust@example.com', emailVerified: true, role: 'CUSTOMER' },
+    payload: {
+      id: 779,
+      paymentCode: 'PAY-779',
+      rentalTransactionId: 1,
+      customerId: 1,
+      ownerUid: 'cust-1',
+      amount: 250000,
+      paymentMethod: 'CASH',
+      paymentPlan: 'COD',
+      status: 'PENDING_VERIFICATION',
+      paymentDate: '2026-12-12',
+    },
+    expectedResult: 'ALLOW',
+  },
+];
+
 export function verifyDirtyDozenSpecs(): boolean {
   return (
     DIRTY_DOZEN_PAYLOADS.length === 12 &&
     DIRTY_DOZEN_PAYLOADS.every((c) => c.expectedResult === 'PERMISSION_DENIED')
   );
 }
+

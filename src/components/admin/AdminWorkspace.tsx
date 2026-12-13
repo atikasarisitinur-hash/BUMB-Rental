@@ -19,7 +19,9 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.tsx';
+import { apiFetch } from '../../lib/api.ts';
 import { isAuthorizedAdminUser } from '../../types/bumb.ts';
 import { AuthPanel } from '../auth/AuthPanel.tsx';
 import { Button } from '../ui/button.tsx';
@@ -33,19 +35,45 @@ import { AdminRentalsView } from './AdminRentalsView.tsx';
 import { AdminScmView } from './AdminScmView.tsx';
 import { AdminSopView } from './AdminSopView.tsx';
 
+const VALID_ADMIN_SECTIONS: AdminSection[] = [
+  'dashboard',
+  'bookings',
+  'rentals',
+  'returns',
+  'inventory',
+  'maintenance',
+  'customers',
+  'finance',
+  'analytics',
+  'procurement',
+  'suppliers',
+  'sop',
+];
+
 export function AdminWorkspace({
   onBackToCatalog,
 }: {
   onBackToCatalog: () => void;
 }) {
   const { appUser, loading, darkMode, toggleDarkMode, logout } = useAuth();
+  const { section: routeSection } = useParams<{ section?: string }>();
+  const routerNavigate = useNavigate();
 
-  const [section, setSection] = React.useState<AdminSection>('dashboard');
+  const section: AdminSection = VALID_ADMIN_SECTIONS.includes(routeSection as AdminSection)
+    ? (routeSection as AdminSection)
+    : 'dashboard';
+
   const [selectedBookingId, setSelectedBookingId] = React.useState<number | undefined>(
     undefined
   );
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [globalSearch, setGlobalSearch] = React.useState('');
+  const [sidebarCounts, setSidebarCounts] = React.useState<{
+    pendingBookingsCount: number;
+    returnScheduleCount: number;
+    overdueRentalsCount: number;
+    openComplaintsCount: number;
+  } | null>(null);
 
   const [feedback, setFeedback] = React.useState<FeedbackModalState>({
     open: false,
@@ -54,11 +82,33 @@ export function AdminWorkspace({
     description: '',
   });
 
-  const navigate = (next: AdminSection, bookingId?: number) => {
-    setSelectedBookingId(bookingId);
-    setSection(next);
-    setMobileMenuOpen(false);
-  };
+  React.useEffect(() => {
+    if (!appUser || !isAuthorizedAdminUser(appUser)) return;
+    let active = true;
+    apiFetch<{
+      pendingBookingsCount: number;
+      returnScheduleCount: number;
+      overdueRentalsCount: number;
+      openComplaintsCount: number;
+    }>('/api/admin/sidebar-counts')
+      .then((res) => {
+        if (active) setSidebarCounts(res);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [appUser, section]);
+
+  const navigate = React.useCallback(
+    (next: AdminSection, bookingId?: number) => {
+      setSelectedBookingId(bookingId);
+      setMobileMenuOpen(false);
+      const target = next === 'dashboard' ? '/admin' : `/admin/${next}`;
+      routerNavigate(target);
+    },
+    [routerNavigate]
+  );
 
   // Auth & RBAC gate
   if (loading) {
@@ -84,8 +134,8 @@ export function AdminWorkspace({
             </h1>
             <p className="mt-1.5 text-xs leading-relaxed text-[#485659] dark:text-[#BCC7C9]">
               {!appUser
-                ? 'Workspace Admin hanya dapat diakses menggunakan akun Google Admin resmi (atikasarisitinur@gmail.com atau teaterbuih19802@gmail.com).'
-                : `Akun aktif (${appUser.email}) tidak memiliki akses Workspace Admin. Masuk dengan atikasarisitinur@gmail.com atau teaterbuih19802@gmail.com, atau kembali ke Portal Pelanggan.`}
+                ? 'Workspace Admin hanya dapat diakses menggunakan akun Admin resmi (atikasarisitinur@gmail.com, teaterbuih19802@gmail.com, atau aksespaknana@gmail.com).'
+                : `Akun aktif (${appUser.email}) tidak memiliki akses Workspace Admin. Masuk dengan atikasarisitinur@gmail.com, teaterbuih19802@gmail.com, atau aksespaknana@gmail.com, atau kembali ke Portal Pelanggan.`}
             </p>
           </div>
 
@@ -124,11 +174,15 @@ export function AdminWorkspace({
     {
       group: 'WORKSPACE',
       items: [
-        { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-        { key: 'bookings', label: 'Booking', icon: Inbox },
+        { key: 'dashboard', label: 'Dashboard & Analitik', icon: LayoutDashboard },
+        { key: 'bookings', label: 'Pengajuan Sewa', icon: Inbox },
         { key: 'rentals', label: 'Rental aktif', icon: CalendarClock },
         { key: 'returns', label: 'Pengembalian', icon: ClipboardCheck },
       ],
+    },
+    {
+      group: 'FINANCE',
+      items: [{ key: 'finance', label: 'Keuangan & Kas', icon: Wallet }],
     },
     {
       group: 'ASSET MANAGEMENT',
@@ -140,10 +194,6 @@ export function AdminWorkspace({
     {
       group: 'RELATIONSHIP',
       items: [{ key: 'customers', label: 'Pelanggan', icon: Users }],
-    },
-    {
-      group: 'FINANCE',
-      items: [{ key: 'finance', label: 'Keuangan', icon: Wallet }],
     },
     {
       group: 'SUPPLY CHAIN',
@@ -159,14 +209,15 @@ export function AdminWorkspace({
   ];
 
   const sectionTitleMap: Record<AdminSection, string> = {
-    dashboard: 'Dashboard',
-    bookings: 'Booking',
+    dashboard: 'Dashboard & Analitik',
+    bookings: 'Pengajuan Sewa',
     rentals: 'Rental aktif',
     returns: 'Pengembalian',
     inventory: 'Inventaris',
     maintenance: 'Perawatan',
     customers: 'Pelanggan',
-    finance: 'Keuangan',
+    finance: 'Keuangan & Kas',
+    analytics: 'Dashboard & Analitik',
     procurement: 'Pengadaan',
     suppliers: 'Pemasok',
     sop: 'SOP & Regulasi',
@@ -201,20 +252,47 @@ export function AdminWorkspace({
               </p>
               {grp.items.map((item) => {
                 const Icon = item.icon;
-                const active = section === item.key;
+                const active =
+                  section === item.key ||
+                  (item.key === 'dashboard' && section === 'analytics');
+                const badgeCount =
+                  item.key === 'bookings'
+                    ? sidebarCounts?.pendingBookingsCount ?? 0
+                    : item.key === 'returns'
+                    ? sidebarCounts?.returnScheduleCount ?? 0
+                    : item.key === 'customers'
+                    ? sidebarCounts?.openComplaintsCount ?? 0
+                    : 0;
+                const isOverdueHighlight =
+                  item.key === 'returns' && (sidebarCounts?.overdueRentalsCount ?? 0) > 0;
                 return (
                   <button
                     key={item.key}
                     type="button"
                     onClick={() => navigate(item.key)}
-                    className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
+                    className={`w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
                       active
                         ? 'bg-[#356F70] text-white'
                         : 'text-[#C8D1D3] hover:bg-[#213034] hover:text-white'
                     }`}
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{item.label}</span>
+                    <span className="flex min-w-0 items-center gap-3">
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {badgeCount > 0 ? (
+                      <span
+                        className={`shrink-0 rounded px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold ${
+                          isOverdueHighlight
+                            ? 'bg-[#8B2B2B] text-white'
+                            : active
+                            ? 'bg-white/20 text-white'
+                            : 'bg-[#26383D] text-[#D8C6A2]'
+                        }`}
+                      >
+                        {badgeCount}
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
@@ -227,10 +305,10 @@ export function AdminWorkspace({
       <div className="border-t border-[#263539] p-4 space-y-3">
         <div className="flex items-center gap-3 rounded-lg bg-[#213034] p-2.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#356F70] text-xs font-bold text-white">
-            TB
+            BR
           </div>
           <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-white">Teater Buih</p>
+            <p className="truncate text-xs font-semibold text-white">Tim BUMB RENTAL</p>
             <p className="truncate text-[11px] text-[#8B9A9D]">
               {appUser.role === 'ADMIN' ? 'Admin workspace' : 'Staff workspace'}
             </p>
@@ -292,11 +370,18 @@ export function AdminWorkspace({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (globalSearch.trim().toUpperCase().startsWith('BR-')) {
+                const q = globalSearch.trim();
+                const upper = q.toUpperCase();
+                if (!q) return;
+                if (upper.startsWith('BR-')) {
                   navigate('bookings');
-                } else if (globalSearch.trim().toUpperCase().startsWith('RN-')) {
+                } else if (upper.startsWith('RN-')) {
                   navigate('rentals');
-                } else if (globalSearch.trim()) {
+                } else if (upper.startsWith('PAY-') || upper.startsWith('EXP-')) {
+                  navigate('finance');
+                } else if (q.startsWith('08') || q.startsWith('+62') || q.includes('@')) {
+                  navigate('customers');
+                } else {
                   navigate('inventory');
                 }
               }}
@@ -307,9 +392,19 @@ export function AdminWorkspace({
                 type="text"
                 value={globalSearch}
                 onChange={(e) => setGlobalSearch(e.target.value)}
-                placeholder="Cari booking, barang, pelanggan…"
-                className="h-9 w-full rounded-lg border border-[#E2DDD1] bg-[#F4F2EC] pl-9 pr-3 text-xs focus:outline-none focus:ring-2 focus:ring-[#356F70] dark:border-[#263539] dark:bg-[#1D2B2E]"
+                placeholder="Cari penyewaan, barang, pelanggan…"
+                className="h-9 w-full rounded-lg border border-[#E2DDD1] bg-[#F4F2EC] pl-9 pr-8 text-xs focus:outline-none focus:ring-2 focus:ring-[#356F70] dark:border-[#263539] dark:bg-[#1D2B2E]"
               />
+              {globalSearch ? (
+                <button
+                  type="button"
+                  aria-label="Bersihkan pencarian"
+                  onClick={() => setGlobalSearch('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6C7B7E] hover:text-[#182326] cursor-pointer dark:hover:text-[#F2F0EA]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              ) : null}
             </form>
 
             <button
@@ -332,29 +427,54 @@ export function AdminWorkspace({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1360px] w-full mx-auto">
-          {section === 'dashboard' && <AdminDashboardView onNavigate={navigate} />}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 xl:px-10 w-full">
+          {(section === 'dashboard' || section === 'analytics') && (
+            <AdminDashboardView
+              onNavigate={navigate}
+              scrollToAnalytics={section === 'analytics'}
+            />
+          )}
           {section === 'bookings' && (
             <AdminBookingsView
               initialBookingId={selectedBookingId}
+              externalSearch={globalSearch}
               onFeedback={setFeedback}
               onOpenRentals={() => navigate('rentals')}
             />
           )}
           {section === 'rentals' && (
-            <AdminRentalsView defaultTab="active" onFeedback={setFeedback} />
+            <AdminRentalsView
+              defaultTab="active"
+              externalSearch={globalSearch}
+              onFeedback={setFeedback}
+            />
           )}
           {section === 'returns' && (
-            <AdminRentalsView defaultTab="returns" onFeedback={setFeedback} />
+            <AdminRentalsView
+              defaultTab="returns"
+              externalSearch={globalSearch}
+              onFeedback={setFeedback}
+            />
           )}
           {section === 'inventory' && (
-            <AdminInventoryProductsView onFeedback={setFeedback} />
+            <AdminInventoryProductsView
+              externalSearch={globalSearch}
+              onFeedback={setFeedback}
+            />
           )}
           {section === 'maintenance' && (
             <AdminScmView defaultTab="maintenance" onFeedback={setFeedback} />
           )}
-          {section === 'customers' && <AdminCrmView onFeedback={setFeedback} />}
-          {section === 'finance' && <AdminFinanceView onFeedback={setFeedback} />}
+          {section === 'customers' && (
+            <AdminCrmView externalSearch={globalSearch} onFeedback={setFeedback} />
+          )}
+          {section === 'finance' && (
+            <AdminFinanceView
+              externalSearch={globalSearch}
+              onFeedback={setFeedback}
+              onOpenAnalytics={() => navigate('analytics')}
+            />
+          )}
           {section === 'procurement' && (
             <AdminScmView defaultTab="procurement" onFeedback={setFeedback} />
           )}

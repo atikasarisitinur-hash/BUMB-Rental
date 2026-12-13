@@ -31,6 +31,12 @@ import {
   OperationType,
   reconnectFirestore,
 } from './firebase.ts';
+import {
+  addDaysWIB,
+  getTodayWIB,
+  isValidIndonesianPhone,
+  normalizeIndonesianPhone,
+} from './utils.ts';
 
 const ORG_ID = 1;
 
@@ -56,7 +62,7 @@ function normalizeDates<T extends Record<string, any>>(obj: T): T {
 }
 
 function todayStr(): string {
-  return new Date().toISOString().slice(0, 10);
+  return getTodayWIB();
 }
 
 function shiftDate(dateStr: string, offsetDays: number): string {
@@ -67,9 +73,7 @@ function shiftDate(dateStr: string, offsetDays: number): string {
 }
 
 function addDaysFromToday(offsetDays: number): string {
-  const dt = new Date();
-  dt.setUTCDate(dt.getUTCDate() + offsetDays);
-  return dt.toISOString().slice(0, 10);
+  return addDaysWIB(offsetDays);
 }
 
 function computeRentalDays(startDate: string, endDate: string): number {
@@ -124,8 +128,10 @@ function hashUidToPositiveInt(uid: string): number {
   return (h >>> 0) + 1000;
 }
 
+let idSeqCounter = 0;
 function generateId(offset = 0): number {
-  return Date.now() * 100 + (offset % 100);
+  idSeqCounter = (idSeqCounter + 1) % 100;
+  return Date.now() * 100 + ((offset + idSeqCounter) % 100);
 }
 
 // ==========================================
@@ -179,7 +185,7 @@ export const DEFAULT_POLICY: RentalPolicy = {
       code: 'SOP-03',
       title: 'Pembayaran & Penguncian Jadwal Setelah Disetujui',
       description:
-        'Setelah permintaan booking disetujui admin, penyewa wajib melakukan pembayaran DP minimal 50% atau pelunasan melalui Transfer/QRIS/Tunai untuk mengunci unit sebelum serah terima.',
+        'Setelah pengajuan penyewaan disetujui Tim BUMB RENTAL, penyewa wajib melakukan pembayaran DP minimal 50% atau pelunasan melalui Transfer/QRIS/Tunai untuk mengunci unit sebelum serah terima.',
     },
     {
       id: 'sop-4',
@@ -272,7 +278,7 @@ const DEFAULT_PRODUCTS_RAW = [
     materialNote: 'Katun tebal & batik tulis arsip',
     dailyRate: 55000,
     depositAmount: 80000,
-    imageUrl: '/src/assets/images/kostum_bangsawan_teater_1796568572887.jpg',
+    imageUrl: '/src/assets/images/kostum_beskap_demang_1797150482831.jpg',
     isActive: true,
   },
   {
@@ -304,7 +310,7 @@ const DEFAULT_PRODUCTS_RAW = [
     materialNote: 'Gabardin katun tahan kusut',
     dailyRate: 45000,
     depositAmount: 60000,
-    imageUrl: '/src/assets/images/setelan_formal_kasual_1796568572722.jpg',
+    imageUrl: '/src/assets/images/mantel_detektif_trench_1797150485016.jpg',
     isActive: true,
   },
   {
@@ -368,7 +374,7 @@ const DEFAULT_PRODUCTS_RAW = [
     materialNote: 'Kayu pinus finishing walnut matte',
     dailyRate: 60000,
     depositAmount: 75000,
-    imageUrl: '/src/assets/images/properti_panggung_arsip_1796568592378.jpg',
+    imageUrl: '/src/assets/images/meja_kursi_lipat_klasik_1797150484675.jpg',
     isActive: true,
   },
 ];
@@ -606,6 +612,35 @@ export async function ensureAdminSeeded(adminUid: string): Promise<void> {
                 updatedAt: serverTimestamp(),
               })
             );
+          }
+          const legacyImageUpgrades: Array<{ id: string; legacyUrl: string; nextUrl: string }> = [
+            {
+              id: '2',
+              legacyUrl: '/src/assets/images/kostum_bangsawan_teater_1796568572887.jpg',
+              nextUrl: '/src/assets/images/kostum_beskap_demang_1797150482831.jpg',
+            },
+            {
+              id: '4',
+              legacyUrl: '/src/assets/images/setelan_formal_kasual_1796568572722.jpg',
+              nextUrl: '/src/assets/images/mantel_detektif_trench_1797150485016.jpg',
+            },
+            {
+              id: '8',
+              legacyUrl: '/src/assets/images/properti_panggung_arsip_1796568592378.jpg',
+              nextUrl: '/src/assets/images/meja_kursi_lipat_klasik_1797150484675.jpg',
+            },
+          ];
+          for (const upg of legacyImageUpgrades) {
+            const pRef = doc(db, 'products', upg.id);
+            const pSnap = await withOfflineRetry(() => getDoc(pRef));
+            if (pSnap.exists() && pSnap.data()?.imageUrl === upg.legacyUrl) {
+              await withOfflineRetry(() =>
+                updateDoc(pRef, {
+                  imageUrl: upg.nextUrl,
+                  updatedAt: serverTimestamp(),
+                })
+              );
+            }
           }
         } catch {
           // ignore transient sync failure
@@ -1294,7 +1329,7 @@ export async function ensureAdminSeeded(adminUid: string): Promise<void> {
           status: 'IN_PROGRESS',
           reportedDate: addDaysFromToday(-2),
           completedDate: null,
-          performedBy: 'Divisi Kostum Teater Buih',
+          performedBy: 'Tim BUMB RENTAL',
         },
         {
           id: 2,
@@ -1486,7 +1521,7 @@ export async function syncFirebaseUserProfile(
 async function requireAppUser(): Promise<AppUser> {
   const user = await syncFirebaseUserProfile();
   if (!user) {
-    throw new Error('Silakan masuk dengan akun Google Anda terlebih dahulu.');
+    throw new Error('Silakan masuk ke akun Anda terlebih dahulu.');
   }
   return user;
 }
@@ -1495,7 +1530,7 @@ async function requireStaffOrAdmin(): Promise<AppUser> {
   const user = await requireAppUser();
   if (!isAuthorizedAdminUser(user)) {
     throw new Error(
-      'Akses Workspace Admin hanya diizinkan untuk atikasarisitinur@gmail.com dan teaterbuih19802@gmail.com.'
+      'Akses Workspace Admin hanya diizinkan untuk atikasarisitinur@gmail.com, teaterbuih19802@gmail.com, dan aksespaknana@gmail.com.'
     );
   }
   return user;
@@ -1505,7 +1540,7 @@ async function requireAdmin(): Promise<AppUser> {
   const user = await requireAppUser();
   if (!isAuthorizedAdminUser(user)) {
     throw new Error(
-      'Akses Workspace Admin hanya diizinkan untuk atikasarisitinur@gmail.com dan teaterbuih19802@gmail.com.'
+      'Akses Workspace Admin hanya diizinkan untuk atikasarisitinur@gmail.com, teaterbuih19802@gmail.com, dan aksespaknana@gmail.com.'
     );
   }
   return user;
@@ -1535,6 +1570,28 @@ async function loadCatalogEntities(): Promise<{
       };
     }
 
+    const upgradedProds = prods.map((p) => {
+      if (
+        p.id === 2 &&
+        p.imageUrl === '/src/assets/images/kostum_bangsawan_teater_1796568572887.jpg'
+      ) {
+        return { ...p, imageUrl: '/src/assets/images/kostum_beskap_demang_1797150482831.jpg' };
+      }
+      if (
+        p.id === 4 &&
+        p.imageUrl === '/src/assets/images/setelan_formal_kasual_1796568572722.jpg'
+      ) {
+        return { ...p, imageUrl: '/src/assets/images/mantel_detektif_trench_1797150485016.jpg' };
+      }
+      if (
+        p.id === 8 &&
+        p.imageUrl === '/src/assets/images/properti_panggung_arsip_1796568592378.jpg'
+      ) {
+        return { ...p, imageUrl: '/src/assets/images/meja_kursi_lipat_klasik_1797150484675.jpg' };
+      }
+      return p;
+    });
+
     return {
       cats: [...cats]
         .map((c) =>
@@ -1543,7 +1600,7 @@ async function loadCatalogEntities(): Promise<{
             : c
         )
         .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id),
-      prods,
+      prods: upgradedProds,
       invs,
     };
   } catch (err) {
@@ -1667,9 +1724,14 @@ export async function dispatchApiRequest<T>(
     const user = await requireAppUser();
     const fullName = body.fullName?.trim();
     if (!fullName) throw new Error('Nama lengkap tidak boleh kosong.');
+    const rawPhone = body.phone?.trim() || '';
+    if (rawPhone && !isValidIndonesianPhone(rawPhone)) {
+      throw new Error('Format nomor HP/WhatsApp tidak valid. Gunakan awalan 08 atau +62 (10–14 digit).');
+    }
+    const normalizedPhone = rawPhone ? normalizeIndonesianPhone(rawPhone) : null;
     const updates = {
       fullName,
-      phone: body.phone?.trim() || null,
+      phone: normalizedPhone,
       organizationName: body.organizationName?.trim() || null,
       updatedAt: serverTimestamp(),
     };
@@ -1725,7 +1787,7 @@ export async function dispatchApiRequest<T>(
       }
       if (role !== 'CUSTOMER' && !isAuthorizedAdminEmail(targetEmail)) {
         throw new Error(
-          'Workspace Admin dikunci hanya untuk atikasarisitinur@gmail.com dan teaterbuih19802@gmail.com.'
+          'Workspace Admin dikunci hanya untuk atikasarisitinur@gmail.com, teaterbuih19802@gmail.com, dan aksespaknana@gmail.com.'
         );
       }
 
@@ -1819,6 +1881,60 @@ export async function dispatchApiRequest<T>(
         inventory: inv,
       },
     } as T;
+  }
+
+  const catalogScheduleMatch = path.match(/^\/api\/catalog\/(\d+)\/schedule$/);
+  if (catalogScheduleMatch && method === 'GET') {
+    const id = Number(catalogScheduleMatch[1]);
+    const daysCount = Math.min(30, Math.max(7, Number(searchParams.get('days') || 14)));
+    const [{ prods, invs }, locks] = await Promise.all([
+      loadCatalogEntities(),
+      listOrgCollection<any>('availabilityLocks', 500).catch(() => []),
+    ]);
+    const product = prods.find((p) => p.id === id);
+    if (!product) throw new Error('Produk tidak ditemukan.');
+    const inv = invs.find((i) => i.productId === id);
+    const totalQuantity = inv?.totalQuantity ?? 0;
+    const blocked =
+      (inv?.maintenanceQuantity ?? 0) +
+      (inv?.damagedQuantity ?? 0) +
+      (inv?.unavailableQuantity ?? 0);
+    const usableStock =
+      !product.isActive || inv?.availabilityStatus === 'TIDAK_TERSEDIA'
+        ? 0
+        : Math.max(0, totalQuantity - blocked);
+
+    const productLocks = locks.filter(
+      (lk) => lk.status === 'ACTIVE' && lk.productId === id
+    );
+    const baseToday = todayStr();
+    const days = Array.from({ length: daysCount }, (_, offset) => {
+      const date = shiftDate(baseToday, offset);
+      const reservedQty = productLocks
+        .filter(
+          (lk) =>
+            (lk.kind === 'RENTAL' || lk.kind === 'APPROVED_BOOKING') &&
+            lk.startDate <= date &&
+            lk.endDate >= date
+        )
+        .reduce((acc, lk) => acc + lk.quantity, 0);
+      const pendingQty = productLocks
+        .filter(
+          (lk) =>
+            lk.kind === 'PENDING_BOOKING' &&
+            lk.startDate <= date &&
+            lk.endDate >= date
+        )
+        .reduce((acc, lk) => acc + lk.quantity, 0);
+      return {
+        date,
+        usableStock,
+        reservedQty,
+        pendingQty,
+        availableQty: Math.max(0, usableStock - reservedQty),
+      };
+    });
+    return { productId: id, usableStock, days } as T;
   }
 
   // ---- AVAILABILITY CHECK ----
@@ -1926,8 +2042,12 @@ export async function dispatchApiRequest<T>(
     } = body;
 
     if (!fullName?.trim() || !phone?.trim()) {
-      throw new Error('Nama lengkap dan nomor WhatsApp wajib diisi.');
+      throw new Error('Nama lengkap dan nomor HP / WhatsApp wajib diisi.');
     }
+    if (!isValidIndonesianPhone(phone)) {
+      throw new Error('Format nomor HP / WhatsApp tidak valid. Gunakan format Indonesia yang aktif (contoh: 081234567890 atau +6281234567890).');
+    }
+    const cleanPhone = normalizeIndonesianPhone(phone);
     if (!startDate || !endDate || !Array.isArray(items) || items.length === 0) {
       throw new Error('Tanggal penyewaan dan minimal 1 item wajib dipilih.');
     }
@@ -1966,12 +2086,20 @@ export async function dispatchApiRequest<T>(
       const batch = writeBatch(db);
       const ts = serverTimestamp();
 
+      // Sinkronkan nomor HP & organisasi ke profil akun pengguna agar riwayat terhubung
+      batch.update(doc(db, 'users', user.uid), {
+        fullName: fullName.trim(),
+        phone: cleanPhone,
+        organizationName: organizationName?.trim() || user.organizationName || null,
+        updatedAt: ts,
+      });
+
       let customerId: number;
       if (myCusts.length > 0) {
         customerId = myCusts[0].id;
         batch.update(doc(db, 'customers', String(customerId)), {
           fullName: fullName.trim(),
-          phone: phone.trim(),
+          phone: cleanPhone,
           email: email?.trim() || myCusts[0].email || user.email,
           organizationName: organizationName?.trim() || myCusts[0].organizationName || null,
           updatedAt: ts,
@@ -1984,7 +2112,7 @@ export async function dispatchApiRequest<T>(
           ownerUid: user.uid,
           userId: user.id,
           fullName: fullName.trim(),
-          phone: phone.trim(),
+          phone: cleanPhone,
           email: email?.trim() || user.email,
           organizationName: organizationName?.trim() || null,
           address: null,
@@ -2079,7 +2207,7 @@ export async function dispatchApiRequest<T>(
         : await listAllScoped<any>('rentalBookings', 'ownerUid', user.uid, 200);
 
       const booking = bookingsList.find((b) => b.bookingCode === code);
-      if (!booking) throw new Error('Kode booking tidak ditemukan.');
+      if (!booking) throw new Error('Kode penyewaan tidak ditemukan.');
 
       const custSnap = await getDoc(doc(db, 'customers', String(booking.customerId)));
       const customer = custSnap.exists() ? normalizeDates(custSnap.data()) : null;
@@ -2102,12 +2230,19 @@ export async function dispatchApiRequest<T>(
       const bItems = bItemsRaw
         .filter((i) => i.bookingId === booking.id)
         .map((i) => ({
+          productId: i.productId,
           quantity: i.quantity,
           dailyRate: i.dailyRate,
           subtotal: i.subtotal,
+          depositAmount: prodMap[i.productId]?.depositAmount ?? 0,
           productName: prodMap[i.productId]?.name ?? 'Produk',
           sku: prodMap[i.productId]?.sku ?? '-',
         }));
+
+      const estimatedDeposit = bItems.reduce(
+        (sum, it) => sum + (it.depositAmount || 0) * it.quantity,
+        0
+      );
 
       const linkedRental = rentalsList.find((r) => r.bookingId === booking.id) ?? null;
       const rentalPayments = linkedRental
@@ -2131,9 +2266,11 @@ export async function dispatchApiRequest<T>(
           purpose: booking.purpose,
           preferredPaymentPlan: booking.preferredPaymentPlan,
           estimatedTotal: booking.estimatedTotal,
+          estimatedDeposit,
           adminNotes: booking.adminNotes,
           createdAt: booking.createdAt,
           customerName: customer?.fullName ?? 'Pelanggan',
+          customerPhone: customer?.phone ?? null,
           organizationName: customer?.organizationName ?? null,
           items: bItems,
           rental: linkedRental
@@ -2142,9 +2279,15 @@ export async function dispatchApiRequest<T>(
                 rentalCode: linkedRental.rentalCode,
                 status: linkedRental.status,
                 paymentStatus: linkedRental.paymentStatus,
+                subtotalAmount: linkedRental.subtotalAmount ?? booking.estimatedTotal,
+                lateFee: linkedRental.lateFee ?? 0,
+                damageFee: linkedRental.damageFee ?? 0,
+                additionalCharges: linkedRental.additionalCharges ?? 0,
+                discountAmount: linkedRental.discountAmount ?? 0,
                 totalAmount: linkedRental.totalAmount,
                 paidAmount: linkedRental.paidAmount,
                 expectedReturnDate: linkedRental.expectedReturnDate,
+                actualReturnDate: linkedRental.actualReturnDate ?? null,
               }
             : null,
           payments: rentalPayments,
@@ -2165,7 +2308,7 @@ export async function dispatchApiRequest<T>(
         },
       } as T;
     } catch (err) {
-      if (err instanceof Error && err.message.includes('Kode booking tidak ditemukan')) throw err;
+      if (err instanceof Error && err.message.includes('Kode penyewaan tidak ditemukan')) throw err;
       handleFirestoreError(err, OperationType.GET, `rentalBookings/${code}`);
     }
   }
@@ -2175,26 +2318,38 @@ export async function dispatchApiRequest<T>(
     const user = await requireAppUser();
     const code = decodeURIComponent(payBookingMatch[1]).trim().toUpperCase();
     const isStaff = isAuthorizedAdminUser(user);
-    const { amount, paymentMethod, paymentPlan, referenceNote } = body;
+    const { amount, paymentMethod, paymentPlan, referenceNote, proofImageUrl } = body;
 
     try {
       const bookingsList = isStaff
         ? await listOrgCollection<any>('rentalBookings', 500)
         : await listAllScoped<any>('rentalBookings', 'ownerUid', user.uid, 200);
       const booking = bookingsList.find((b) => b.bookingCode === code);
-      if (!booking) throw new Error('Kode booking tidak ditemukan.');
+      if (!booking) throw new Error('Kode penyewaan tidak ditemukan.');
       if (booking.status !== 'APPROVED' && booking.status !== 'CONVERTED') {
-        throw new Error('Pembayaran hanya dapat diajukan setelah booking disetujui oleh admin.');
+        throw new Error('Pembayaran hanya dapat diajukan setelah penyewaan disetujui oleh Tim BUMB RENTAL.');
       }
 
       const rentalsList = isStaff
         ? await listOrgCollection<any>('rentalTransactions', 500)
         : await listAllScoped<any>('rentalTransactions', 'ownerUid', user.uid, 200);
       const rental = rentalsList.find((r) => r.bookingId === booking.id);
-      if (!rental) throw new Error('Transaksi tagihan untuk booking ini belum tersedia.');
+      if (!rental) throw new Error('Transaksi tagihan untuk penyewaan ini belum tersedia.');
 
       const policySnap = await getDoc(doc(db, 'rentalPolicies', '1'));
       const policy = policySnap.exists() ? normalizeDates(policySnap.data()) : DEFAULT_POLICY;
+
+      const existingPayments = isStaff
+        ? await listAllScoped<any>('payments', 'rentalTransactionId', rental.id, 50)
+        : await listAllScoped<any>('payments', 'ownerUid', user.uid, 100);
+      const existingPending = existingPayments.find(
+        (p) => p.rentalTransactionId === rental.id && p.status === 'PENDING'
+      );
+      if (existingPending) {
+        throw new Error(
+          `Pembayaran ${existingPending.paymentCode} sedang menunggu verifikasi admin. Tunggu hingga diproses sebelum mengirim ulang bukti baru.`
+        );
+      }
 
       const remaining = Math.max(0, rental.totalAmount - rental.paidAmount);
       if (remaining <= 0) throw new Error('Tagihan transaksi ini sudah lunas.');
@@ -2207,6 +2362,19 @@ export async function dispatchApiRequest<T>(
 
       if (plan === 'COD' && !policy.codEnabled) {
         throw new Error('Opsi pembayaran COD sedang dinonaktifkan oleh admin.');
+      }
+
+      let safeProofImage: string | null = null;
+      if (plan !== 'COD') {
+        safeProofImage = sanitizeImageInput(proofImageUrl);
+        if (
+          !safeProofImage ||
+          !/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(safeProofImage)
+        ) {
+          throw new Error(
+            'Bukti pembayaran wajib diunggah dalam bentuk foto atau screenshot (PNG, JPG, WEBP), kecuali untuk metode COD.'
+          );
+        }
       }
 
       const amt =
@@ -2234,9 +2402,7 @@ export async function dispatchApiRequest<T>(
       const defaultNote =
         plan === 'COD'
           ? `Konfirmasi COD tunai di lokasi saat pengambilan (${booking.bookingCode})`
-          : plan === 'DP'
-          ? `Konfirmasi pembayaran DP ${payMethod} (${booking.bookingCode})`
-          : `Konfirmasi pelunasan penuh ${payMethod} (${booking.bookingCode})`;
+          : `Bukti foto ${plan === 'DP' ? 'DP' : 'Pelunasan'} ${payMethod} (${booking.bookingCode})`;
 
       const batch = writeBatch(db);
       const ts = serverTimestamp();
@@ -2254,6 +2420,7 @@ export async function dispatchApiRequest<T>(
         status: 'PENDING',
         paymentDate: todayStr(),
         referenceNote: referenceNote?.trim() || defaultNote,
+        proofImageUrl: safeProofImage,
         recordedByUid: user.uid,
         createdAt: ts,
         updatedAt: ts,
@@ -2278,8 +2445,10 @@ export async function dispatchApiRequest<T>(
     } catch (err) {
       if (
         err instanceof Error &&
-        (err.message.includes('Kode booking') ||
+        (err.message.includes('Kode penyewaan') ||
           err.message.includes('Pembayaran') ||
+          err.message.includes('Bukti pembayaran') ||
+          err.message.includes('Ukuran gambar') ||
           err.message.includes('Tagihan') ||
           err.message.includes('Opsi') ||
           err.message.includes('Nominal'))
@@ -2301,12 +2470,12 @@ export async function dispatchApiRequest<T>(
         ? await listOrgCollection<any>('rentalBookings', 500)
         : await listAllScoped<any>('rentalBookings', 'ownerUid', user.uid, 200);
       const booking = list.find((b) => b.bookingCode === code);
-      if (!booking) throw new Error('Kode booking tidak ditemukan.');
+      if (!booking) throw new Error('Kode penyewaan tidak ditemukan.');
       if (booking.ownerUid !== user.uid && !isAdmin) {
-        throw new Error('Anda tidak memiliki izin membatalkan booking ini.');
+        throw new Error('Anda tidak memiliki izin membatalkan penyewaan ini.');
       }
       if (booking.status !== 'PENDING') {
-        throw new Error('Hanya booking berstatus Menunggu konfirmasi yang dapat dibatalkan.');
+        throw new Error('Hanya penyewaan berstatus Menunggu konfirmasi yang dapat dibatalkan.');
       }
 
       const locks = isAdmin
@@ -2334,7 +2503,7 @@ export async function dispatchApiRequest<T>(
     } catch (err) {
       if (
         err instanceof Error &&
-        (err.message.includes('Kode booking') ||
+        (err.message.includes('Kode penyewaan') ||
           err.message.includes('izin') ||
           err.message.includes('Menunggu'))
       ) {
@@ -2347,20 +2516,95 @@ export async function dispatchApiRequest<T>(
   // ---- CUSTOMER PORTAL HISTORY & COMPLAINTS ----
   if (path === '/api/my/rentals' && method === 'GET') {
     const user = await requireAppUser();
-    const [myCusts, myBookings, myRentals, myComplaints] = await Promise.all([
+    const [
+      myCusts,
+      myBookings,
+      myBookingItems,
+      myRentals,
+      myRentalItems,
+      myPayments,
+      myComplaints,
+      { prods },
+      policySnap,
+    ] = await Promise.all([
       listAllScoped<any>('customers', 'ownerUid', user.uid, 50),
       listAllScoped<any>('rentalBookings', 'ownerUid', user.uid, 100),
+      listAllScoped<any>('rentalBookingItems', 'ownerUid', user.uid, 300),
       listAllScoped<any>('rentalTransactions', 'ownerUid', user.uid, 100),
+      listAllScoped<any>('rentalTransactionItems', 'ownerUid', user.uid, 300),
+      listAllScoped<any>('payments', 'ownerUid', user.uid, 200),
       listAllScoped<any>('complaints', 'ownerUid', user.uid, 100),
+      loadCatalogEntities(),
+      getDoc(doc(db, 'rentalPolicies', '1')),
     ]);
 
+    const policy = policySnap.exists() ? normalizeDates(policySnap.data()) : DEFAULT_POLICY;
+    const prodMap = Object.fromEntries(prods.map((p) => [p.id, p]));
     const sortDesc = <U extends { createdAt?: string }>(arr: U[]) =>
       [...arr].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 
+    const sortedPayments = sortDesc(myPayments);
+    const rentalByBookingId = Object.fromEntries(
+      myRentals.filter((r) => r.bookingId).map((r) => [r.bookingId, r])
+    );
+
+    const primaryCustomer = myCusts[0] ?? null;
+
+    const enrichedBookings = sortDesc(myBookings).map((b) => {
+      const linkedRental = rentalByBookingId[b.id] ?? null;
+      const items = myBookingItems
+        .filter((it) => it.bookingId === b.id)
+        .map((it) => ({
+          id: it.id,
+          productId: it.productId,
+          productName: prodMap[it.productId]?.name ?? 'Perlengkapan',
+          sku: prodMap[it.productId]?.sku ?? '-',
+          imageUrl: prodMap[it.productId]?.imageUrl ?? null,
+          quantity: it.quantity,
+          dailyRate: it.dailyRate,
+          subtotal: it.subtotal,
+        }));
+      const payments = linkedRental
+        ? sortedPayments.filter((p) => p.rentalTransactionId === linkedRental.id)
+        : [];
+      return {
+        ...b,
+        customerName: primaryCustomer?.fullName ?? user.fullName,
+        customerPhone: primaryCustomer?.phone ?? user.phone ?? null,
+        organizationName: primaryCustomer?.organizationName ?? user.organizationName ?? null,
+        pickupDate: shiftDate(b.startDate, -(policy.pickupLeadDays ?? 1)),
+        returnDeadline: shiftDate(b.endDate, policy.returnGraceDays ?? 1),
+        items,
+        rental: linkedRental,
+        payments,
+      };
+    });
+
+    const enrichedRentals = sortDesc(myRentals).map((r) => ({
+      ...r,
+      customerName: primaryCustomer?.fullName ?? user.fullName,
+      customerPhone: primaryCustomer?.phone ?? user.phone ?? null,
+      organizationName: primaryCustomer?.organizationName ?? user.organizationName ?? null,
+      items: myRentalItems
+        .filter((it) => it.rentalTransactionId === r.id)
+        .map((it) => ({
+          id: it.id,
+          productId: it.productId,
+          productName: prodMap[it.productId]?.name ?? 'Perlengkapan',
+          sku: prodMap[it.productId]?.sku ?? '-',
+          imageUrl: prodMap[it.productId]?.imageUrl ?? null,
+          quantity: it.quantity,
+          dailyRate: it.dailyRate,
+          subtotal: it.subtotal,
+          returnedQuantity: it.returnedQuantity,
+        })),
+      payments: sortedPayments.filter((p) => p.rentalTransactionId === r.id),
+    }));
+
     return {
       customerProfile: myCusts[0] ?? null,
-      bookings: sortDesc(myBookings),
-      rentals: sortDesc(myRentals),
+      bookings: enrichedBookings,
+      rentals: enrichedRentals,
       complaints: sortDesc(myComplaints),
     } as T;
   }
@@ -2430,6 +2674,29 @@ export async function dispatchApiRequest<T>(
     }
   }
 
+  // ---- ADMIN SIDEBAR BADGE COUNTS ----
+  if (path === '/api/admin/sidebar-counts' && method === 'GET') {
+    await requireStaffOrAdmin();
+    const today = todayStr();
+    const [allBookings, allRentals, allComplaints] = await Promise.all([
+      listOrgCollection<any>('rentalBookings', 400),
+      listOrgCollection<any>('rentalTransactions', 400),
+      listOrgCollection<any>('complaints', 200),
+    ]);
+    return {
+      pendingBookingsCount: allBookings.filter((b) => b.status === 'PENDING').length,
+      returnScheduleCount: allRentals.filter(
+        (r) => r.status === 'ONGOING' || r.status === 'OVERDUE'
+      ).length,
+      overdueRentalsCount: allRentals.filter(
+        (r) => r.status === 'OVERDUE' || (r.status === 'ONGOING' && r.expectedReturnDate < today)
+      ).length,
+      openComplaintsCount: allComplaints.filter(
+        (c) => c.status === 'OPEN' || c.status === 'IN_PROGRESS'
+      ).length,
+    } as T;
+  }
+
   // ---- ADMIN DASHBOARD ----
   if (path === '/api/admin/dashboard' && method === 'GET') {
     await requireStaffOrAdmin();
@@ -2444,6 +2711,7 @@ export async function dispatchApiRequest<T>(
       allMaint,
       allCustomers,
       allRentalItemsSnap,
+      allComplaints,
     ] = await Promise.all([
       listOrgCollection<any>('rentalBookings', 400),
       listOrgCollection<any>('rentalTransactions', 400),
@@ -2453,6 +2721,7 @@ export async function dispatchApiRequest<T>(
       listOrgCollection<any>('maintenanceRecords', 200),
       listOrgCollection<any>('customers', 400),
       getDocs(query(collection(db, 'rentalTransactionItems'), limit(500))),
+      listOrgCollection<any>('complaints', 200),
     ]);
 
     const allRentalItems = allRentalItemsSnap.docs.map((d) => normalizeDates(d.data()));
@@ -2475,6 +2744,9 @@ export async function dispatchApiRequest<T>(
       .filter((p) => p.status === 'PENDING')
       .reduce((sum, p) => sum + p.amount, 0);
     const totalExpenses = allExpenses.reduce((sum, e) => sum + e.amount, 0);
+    const openComplaintsCount = allComplaints.filter(
+      (c) => c.status === 'OPEN' || c.status === 'IN_PROGRESS'
+    ).length;
 
     const lowStockAlerts = allInv
       .filter((iv) => iv.availableQuantity <= iv.lowStockThreshold)
@@ -2491,12 +2763,12 @@ export async function dispatchApiRequest<T>(
     const activeMaint = allMaint.filter((m) => m.status !== 'COMPLETED');
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     const monthlyMap: Record<string, { month: string; revenue: number; expense: number }> = {};
+    const [baseY, baseM] = today.split('-').map(Number);
     for (let i = 5; i >= 0; i--) {
-      const d = new Date();
-      d.setMonth(d.getMonth() - i);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const d = new Date(Date.UTC(baseY, baseM - 1 - i, 1));
+      const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
       monthlyMap[key] = {
-        month: `${monthNames[d.getMonth()]} '${String(d.getFullYear()).slice(2)}`,
+        month: `${monthNames[d.getUTCMonth()]} '${String(d.getUTCFullYear()).slice(2)}`,
         revenue: 0,
         expense: 0,
       };
@@ -2554,11 +2826,232 @@ export async function dispatchApiRequest<T>(
         availableUnits: allInv.reduce((acc, iv) => acc + iv.availableQuantity, 0),
         lowStockCount: lowStockAlerts.length,
         maintenanceCount: activeMaint.length,
+        openComplaintsCount,
       },
       recentBookings,
       lowStockAlerts,
       monthlyChart: Object.values(monthlyMap),
       topProducts,
+    } as T;
+  }
+
+  // ---- ADMIN FINANCIAL ANALYTICS & SANKEY DATA ----
+  if (path === '/api/admin/analytics' && method === 'GET') {
+    await requireStaffOrAdmin();
+    const filterStart = String(searchParams.get('startDate') || '').trim();
+    const filterEnd = String(searchParams.get('endDate') || '').trim();
+    const inRange = (d?: string | null) => {
+      if (!filterStart && !filterEnd) return true;
+      const val = String(d || '').slice(0, 10);
+      if (!val) return false;
+      if (filterStart && val < filterStart) return false;
+      if (filterEnd && val > filterEnd) return false;
+      return true;
+    };
+
+    const [
+      { cats, prods, invs },
+      allRentalsRaw,
+      allRentalItemsSnap,
+      allPaymentsRaw,
+      allExpensesRaw,
+      allBookingsRaw,
+    ] = await Promise.all([
+      loadCatalogEntities(),
+      listOrgCollection<any>('rentalTransactions', 400),
+      getDocs(query(collection(db, 'rentalTransactionItems'), limit(600))),
+      listOrgCollection<any>('payments', 400),
+      listOrgCollection<any>('expenses', 400),
+      listOrgCollection<any>('rentalBookings', 400),
+    ]);
+
+    const allRentals = allRentalsRaw.filter((r) => inRange(r.startDate));
+    const allPayments = allPaymentsRaw.filter((p) => inRange(p.paymentDate));
+    const allExpenses = allExpensesRaw.filter((e) => inRange(e.expenseDate));
+    const allBookings = allBookingsRaw.filter((b) => inRange(b.startDate));
+
+    const allRentalItems = allRentalItemsSnap.docs.map((d) => normalizeDates(d.data()));
+    const prodMap = Object.fromEntries(prods.map((p) => [p.id, p]));
+    const catMap = Object.fromEntries(cats.map((c) => [c.id, c]));
+
+    const recordedPayments = allPayments.filter((p) => p.status === 'RECORDED');
+    const pendingPayments = allPayments.filter((p) => p.status === 'PENDING');
+
+    const recordedRevenue = recordedPayments.reduce((s, p) => s + p.amount, 0);
+    const pendingRevenue = pendingPayments.reduce((s, p) => s + p.amount, 0);
+    const totalExpenses = allExpenses.reduce((s, e) => s + e.amount, 0);
+    const netProfit = recordedRevenue - totalExpenses;
+    const profitStatus: 'LABA' | 'RUGI' | 'IMPAS' =
+      netProfit > 0 ? 'LABA' : netProfit < 0 ? 'RUGI' : 'IMPAS';
+    const marginPercent =
+      recordedRevenue > 0 ? Math.round((netProfit / recordedRevenue) * 100) : 0;
+
+    const outstandingReceivables = allRentals
+      .filter((r) => r.status !== 'CANCELLED')
+      .reduce((s, r) => s + Math.max(0, r.totalAmount - r.paidAmount), 0);
+
+    // Income sources by paymentMethod (TRANSFER, QRIS, CASH)
+    const methodLabelMap: Record<string, string> = {
+      TRANSFER: 'Transfer Bank',
+      QRIS: 'QRIS',
+      CASH: 'Tunai / COD',
+    };
+    const incomeByMethodMap: Record<string, number> = {
+      TRANSFER: 0,
+      QRIS: 0,
+      CASH: 0,
+    };
+    const incomeByPlanMap: Record<string, number> = {
+      DP: 0,
+      FULL: 0,
+      COD: 0,
+    };
+    for (const p of recordedPayments) {
+      const m = ['TRANSFER', 'QRIS', 'CASH'].includes(p.paymentMethod)
+        ? p.paymentMethod
+        : 'TRANSFER';
+      incomeByMethodMap[m] += p.amount;
+      const pl = ['DP', 'FULL', 'COD'].includes(p.paymentPlan) ? p.paymentPlan : 'FULL';
+      incomeByPlanMap[pl] += p.amount;
+    }
+
+    const incomeSources = Object.entries(incomeByMethodMap)
+      .map(([key, amount]) => ({
+        key,
+        label: methodLabelMap[key] || key,
+        amount,
+      }))
+      .filter((item) => item.amount > 0);
+
+    // Expense breakdown by category
+    const expenseLabelMap: Record<string, string> = {
+      MAINTENANCE: 'Perawatan & Laundry',
+      PROCUREMENT: 'Pengadaan Aset',
+      OPERATIONAL: 'Operasional Studio',
+      OTHER: 'Pengeluaran Lainnya',
+    };
+    const expenseByCatMap: Record<string, number> = {
+      MAINTENANCE: 0,
+      PROCUREMENT: 0,
+      OPERATIONAL: 0,
+      OTHER: 0,
+    };
+    for (const ex of allExpenses) {
+      const cat = ['MAINTENANCE', 'PROCUREMENT', 'OPERATIONAL', 'OTHER'].includes(ex.category)
+        ? ex.category
+        : 'OTHER';
+      expenseByCatMap[cat] += ex.amount;
+    }
+    const expenseBreakdown = Object.entries(expenseByCatMap)
+      .map(([key, amount]) => ({
+        key,
+        label: expenseLabelMap[key] || key,
+        amount,
+      }))
+      .filter((item) => item.amount > 0);
+
+    // Monthly 6-month cashflow trend anchored to filterEnd or WIB today
+    const anchorDate = filterEnd || todayStr();
+    const [aY, aM] = anchorDate.split('-').map(Number);
+    const monthlyMap: Record<
+      string,
+      { month: string; revenue: number; expense: number; net: number; rentalsCount: number }
+    > = {};
+    for (let i = 5; i >= 0; i--) {
+      const dt = new Date(Date.UTC(aY, aM - 1 - i, 1));
+      const key = dt.toISOString().slice(0, 7);
+      const label = new Intl.DateTimeFormat('id-ID', {
+        month: 'short',
+        year: '2-digit',
+        timeZone: 'UTC',
+      }).format(dt);
+      monthlyMap[key] = { month: label, revenue: 0, expense: 0, net: 0, rentalsCount: 0 };
+    }
+    for (const p of recordedPayments) {
+      const key = String(p.paymentDate).slice(0, 7);
+      if (monthlyMap[key]) monthlyMap[key].revenue += p.amount;
+    }
+    for (const ex of allExpenses) {
+      const key = String(ex.expenseDate).slice(0, 7);
+      if (monthlyMap[key]) monthlyMap[key].expense += ex.amount;
+    }
+    for (const r of allRentals) {
+      const key = String(r.startDate).slice(0, 7);
+      if (monthlyMap[key]) monthlyMap[key].rentalsCount += 1;
+    }
+    const monthlyCashflow = Object.values(monthlyMap).map((m) => ({
+      ...m,
+      net: m.revenue - m.expense,
+    }));
+
+    // Product Category Performance from RentalTransactionItems
+    const validRentalIds = new Set(
+      allRentals.filter((r) => r.status !== 'CANCELLED').map((r) => r.id)
+    );
+    const catPerfMap: Record<number, { categoryId: number; name: string; revenue: number; units: number }> = {};
+    for (const item of allRentalItems) {
+      if (!validRentalIds.has(item.rentalTransactionId)) continue;
+      const prod = prodMap[item.productId];
+      if (!prod) continue;
+      const cat = catMap[prod.categoryId];
+      if (!catPerfMap[prod.categoryId]) {
+        catPerfMap[prod.categoryId] = {
+          categoryId: prod.categoryId,
+          name: cat?.name || 'Lainnya',
+          revenue: 0,
+          units: 0,
+        };
+      }
+      catPerfMap[prod.categoryId].revenue += item.subtotal;
+      catPerfMap[prod.categoryId].units += item.quantity;
+    }
+    const categoryPerformance = Object.values(catPerfMap).sort((a, b) => b.revenue - a.revenue);
+
+    // Inventory utilization
+    const totalUnits = invs.reduce((s, iv) => s + iv.totalQuantity, 0);
+    const availableUnits = invs.reduce((s, iv) => s + iv.availableQuantity, 0);
+    const rentedUnits = invs.reduce((s, iv) => s + iv.rentedQuantity, 0);
+    const maintenanceUnits = invs.reduce((s, iv) => s + iv.maintenanceQuantity, 0);
+    const damagedUnits = invs.reduce((s, iv) => s + iv.damagedQuantity, 0);
+    const utilizationRate = totalUnits > 0 ? Math.round((rentedUnits / totalUnits) * 100) : 0;
+
+    return {
+      summary: {
+        recordedRevenue,
+        pendingRevenue,
+        outstandingReceivables,
+        totalExpenses,
+        netProfit,
+        profitStatus,
+        marginPercent,
+        totalRentals: allRentals.length,
+        totalBookings: allBookings.length,
+        recordedPaymentsCount: recordedPayments.length,
+        expensesCount: allExpenses.length,
+      },
+      sankey: {
+        totalInflow: recordedRevenue,
+        totalOutflow: totalExpenses,
+        netResult: netProfit,
+        profitStatus,
+        incomeSources,
+        expenseBreakdown,
+      },
+      paymentPlans: [
+        { key: 'DP', label: 'Uang Muka (DP)', amount: incomeByPlanMap.DP },
+        { key: 'FULL', label: 'Bayar Penuh', amount: incomeByPlanMap.FULL },
+        { key: 'COD', label: 'COD di Lokasi', amount: incomeByPlanMap.COD },
+      ].filter((p) => p.amount > 0),
+      monthlyCashflow,
+      categoryPerformance,
+      utilization: {
+        totalUnits,
+        availableUnits,
+        rentedUnits,
+        maintenanceUnits,
+        damagedUnits,
+        utilizationRate,
+      },
     } as T;
   }
 
@@ -2586,12 +3079,11 @@ export async function dispatchApiRequest<T>(
       throw new Error('Nama produk, SKU, dan kategori wajib diisi.');
     }
     const safeImageUrl = sanitizeImageInput(body.imageUrl);
-    const { prods, invs } = await loadCatalogEntities();
-    const newProdId = Math.max(0, ...prods.map((p) => p.id)) + 1;
-    const newInvId = Math.max(0, ...invs.map((i) => i.id)) + 1;
+    const newProdId = generateId(1);
+    const newInvId = generateId(2);
     const qty = Math.max(0, Number(body.totalQuantity ?? 1));
     const slug = `${slugify(body.name)}-${Date.now().toString().slice(-4)}`;
-    const assetCode = `AST-${String(newProdId).padStart(3, '0')}`;
+    const assetCode = `AST-${String(newProdId).slice(-5)}`;
 
     try {
       const batch = writeBatch(db);
@@ -2895,8 +3387,7 @@ export async function dispatchApiRequest<T>(
   if (path === '/api/admin/categories' && method === 'POST') {
     await requireAdmin();
     if (!body.name?.trim()) throw new Error('Nama kategori wajib diisi.');
-    const { cats } = await loadCatalogEntities();
-    const newId = Math.max(0, ...cats.map((c) => c.id)) + 1;
+    const newId = generateId(1);
     const catData = {
       id: newId,
       organizationId: ORG_ID,
@@ -2997,7 +3488,7 @@ export async function dispatchApiRequest<T>(
     const id = Number(bookingDetailMatch[1]);
     try {
       const bSnap = await getDoc(doc(db, 'rentalBookings', String(id)));
-      if (!bSnap.exists()) throw new Error('Booking tidak ditemukan.');
+      if (!bSnap.exists()) throw new Error('Penyewaan tidak ditemukan.');
       const booking = normalizeDates(bSnap.data());
 
       const [custSnap, items, rentalsList, paymentsList] = await Promise.all([
@@ -3030,7 +3521,7 @@ export async function dispatchApiRequest<T>(
         linkedPayments,
       } as T;
     } catch (err) {
-      if (err instanceof Error && err.message.includes('Booking tidak ditemukan')) throw err;
+      if (err instanceof Error && err.message.includes('Penyewaan tidak ditemukan')) throw err;
       handleFirestoreError(err, OperationType.GET, `rentalBookings/${id}`);
     }
   }
@@ -3047,7 +3538,7 @@ export async function dispatchApiRequest<T>(
     try {
       const bRef = doc(db, 'rentalBookings', String(id));
       const bSnap = await getDoc(bRef);
-      if (!bSnap.exists()) throw new Error('Booking tidak ditemukan.');
+      if (!bSnap.exists()) throw new Error('Penyewaan tidak ditemukan.');
       const booking = normalizeDates(bSnap.data());
 
       const [bItems, locks] = await Promise.all([
@@ -3069,7 +3560,7 @@ export async function dispatchApiRequest<T>(
         if (blocked) {
           throw new Error(
             blocked.conflictReason ||
-              `Tidak dapat menyetujui booking: konflik jadwal untuk ${blocked.productName}.`
+              `Tidak dapat menyetujui penyewaan: konflik jadwal untuk ${blocked.productName}.`
           );
         }
 
@@ -3091,8 +3582,7 @@ export async function dispatchApiRequest<T>(
           });
         }
 
-        const rentalsList = await listOrgCollection<any>('rentalTransactions', 400);
-        const rentalId = Math.max(0, ...rentalsList.map((r) => r.id)) + 1;
+        const rentalId = generateId(15);
         const rentalCode = makeCode('RN');
         const subtotal = bItems.reduce((sum, i) => sum + i.subtotal, 0);
 
@@ -3167,7 +3657,7 @@ export async function dispatchApiRequest<T>(
           booking: { ...booking, status: 'APPROVED' },
           rentalTransaction: createdRental,
           message:
-            'Booking disetujui dan transaksi rental CONFIRMED dibuat (menunggu serah terima fisik).',
+            'Penyewaan disetujui dan transaksi rental CONFIRMED dibuat (menunggu serah terima fisik).',
         } as T;
       }
 
@@ -3235,17 +3725,20 @@ export async function dispatchApiRequest<T>(
   if (path === '/api/admin/customers' && method === 'POST') {
     const staff = await requireStaffOrAdmin();
     if (!body.fullName?.trim() || !body.phone?.trim()) {
-      throw new Error('Nama lengkap dan telepon wajib diisi.');
+      throw new Error('Nama lengkap dan nomor HP / WhatsApp wajib diisi.');
     }
-    const custs = await listOrgCollection<any>('customers', 400);
-    const newId = Math.max(0, ...custs.map((c) => c.id)) + 1;
+    if (!isValidIndonesianPhone(body.phone)) {
+      throw new Error('Format nomor HP / WhatsApp tidak valid (gunakan awalan 08 atau +62, 10–14 digit).');
+    }
+    const cleanPhone = normalizeIndonesianPhone(body.phone);
+    const newId = generateId(1);
     const created = {
       id: newId,
       organizationId: ORG_ID,
       ownerUid: staff.uid,
       userId: null,
       fullName: body.fullName.trim(),
-      phone: body.phone.trim(),
+      phone: cleanPhone,
       email: body.email?.trim() || null,
       organizationName: body.organizationName?.trim() || null,
       address: body.address?.trim() || null,
@@ -3284,6 +3777,41 @@ export async function dispatchApiRequest<T>(
     } catch (err) {
       if (err instanceof Error && err.message.includes('Pelanggan tidak ditemukan')) throw err;
       handleFirestoreError(err, OperationType.GET, `customers/${id}`);
+    }
+  }
+
+  if (custDetailMatch && method === 'PATCH') {
+    await requireStaffOrAdmin();
+    const id = Number(custDetailMatch[1]);
+    if (!body.fullName?.trim() || !body.phone?.trim()) {
+      throw new Error('Nama lengkap dan nomor HP / WhatsApp wajib diisi.');
+    }
+    if (!isValidIndonesianPhone(body.phone)) {
+      throw new Error('Format nomor HP / WhatsApp tidak valid (gunakan awalan 08 atau +62, 10–14 digit).');
+    }
+    try {
+      const cRef = doc(db, 'customers', String(id));
+      const cSnap = await getDoc(cRef);
+      if (!cSnap.exists()) throw new Error('Pelanggan tidak ditemukan.');
+      const existing = normalizeDates(cSnap.data());
+      const updates = {
+        fullName: body.fullName.trim(),
+        phone: normalizeIndonesianPhone(body.phone),
+        email: body.email !== undefined ? body.email?.trim() || null : existing.email ?? null,
+        organizationName:
+          body.organizationName !== undefined
+            ? body.organizationName?.trim() || null
+            : existing.organizationName ?? null,
+        address:
+          body.address !== undefined ? body.address?.trim() || null : existing.address ?? null,
+        notes: body.notes !== undefined ? body.notes?.trim() || null : existing.notes ?? null,
+        updatedAt: serverTimestamp(),
+      };
+      await updateDoc(cRef, updates);
+      return { customer: { ...existing, ...updates } } as T;
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('Pelanggan')) throw err;
+      handleFirestoreError(err, OperationType.UPDATE, `customers/${id}`);
     }
   }
 
@@ -3379,13 +3907,12 @@ export async function dispatchApiRequest<T>(
       );
     }
 
-    const [{ prods, invs }, rentalsList, custSnap] = await Promise.all([
+    const [{ prods, invs }, custSnap] = await Promise.all([
       loadCatalogEntities(),
-      listOrgCollection<any>('rentalTransactions', 400),
       getDoc(doc(db, 'customers', String(Number(customerId)))),
     ]);
     const custOwnerUid = custSnap.exists() ? custSnap.data().ownerUid || staff.uid : staff.uid;
-    const rentalId = Math.max(0, ...rentalsList.map((r) => r.id)) + 1;
+    const rentalId = generateId(15);
     const rentalCode = makeCode('RN');
 
     let subtotal = 0;
@@ -3586,11 +4113,10 @@ export async function dispatchApiRequest<T>(
         throw new Error('Transaksi ini sudah selesai atau dibatalkan.');
       }
 
-      const [items, { invs }, locks, maintList] = await Promise.all([
+      const [items, { invs }, locks] = await Promise.all([
         listAllScoped<any>('rentalTransactionItems', 'rentalTransactionId', rental.id, 50),
         loadCatalogEntities(),
         listOrgCollection<any>('availabilityLocks', 500),
-        listOrgCollection<any>('maintenanceRecords', 200),
       ]);
 
       const cond = body.physicalCondition || 'BAIK';
@@ -3602,7 +4128,6 @@ export async function dispatchApiRequest<T>(
 
       const batch = writeBatch(db);
       const ts = serverTimestamp();
-      let nextMaintId = Math.max(0, ...maintList.map((m) => m.id)) + 1;
 
       items.forEach((item, idx) => {
         batch.update(doc(db, 'rentalTransactionItems', String(item.id)), {
@@ -3647,7 +4172,7 @@ export async function dispatchApiRequest<T>(
           });
 
           if (needsRepair) {
-            const mId = nextMaintId++;
+            const mId = generateId(80 + idx);
             batch.set(doc(db, 'maintenanceRecords', String(mId)), {
               id: mId,
               organizationId: ORG_ID,
@@ -3791,6 +4316,7 @@ export async function dispatchApiRequest<T>(
         status: payStatus,
         paymentDate: body.paymentDate || todayStr(),
         referenceNote: body.referenceNote?.trim() || null,
+        proofImageUrl: body.proofImageUrl ? sanitizeImageInput(body.proofImageUrl) : null,
         recordedByUid: staff.uid,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -3905,6 +4431,55 @@ export async function dispatchApiRequest<T>(
     }
   }
 
+  const expensePatchMatch = path.match(/^\/api\/admin\/expenses\/(\d+)$/);
+  if (expensePatchMatch && method === 'PATCH') {
+    await requireAdmin();
+    const id = Number(expensePatchMatch[1]);
+    if (!body.title?.trim() || Number(body.amount) <= 0) {
+      throw new Error('Judul pengeluaran dan nominal lebih dari 0 wajib diisi.');
+    }
+    try {
+      const ref = doc(db, 'expenses', String(id));
+      const snap = await getDoc(ref);
+      if (!snap.exists()) throw new Error('Catatan pengeluaran tidak ditemukan.');
+      const existing = normalizeDates(snap.data());
+      const updates = {
+        category: body.category || existing.category,
+        title: body.title.trim(),
+        description:
+          body.description !== undefined
+            ? body.description?.trim() || null
+            : existing.description ?? null,
+        amount: Math.max(0, Number(body.amount)),
+        expenseDate: body.expenseDate || existing.expenseDate,
+        referenceCode:
+          body.referenceCode !== undefined
+            ? body.referenceCode?.trim() || null
+            : existing.referenceCode ?? null,
+      };
+      await updateDoc(ref, updates);
+      return { expense: { ...existing, ...updates } } as T;
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('pengeluaran')) throw err;
+      handleFirestoreError(err, OperationType.UPDATE, `expenses/${id}`);
+    }
+  }
+
+  if (expensePatchMatch && method === 'DELETE') {
+    await requireAdmin();
+    const id = Number(expensePatchMatch[1]);
+    try {
+      const ref = doc(db, 'expenses', String(id));
+      const snap = await getDoc(ref);
+      if (!snap.exists()) throw new Error('Catatan pengeluaran tidak ditemukan.');
+      await deleteDoc(ref);
+      return { deleted: true } as T;
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('pengeluaran')) throw err;
+      handleFirestoreError(err, OperationType.DELETE, `expenses/${id}`);
+    }
+  }
+
   // ---- ADMIN SCM ----
   if (path === '/api/admin/suppliers' && method === 'GET') {
     await requireStaffOrAdmin();
@@ -3933,8 +4508,7 @@ export async function dispatchApiRequest<T>(
     if (!body.name?.trim() || !body.phone?.trim()) {
       throw new Error('Nama pemasok dan nomor telepon wajib diisi.');
     }
-    const allSup = await listOrgCollection<any>('suppliers', 200);
-    const newId = Math.max(0, ...allSup.map((s) => s.id)) + 1;
+    const newId = generateId(1);
     const created = {
       id: newId,
       organizationId: ORG_ID,
@@ -4013,8 +4587,7 @@ export async function dispatchApiRequest<T>(
       };
     });
 
-    const allPOs = await listOrgCollection<any>('purchaseOrders', 300);
-    const poId = Math.max(0, ...allPOs.map((p) => p.id)) + 1;
+    const poId = generateId(1);
 
     try {
       const batch = writeBatch(db);
@@ -4200,8 +4773,7 @@ export async function dispatchApiRequest<T>(
     }
     const { invs } = await loadCatalogEntities();
     const inv = invs.find((i) => i.productId === Number(body.productId));
-    const maintList = await listOrgCollection<any>('maintenanceRecords', 200);
-    const mId = Math.max(0, ...maintList.map((m) => m.id)) + 1;
+    const mId = generateId(1);
 
     try {
       const batch = writeBatch(db);

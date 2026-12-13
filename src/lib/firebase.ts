@@ -80,8 +80,23 @@ export function formatFirebaseErrorMessage(err: unknown): string {
   if (code === 'auth/account-exists-with-different-credential') {
     return 'Email ini sudah terdaftar dengan metode masuk berbeda.';
   }
+  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
+    return 'Email atau kata sandi tidak sesuai. Pastikan akun sudah terdaftar di Firebase Authentication atau gunakan tombol Masuk dengan Google.';
+  }
+  if (code === 'auth/user-not-found') {
+    return 'Akun email belum terdaftar pada autentikasi email/kata sandi. Gunakan Masuk dengan Google atau daftarkan akun di Firebase Console.';
+  }
+  if (code === 'auth/invalid-email') {
+    return 'Format alamat email tidak valid.';
+  }
+  if (code === 'auth/weak-password') {
+    return 'Kata sandi baru terlalu lemah. Gunakan minimal 8 karakter dengan kombinasi huruf dan angka.';
+  }
+  if (code === 'auth/requires-recent-login') {
+    return 'Demi keamanan, silakan keluar lalu masuk kembali sebelum mengganti kata sandi.';
+  }
   if (code === 'auth/internal-error' || code === 'auth/timeout') {
-    return 'Terjadi gangguan sementara saat menghubungi layanan Google. Silakan coba lagi atau buka di tab baru.';
+    return 'Terjadi gangguan sementara saat menghubungi layanan autentikasi. Silakan coba lagi atau buka di tab baru.';
   }
 
   let raw = err instanceof Error ? err.message : String(err || '');

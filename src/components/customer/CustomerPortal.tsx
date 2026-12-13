@@ -3,43 +3,58 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  BookOpen,
   Calendar,
+  Check,
   CheckCircle2,
   ChevronDown,
   ClipboardList,
   Clock,
+  Copy,
   CreditCard,
   FileText,
-  HelpCircle,
+  History,
   IdCard,
+  Image as ImageIcon,
   LogOut,
   MapPin,
   MessageSquarePlus,
+  Minus,
   Moon,
   PackageCheck,
   Phone,
   Plus,
+  Printer,
   QrCode,
+  RefreshCw,
   ScrollText,
   Search,
   ShieldCheck,
   ShoppingBag,
   Sun,
   Trash2,
+  Upload,
+  X,
   XCircle,
 } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { apiFetch } from '../../lib/api.ts';
 import { formatFirebaseErrorMessage } from '../../lib/firebase.ts';
+import { readAndCompressImageFile } from '../../lib/imageUpload.ts';
 import {
+  addDaysWIB,
   computeDaysInclusive,
   formatDateID,
   formatIDR,
   getBookingStatusPresentation,
+  getComplaintPriorityLabel,
+  getComplaintStatusPresentation,
   getConditionLabel,
   getPaymentStatusPresentation,
   getRentalStatusPresentation,
+  getTodayWIB,
+  isValidIndonesianPhone,
+  normalizeIndonesianPhone,
 } from '../../lib/utils.ts';
 import {
   type AvailabilityResultItem,
@@ -51,6 +66,10 @@ import {
 } from '../../types/bumb.ts';
 import { AuthPanel } from '../auth/AuthPanel.tsx';
 import { ArchiveImage } from '../common/ArchiveImage.tsx';
+import {
+  RentalReceiptModal,
+  type RentalReceiptData,
+} from '../common/RentalReceiptModal.tsx';
 import { Button } from '../ui/button.tsx';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog.tsx';
 import { FeedbackModal, type FeedbackModalState } from '../ui/feedback-modal.tsx';
@@ -62,6 +81,7 @@ type CustomerView =
   | 'BOOKING_FORM'
   | 'BOOKING_SUCCESS'
   | 'TRACKER'
+  | 'HISTORY'
   | 'ACCOUNT'
   | 'SOP';
 
@@ -76,11 +96,99 @@ interface CustomerPortalProps {
   onOpenAdminWorkspace: () => void;
 }
 
-export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
-  const { appUser, darkMode, toggleDarkMode, signInWithGoogle, logout, refreshUser } =
-    useAuth();
+const CART_STORAGE_KEY = 'bumb_rental_cart';
 
-  const [view, setView] = React.useState<CustomerView>('HOME');
+function readStoredCartMeta(): {
+  items: Array<{ productId: number; quantity: number }>;
+  startDate?: string;
+  endDate?: string;
+} | null {
+  try {
+    const raw = window.localStorage.getItem(CART_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    return {
+      items: Array.isArray(parsed.items) ? parsed.items : [],
+      startDate: typeof parsed.startDate === 'string' ? parsed.startDate : undefined,
+      endDate: typeof parsed.endDate === 'string' ? parsed.endDate : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
+  const {
+    appUser,
+    firebaseUser,
+    darkMode,
+    toggleDarkMode,
+    signInWithGoogle,
+    logout,
+    refreshUser,
+    updateUserPassword,
+  } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const routeInfo = React.useMemo(() => {
+    const p = location.pathname;
+    if (p.startsWith('/produk/')) {
+      const id = Number(p.slice('/produk/'.length).split('/')[0]);
+      return { view: 'DETAIL' as CustomerView, productId: Number.isFinite(id) ? id : null, trackCode: '' };
+    }
+    if (p === '/sewa') return { view: 'BOOKING_FORM' as CustomerView, productId: null, trackCode: '' };
+    if (p === '/berhasil') return { view: 'BOOKING_SUCCESS' as CustomerView, productId: null, trackCode: '' };
+    if (p === '/lacak' || p.startsWith('/lacak/')) {
+      const code = p.startsWith('/lacak/')
+        ? decodeURIComponent(p.slice('/lacak/'.length).split('/')[0]).toUpperCase()
+        : '';
+      return { view: 'TRACKER' as CustomerView, productId: null, trackCode: code };
+    }
+    if (p === '/riwayat') return { view: 'HISTORY' as CustomerView, productId: null, trackCode: '' };
+    if (p === '/akun') return { view: 'ACCOUNT' as CustomerView, productId: null, trackCode: '' };
+    if (p === '/sop') return { view: 'SOP' as CustomerView, productId: null, trackCode: '' };
+    return { view: 'HOME' as CustomerView, productId: null, trackCode: '' };
+  }, [location.pathname]);
+
+  const view = routeInfo.view;
+
+  const setView = React.useCallback(
+    (next: CustomerView, param?: string | number) => {
+      let target = '/';
+      switch (next) {
+        case 'DETAIL':
+          target = param ? `/produk/${param}` : '/';
+          break;
+        case 'BOOKING_FORM':
+          target = '/sewa';
+          break;
+        case 'BOOKING_SUCCESS':
+          target = '/berhasil';
+          break;
+        case 'TRACKER':
+          target = param ? `/lacak/${encodeURIComponent(String(param).toUpperCase())}` : '/lacak';
+          break;
+        case 'HISTORY':
+          target = '/riwayat';
+          break;
+        case 'ACCOUNT':
+          target = '/akun';
+          break;
+        case 'SOP':
+          target = '/sop';
+          break;
+        default:
+          target = '/';
+      }
+      if (location.pathname !== target) {
+        navigate(target);
+      }
+    },
+    [location.pathname, navigate]
+  );
+
   const [categories, setCategories] = React.useState<Category[]>([]);
   const [products, setProducts] = React.useState<CatalogProduct[]>([]);
   const [loadingCatalog, setLoadingCatalog] = React.useState(true);
@@ -88,18 +196,55 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
 
   const [searchQuery, setSearchQuery] = React.useState('');
   const [activeCategorySlug, setActiveCategorySlug] = React.useState('semua');
+  const [catalogSort, setCatalogSort] = React.useState<
+    'default' | 'price-asc' | 'price-desc' | 'stock-desc'
+  >('default');
+  const [onlyAvailable, setOnlyAvailable] = React.useState(false);
 
-  const [selectedProduct, setSelectedProduct] = React.useState<CatalogProduct | null>(
+  const [selectedProductState, setSelectedProductState] = React.useState<CatalogProduct | null>(
     null
   );
   const [cart, setCart] = React.useState<BookingDraftItem[]>([]);
+  const [cartHydrated, setCartHydrated] = React.useState(false);
 
-  // Shared booking date range
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const defaultEnd = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
-  const [startDate, setStartDate] = React.useState(todayStr);
-  const [endDate, setEndDate] = React.useState(defaultEnd);
+  // Shared booking date range (WIB timezone)
+  const todayStr = getTodayWIB();
+  const defaultEnd = addDaysWIB(2);
+  const storedCartInitial = React.useMemo(() => readStoredCartMeta(), []);
+  const [startDate, setStartDate] = React.useState(() => {
+    const s = storedCartInitial?.startDate;
+    return s && s >= todayStr ? s : todayStr;
+  });
+  const [endDate, setEndDate] = React.useState(() => {
+    const e = storedCartInitial?.endDate;
+    const s = storedCartInitial?.startDate;
+    if (e && s && s >= todayStr && e >= s) return e;
+    return defaultEnd;
+  });
   const [detailQty, setDetailQty] = React.useState(1);
+  const [receiptModalData, setReceiptModalData] = React.useState<RentalReceiptData | null>(null);
+  const [cartDrawerOpen, setCartDrawerOpen] = React.useState(false);
+  const [copiedToken, setCopiedToken] = React.useState<string | null>(null);
+  const [productSchedule, setProductSchedule] = React.useState<
+    Array<{
+      date: string;
+      usableStock: number;
+      reservedQty: number;
+      pendingQty: number;
+      availableQty: number;
+    }>
+  >([]);
+  const [loadingSchedule, setLoadingSchedule] = React.useState(false);
+  const [catalogAvailMap, setCatalogAvailMap] = React.useState<
+    Record<number, { availableForDates: number; isAvailable: boolean }>
+  >({});
+  const [catalogAvailRangeKey, setCatalogAvailRangeKey] = React.useState('');
+  const [checkingCatalogDates, setCheckingCatalogDates] = React.useState(false);
+  const [checkingFormAvail, setCheckingFormAvail] = React.useState(false);
+  const [formAvailNotice, setFormAvailNotice] = React.useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
 
   // Live availability check state
   const [checkingAvail, setCheckingAvail] = React.useState(false);
@@ -150,9 +295,24 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
   const [payMethod, setPayMethod] = React.useState<'TRANSFER' | 'QRIS' | 'CASH'>('TRANSFER');
   const [payAmount, setPayAmount] = React.useState<number>(0);
   const [payNote, setPayNote] = React.useState('');
+  const [payProofImageUrl, setPayProofImageUrl] = React.useState('');
+  const [payProofFileName, setPayProofFileName] = React.useState('');
+  const [readingProofFile, setReadingProofFile] = React.useState(false);
   const [submittingPay, setSubmittingPay] = React.useState(false);
+  const [proofPreviewModal, setProofPreviewModal] = React.useState<{
+    code: string;
+    url: string;
+  } | null>(null);
 
-  // Customer Account state
+  // Searchable inventory dropdown in booking form
+  const [itemPickerOpen, setItemPickerOpen] = React.useState(false);
+  const [itemPickerQuery, setItemPickerQuery] = React.useState('');
+
+  // Riwayat Sewa & Customer Account state
+  const [historyFilter, setHistoryFilter] = React.useState<
+    'ALL' | 'PENDING' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
+  >('ALL');
+  const [historySearch, setHistorySearch] = React.useState('');
   const [myData, setMyData] = React.useState<{
     bookings: any[];
     rentals: any[];
@@ -169,6 +329,12 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
     description: '',
     priority: 'MEDIUM',
   });
+  const [passwordForm, setPasswordForm] = React.useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [updatingPassword, setUpdatingPassword] = React.useState(false);
 
   // Auth modal
   const [authDialogOpen, setAuthDialogOpen] = React.useState(false);
@@ -221,6 +387,108 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
     loadCatalog();
   }, [loadCatalog]);
 
+  const selectedProduct = React.useMemo(() => {
+    if (routeInfo.productId) {
+      const fromCatalog = products.find((p) => p.id === routeInfo.productId);
+      if (fromCatalog) return fromCatalog;
+    }
+    return selectedProductState;
+  }, [products, routeInfo.productId, selectedProductState]);
+
+  React.useEffect(() => {
+    if (view !== 'DETAIL' || !selectedProduct?.id) {
+      setProductSchedule([]);
+      return;
+    }
+    let cancelled = false;
+    setLoadingSchedule(true);
+    apiFetch<{
+      days: Array<{
+        date: string;
+        usableStock: number;
+        reservedQty: number;
+        pendingQty: number;
+        availableQty: number;
+      }>;
+    }>(`/api/catalog/${selectedProduct.id}/schedule?days=14`)
+      .then((res) => {
+        if (!cancelled) setProductSchedule(res.days || []);
+      })
+      .catch(() => {
+        if (!cancelled) setProductSchedule([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingSchedule(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [view, selectedProduct?.id]);
+
+  const handleCopyText = React.useCallback(async (text: string, tokenKey: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setCopiedToken(tokenKey);
+    window.setTimeout(() => {
+      setCopiedToken((prev) => (prev === tokenKey ? null : prev));
+    }, 1800);
+  }, []);
+
+  React.useEffect(() => {
+    if (cartHydrated || products.length === 0) return;
+    const saved = readStoredCartMeta();
+    if (saved?.items?.length) {
+      const nextCart: BookingDraftItem[] = [];
+      for (const entry of saved.items) {
+        const prod = products.find((p) => p.id === entry.productId);
+        const avail = prod?.inventory?.availableQuantity ?? 0;
+        const status = prod?.inventory?.availabilityStatus;
+        if (
+          prod &&
+          prod.isActive &&
+          avail > 0 &&
+          status !== 'TIDAK_TERSEDIA' &&
+          status !== 'PERLU_PERAWATAN'
+        ) {
+          nextCart.push({
+            product: prod,
+            quantity: Math.min(avail, Math.max(1, Number(entry.quantity) || 1)),
+          });
+        }
+      }
+      if (nextCart.length > 0) {
+        setCart(nextCart);
+      }
+    }
+    setCartHydrated(true);
+  }, [cartHydrated, products]);
+
+  React.useEffect(() => {
+    if (!cartHydrated) return;
+    try {
+      window.localStorage.setItem(
+        CART_STORAGE_KEY,
+        JSON.stringify({
+          items: cart.map((c) => ({ productId: c.product.id, quantity: c.quantity })),
+          startDate,
+          endDate,
+        })
+      );
+    } catch {
+      // ignore quota errors
+    }
+  }, [cart, startDate, endDate, cartHydrated]);
+
   const loadMyAccount = React.useCallback(async () => {
     if (!appUser) return;
     setLoadingAccount(true);
@@ -239,13 +507,13 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
   }, [appUser]);
 
   React.useEffect(() => {
-    if (view === 'ACCOUNT' && appUser) {
+    if ((view === 'ACCOUNT' || view === 'HISTORY' || view === 'TRACKER') && appUser) {
       loadMyAccount();
     }
   }, [view, appUser, loadMyAccount]);
 
   const filteredProducts = React.useMemo(() => {
-    return products.filter((p) => {
+    const filtered = products.filter((p) => {
       const matchCat =
         activeCategorySlug === 'semua' || p.categorySlug === activeCategorySlug;
       const q = searchQuery.trim().toLowerCase();
@@ -255,16 +523,36 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
         p.sku.toLowerCase().includes(q) ||
         p.description.toLowerCase().includes(q) ||
         p.categoryName.toLowerCase().includes(q);
-      return matchCat && matchSearch;
+      const avail = p.inventory?.availableQuantity ?? 0;
+      const matchAvail =
+        !onlyAvailable ||
+        (p.isActive &&
+          avail > 0 &&
+          p.inventory?.availabilityStatus !== 'TIDAK_TERSEDIA' &&
+          p.inventory?.availabilityStatus !== 'PERLU_PERAWATAN');
+      return matchCat && matchSearch && matchAvail;
     });
-  }, [products, activeCategorySlug, searchQuery]);
+    if (catalogSort === 'price-asc') {
+      return [...filtered].sort((a, b) => a.dailyRate - b.dailyRate);
+    }
+    if (catalogSort === 'price-desc') {
+      return [...filtered].sort((a, b) => b.dailyRate - a.dailyRate);
+    }
+    if (catalogSort === 'stock-desc') {
+      return [...filtered].sort(
+        (a, b) =>
+          (b.inventory?.availableQuantity ?? 0) - (a.inventory?.availableQuantity ?? 0)
+      );
+    }
+    return filtered;
+  }, [products, activeCategorySlug, searchQuery, onlyAvailable, catalogSort]);
 
   const openProductDetail = (prod: CatalogProduct) => {
-    setSelectedProduct(prod);
+    setSelectedProductState(prod);
     setDetailQty(1);
     setAvailResult(null);
     setAvailError(null);
-    setView('DETAIL');
+    setView('DETAIL', prod.id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -296,15 +584,135 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
     }
   };
 
+  const handleCheckCatalogDates = async () => {
+    if (computeDaysInclusive(startDate, endDate) <= 0) {
+      setFeedback({
+        open: true,
+        kicker: 'JADWAL / VALIDASI',
+        title: 'Rentang tanggal belum valid',
+        description: 'Tanggal kembali harus sama atau setelah tanggal mulai.',
+        tone: 'error',
+      });
+      return;
+    }
+    const activeItems = products
+      .filter((p) => p.isActive)
+      .map((p) => ({ productId: p.id, quantity: 1 }));
+    if (activeItems.length === 0) return;
+    setCheckingCatalogDates(true);
+    try {
+      const res = await apiFetch<{ items: AvailabilityResultItem[] }>(
+        '/api/availability/check',
+        {
+          method: 'POST',
+          body: JSON.stringify({ startDate, endDate, items: activeItems }),
+        }
+      );
+      const nextMap: Record<number, { availableForDates: number; isAvailable: boolean }> = {};
+      for (const it of res.items || []) {
+        nextMap[it.productId] = {
+          availableForDates: it.availableForDates,
+          isAvailable: it.isAvailable,
+        };
+      }
+      setCatalogAvailMap(nextMap);
+      setCatalogAvailRangeKey(`${startDate}__${endDate}`);
+    } catch (err: any) {
+      setFeedback({
+        open: true,
+        kicker: 'KATALOG / CEK TANGGAL',
+        title: 'Gagal memeriksa ketersediaan tanggal',
+        description: err?.message || 'Silakan coba lagi.',
+        tone: 'error',
+      });
+    } finally {
+      setCheckingCatalogDates(false);
+    }
+  };
+
+  const handleCheckFormCartAvailability = async () => {
+    if (cart.length === 0) return;
+    if (computeDaysInclusive(startDate, endDate) <= 0) {
+      setFormAvailNotice({
+        ok: false,
+        message: 'Tanggal kembali harus sama atau setelah tanggal mulai.',
+      });
+      return;
+    }
+    setCheckingFormAvail(true);
+    setFormAvailNotice(null);
+    try {
+      const res = await apiFetch<{
+        days: number;
+        allAvailable: boolean;
+        items: AvailabilityResultItem[];
+      }>('/api/availability/check', {
+        method: 'POST',
+        body: JSON.stringify({
+          startDate,
+          endDate,
+          items: cart.map((c) => ({ productId: c.product.id, quantity: c.quantity })),
+        }),
+      });
+      if (res.allAvailable) {
+        setFormAvailNotice({
+          ok: true,
+          message: `Semua ${cart.length} perlengkapan tersedia untuk ${res.days} hari (${formatDateID(startDate)} – ${formatDateID(endDate)}).`,
+        });
+      } else {
+        const issues = (res.items || [])
+          .filter((i) => !i.isAvailable)
+          .map((i) => `${i.productName}: ${i.conflictReason || 'stok kurang'}`)
+          .join('; ');
+        setFormAvailNotice({
+          ok: false,
+          message: issues || 'Terdapat jadwal bentrok pada salah satu item.',
+        });
+      }
+    } catch (err: any) {
+      setFormAvailNotice({
+        ok: false,
+        message: err?.message || 'Gagal memeriksa ketersediaan.',
+      });
+    } finally {
+      setCheckingFormAvail(false);
+    }
+  };
+
   const addToCart = (prod: CatalogProduct, qty = 1, goToForm = false) => {
+    const maxAvail = Math.max(0, prod.inventory?.availableQuantity ?? 0);
+    if (!isProductSelectable(prod) || maxAvail <= 0) {
+      setFeedback({
+        open: true,
+        kicker: 'KATALOG / STOK TIDAK TERSEDIA',
+        title: 'Barang sedang tidak tersedia',
+        description: `${prod.name} saat ini tidak memiliki stok siap sewa atau sedang dalam perawatan.`,
+        tone: 'error',
+      });
+      return;
+    }
+
+    const existing = cart.find((c) => c.product.id === prod.id);
+    const nextQty = Math.min(maxAvail, (existing?.quantity ?? 0) + qty);
+    if (existing && existing.quantity >= maxAvail && !goToForm) {
+      setFeedback({
+        open: true,
+        kicker: 'KATALOG / BATAS STOK',
+        title: 'Jumlah mencapai batas stok tersedia',
+        description: `${prod.name} saat ini hanya tersedia ${maxAvail} unit.`,
+        tone: 'info',
+      });
+      return;
+    }
+
     setCart((prev) => {
       const idx = prev.findIndex((c) => c.product.id === prod.id);
       if (idx >= 0) {
         const next = [...prev];
-        next[idx] = { ...next[idx], quantity: next[idx].quantity + qty };
+        next[idx] = { ...next[idx], quantity: nextQty };
         return next;
       }
-      return [...prev, { product: prod, quantity: qty }];
+      return [...prev, { product: prod, quantity: Math.min(maxAvail, Math.max(1, qty)) }];
     });
     if (goToForm) {
       setView('BOOKING_FORM');
@@ -314,7 +722,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
         open: true,
         kicker: 'KATALOG / DAFTAR SEWA',
         title: 'Ditambahkan ke daftar penyewaan',
-        description: `${prod.name} (${qty} unit) siap diajukan dalam formulir permintaan booking.`,
+        description: `${prod.name} (${nextQty} unit) siap diajukan dalam formulir pengajuan penyewaan.`,
         tone: 'info',
       });
     }
@@ -330,12 +738,36 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
     );
   };
 
+  const isProductSelectable = (prod: CatalogProduct) => {
+    const avail = prod.inventory?.availableQuantity ?? 0;
+    const status = prod.inventory?.availabilityStatus;
+    return (
+      prod.isActive &&
+      avail > 0 &&
+      status !== 'TIDAK_TERSEDIA' &&
+      status !== 'PERLU_PERAWATAN'
+    );
+  };
+
+  const dropdownProducts = React.useMemo(() => {
+    const q = itemPickerQuery.trim().toLowerCase();
+    return products
+      .filter(
+        (p) =>
+          !q ||
+          p.name.toLowerCase().includes(q) ||
+          p.sku.toLowerCase().includes(q) ||
+          p.categoryName.toLowerCase().includes(q)
+      )
+      .sort((a, b) => Number(isProductSelectable(b)) - Number(isProductSelectable(a)));
+  }, [products, itemPickerQuery]);
+
   const submitBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!appUser) {
       setFormErrors({
         submit:
-          'Silakan masuk menggunakan akun Google Anda terlebih dahulu sebelum mengirim permintaan booking.',
+          'Silakan masuk terlebih dahulu sebelum mengirim pengajuan penyewaan.',
       });
       setAuthDialogOpen(true);
       return;
@@ -343,10 +775,17 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
 
     const errs: Record<string, string> = {};
     if (!fullName.trim()) errs.fullName = 'Nama lengkap wajib diisi.';
-    if (!phone.trim() || phone.trim().length < 8)
-      errs.phone = 'Nomor WhatsApp aktif wajib diisi (minimal 8 digit).';
-    if (cart.length === 0)
-      errs.items = 'Pilih minimal 1 perlengkapan dari katalog sebelum mengirim.';
+    if (!phone.trim()) {
+      errs.phone = 'Nomor HP / WhatsApp aktif wajib diisi sebelum memesan.';
+    } else if (!isValidIndonesianPhone(phone)) {
+      errs.phone =
+        'Format nomor HP tidak valid. Gunakan nomor Indonesia aktif, mis. 0812xxxxxxxx atau +62812xxxxxxxx.';
+    }
+    if (cart.length === 0) {
+      errs.items = 'Pilih minimal 1 perlengkapan tersedia melalui dropdown di panel kanan.';
+    } else if (cart.some((c) => !isProductSelectable(c.product))) {
+      errs.items = 'Terdapat barang yang tidak tersedia pada daftar sewa. Hapus item tersebut terlebih dahulu.';
+    }
     if (computeDaysInclusive(startDate, endDate) <= 0)
       errs.dates = 'Tanggal kembali harus sama atau setelah tanggal mulai.';
     if (!agreedSop)
@@ -355,13 +794,14 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
     setFormErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
+    const normalizedPhone = normalizeIndonesianPhone(phone);
     setSubmittingBooking(true);
     try {
       const data = await apiFetch<{ booking: any }>('/api/bookings', {
         method: 'POST',
         body: JSON.stringify({
           fullName: fullName.trim(),
-          phone: phone.trim(),
+          phone: normalizedPhone,
           email: email.trim() || undefined,
           organizationName: organizationName.trim() || undefined,
           purpose: purpose.trim() || undefined,
@@ -376,71 +816,127 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
         }),
       });
 
+      setPhone(normalizedPhone);
       setConfirmedBooking(data.booking);
       setCart([]);
       setAgreedSop(false);
+      await refreshUser();
       setView('BOOKING_SUCCESS');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: any) {
-      setFormErrors({ submit: err.message || 'Gagal mengirim booking.' });
+      setFormErrors({ submit: err.message || 'Gagal mengirim pengajuan penyewaan.' });
     } finally {
       setSubmittingBooking(false);
     }
   };
 
-  const handleTrackBooking = async (codeParam?: string) => {
-    if (!appUser) {
-      setTrackedResult(null);
-      setTrackError(
-        'Silakan masuk dengan akun Google Anda terlebih dahulu untuk melacak status & membayar booking.'
-      );
-      setAuthDialogOpen(true);
-      return;
-    }
-    const code = (codeParam ?? trackInput).trim().toUpperCase();
-    if (!code) {
-      setTrackError('Masukkan kode booking seperti BR-240901.');
-      return;
-    }
-    setTrackingLoading(true);
-    setTrackError(null);
-    try {
-      const data = await apiFetch<{ booking: any }>(
-        `/api/bookings/track/${encodeURIComponent(code)}`
-      );
-      setTrackedResult(data.booking);
-      if (data.booking?.rental) {
-        const remaining = Math.max(
-          0,
-          data.booking.rental.totalAmount - data.booking.rental.paidAmount
+  const handleTrackBooking = React.useCallback(
+    async (codeParam?: string) => {
+      if (!appUser) {
+        setTrackedResult(null);
+        setTrackError(
+          'Silakan masuk ke akun Anda terlebih dahulu untuk melacak status & membayar penyewaan.'
         );
-        const dpRatio = (data.booking.policy?.minDpPercent ?? policy?.minDpPercent ?? 50) / 100;
-        const prefPlan = data.booking.preferredPaymentPlan;
-        const canCod = data.booking.policy?.codEnabled ?? true;
-
-        if (data.booking.rental.paidAmount > 0) {
-          setPayPlan('FULL');
-          setPayMethod(data.booking.policy?.qrisImageUrl ? 'QRIS' : 'TRANSFER');
-          setPayAmount(remaining);
-        } else if (prefPlan === 'COD' && canCod) {
-          setPayPlan('COD');
-          setPayMethod('CASH');
-          setPayAmount(remaining);
-        } else if (prefPlan === 'FULL') {
-          setPayPlan('FULL');
-          setPayMethod(data.booking.policy?.qrisImageUrl ? 'QRIS' : 'TRANSFER');
-          setPayAmount(remaining);
-        } else {
-          setPayPlan('DP');
-          setPayMethod(data.booking.policy?.qrisImageUrl ? 'QRIS' : 'TRANSFER');
-          setPayAmount(Math.max(0, Math.round(remaining * dpRatio)) || remaining);
-        }
+        setAuthDialogOpen(true);
+        return;
       }
+      const code = (codeParam ?? trackInput).trim().toUpperCase();
+      if (!code) {
+        setTrackError('Masukkan kode penyewaan seperti BR-240901.');
+        return;
+      }
+      setTrackingLoading(true);
+      setTrackError(null);
+      try {
+        const data = await apiFetch<{ booking: any }>(
+          `/api/bookings/track/${encodeURIComponent(code)}`
+        );
+        setTrackedResult(data.booking);
+        setPayProofImageUrl('');
+        setPayProofFileName('');
+        if (routeInfo.view === 'TRACKER' && routeInfo.trackCode !== code) {
+          navigate(`/lacak/${encodeURIComponent(code)}`);
+        }
+        if (data.booking?.rental) {
+          const remaining = Math.max(
+            0,
+            data.booking.rental.totalAmount - data.booking.rental.paidAmount
+          );
+          const dpRatio =
+            (data.booking.policy?.minDpPercent ?? policy?.minDpPercent ?? 50) / 100;
+          const prefPlan = data.booking.preferredPaymentPlan;
+          const canCod = data.booking.policy?.codEnabled ?? true;
+
+          if (data.booking.rental.paidAmount > 0) {
+            setPayPlan('FULL');
+            setPayMethod(data.booking.policy?.qrisImageUrl ? 'QRIS' : 'TRANSFER');
+            setPayAmount(remaining);
+          } else if (prefPlan === 'COD' && canCod) {
+            setPayPlan('COD');
+            setPayMethod('CASH');
+            setPayAmount(remaining);
+          } else if (prefPlan === 'FULL') {
+            setPayPlan('FULL');
+            setPayMethod(data.booking.policy?.qrisImageUrl ? 'QRIS' : 'TRANSFER');
+            setPayAmount(remaining);
+          } else {
+            setPayPlan('DP');
+            setPayMethod(data.booking.policy?.qrisImageUrl ? 'QRIS' : 'TRANSFER');
+            setPayAmount(Math.max(0, Math.round(remaining * dpRatio)) || remaining);
+          }
+        }
+      } catch (err: any) {
+        setTrackedResult(null);
+        setTrackError(err.message || 'Data penyewaan tidak ditemukan.');
+      } finally {
+        setTrackingLoading(false);
+      }
+    },
+    [appUser, navigate, policy?.minDpPercent, routeInfo.trackCode, routeInfo.view, trackInput]
+  );
+
+  React.useEffect(() => {
+    if (
+      routeInfo.view === 'TRACKER' &&
+      routeInfo.trackCode &&
+      appUser &&
+      trackedResult?.bookingCode !== routeInfo.trackCode &&
+      !trackingLoading
+    ) {
+      setTrackInput(routeInfo.trackCode);
+      handleTrackBooking(routeInfo.trackCode);
+    }
+  }, [
+    appUser,
+    handleTrackBooking,
+    routeInfo.trackCode,
+    routeInfo.view,
+    trackedResult?.bookingCode,
+    trackingLoading,
+  ]);
+
+  const handlePaymentProofFileChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setReadingProofFile(true);
+    try {
+      const dataUrl = await readAndCompressImageFile(file, 1200);
+      setPayProofImageUrl(dataUrl);
+      setPayProofFileName(file.name);
     } catch (err: any) {
-      setTrackedResult(null);
-      setTrackError(err.message || 'Booking tidak ditemukan.');
+      setFeedback({
+        open: true,
+        kicker: 'BUKTI PEMBAYARAN / VALIDASI',
+        title: 'File gambar tidak valid',
+        description:
+          err?.message || 'Pilih file screenshot atau foto (PNG, JPG, WEBP maks. 5 MB).',
+        tone: 'error',
+      });
     } finally {
-      setTrackingLoading(false);
+      setReadingProofFile(false);
+      e.target.value = '';
     }
   };
 
@@ -452,7 +948,18 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
         open: true,
         kicker: 'PEMBAYARAN / VALIDASI',
         title: 'Nominal pembayaran belum valid',
-        description: 'Masukkan nominal pembayaran DP, Lunas, atau COD lebih dari Rp 0.',
+        description: 'Masukkan nominal pembayaran lebih dari Rp 0.',
+        tone: 'error',
+      });
+      return;
+    }
+    if (payPlan !== 'COD' && !payProofImageUrl) {
+      setFeedback({
+        open: true,
+        kicker: 'BUKTI PEMBAYARAN WAJIB',
+        title: 'Unggah foto atau screenshot bukti pembayaran',
+        description:
+          'Konfirmasi pembayaran Transfer Bank atau QRIS wajib melampirkan foto/screenshot bukti bayar (kecuali COD).',
         tone: 'error',
       });
       return;
@@ -466,22 +973,25 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
           amount: payAmount,
           paymentPlan: payPlan,
           paymentMethod: methodToSend,
-          referenceNote: payNote.trim() || undefined,
+          referenceNote: payPlan === 'COD' ? payNote.trim() || undefined : undefined,
+          proofImageUrl: payPlan === 'COD' ? undefined : payProofImageUrl,
         }),
       });
       setPayNote('');
-      await handleTrackBooking(trackedResult.bookingCode);
+      setPayProofImageUrl('');
+      setPayProofFileName('');
+      await Promise.all([handleTrackBooking(trackedResult.bookingCode), loadMyAccount()]);
       setFeedback({
         open: true,
         kicker: 'PEMBAYARAN / DIKIRIM',
         title:
           payPlan === 'COD'
-            ? 'Konfirmasi COD saat ambil dicatat'
-            : 'Konfirmasi pembayaran tercatat',
+            ? 'Jadwal COD dicatat'
+            : 'Bukti pembayaran berhasil dikirim',
         description:
           payPlan === 'COD'
-            ? 'Tim pengelola akan memverifikasi jadwal pengambilan COD Anda. Siapkan nominal pas & kartu identitas asli saat hadir.'
-            : 'Pembayaran Anda menunggu verifikasi Admin. Setelah diverifikasi, perlengkapan siap diambil sesuai jadwal SOP.',
+            ? 'Siapkan uang pas & identitas asli saat pengambilan di studio.'
+            : 'Bukti foto telah diterima dan menunggu verifikasi Tim BUMB RENTAL.',
         tone: 'success',
       });
     } catch (err: any) {
@@ -505,16 +1015,16 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
       await loadMyAccount();
       setFeedback({
         open: true,
-        kicker: 'BOOKING / DIBATALKAN',
-        title: `Booking ${bookingCode} dibatalkan`,
-        description: 'Permintaan penyewaan yang menunggu konfirmasi telah dibatalkan.',
+        kicker: 'PENYEWAAN / DIBATALKAN',
+        title: `Penyewaan ${bookingCode} dibatalkan`,
+        description: 'Pengajuan penyewaan yang menunggu konfirmasi telah dibatalkan.',
         tone: 'info',
       });
     } catch (err: any) {
       setFeedback({
         open: true,
-        kicker: 'BOOKING / GAGAL',
-        title: 'Tidak dapat membatalkan booking',
+        kicker: 'PENYEWAAN / GAGAL',
+        title: 'Tidak dapat membatalkan penyewaan',
         description: err.message,
         tone: 'error',
       });
@@ -523,11 +1033,27 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanedPhone = profileForm.phone.trim();
+    if (cleanedPhone && !isValidIndonesianPhone(cleanedPhone)) {
+      setFeedback({
+        open: true,
+        kicker: 'PROFIL / VALIDASI',
+        title: 'Format nomor HP tidak valid',
+        description: 'Gunakan nomor HP Indonesia aktif (mis. 0812xxxxxxxx atau +62812xxxxxxxx).',
+        tone: 'error',
+      });
+      return;
+    }
     try {
+      const normalizedPhone = cleanedPhone ? normalizeIndonesianPhone(cleanedPhone) : '';
       await apiFetch('/api/me', {
         method: 'PATCH',
-        body: JSON.stringify(profileForm),
+        body: JSON.stringify({
+          ...profileForm,
+          phone: normalizedPhone,
+        }),
       });
+      setProfileForm((prev) => ({ ...prev, phone: normalizedPhone }));
       await refreshUser();
       setFeedback({
         open: true,
@@ -547,6 +1073,52 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
     }
   };
 
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passwordForm.currentPassword || passwordForm.newPassword.length < 8) {
+      setFeedback({
+        open: true,
+        kicker: 'KEAMANAN / VALIDASI',
+        title: 'Kata sandi baru minimal 8 karakter',
+        description: 'Isi kata sandi saat ini dan kata sandi baru minimal 8 karakter.',
+        tone: 'error',
+      });
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      setFeedback({
+        open: true,
+        kicker: 'KEAMANAN / VALIDASI',
+        title: 'Konfirmasi kata sandi tidak cocok',
+        description: 'Pastikan ulang kata sandi baru dan konfirmasinya sama.',
+        tone: 'error',
+      });
+      return;
+    }
+    setUpdatingPassword(true);
+    try {
+      await updateUserPassword(passwordForm.currentPassword, passwordForm.newPassword);
+      setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      setFeedback({
+        open: true,
+        kicker: 'KEAMANAN / TERSIMPAN',
+        title: 'Kata sandi berhasil diperbarui',
+        description: 'Gunakan kata sandi baru Anda pada sesi masuk berikutnya.',
+        tone: 'success',
+      });
+    } catch (err) {
+      setFeedback({
+        open: true,
+        kicker: 'KEAMANAN / GAGAL',
+        title: 'Gagal mengubah kata sandi',
+        description: formatFirebaseErrorMessage(err),
+        tone: 'error',
+      });
+    } finally {
+      setUpdatingPassword(false);
+    }
+  };
+
   const handleSubmitComplaint = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!complaintForm.subject.trim() || !complaintForm.description.trim()) return;
@@ -562,7 +1134,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
         kicker: 'LAYANAN PELANGGAN / TERKIRIM',
         title: 'Laporan keluhan dicatat',
         description:
-          'Tim operasional Teater Buih akan meninjau laporan Anda dan menindaklanjuti segera.',
+          'Tim BUMB RENTAL akan meninjau laporan Anda dan menindaklanjuti segera.',
         tone: 'success',
       });
     } catch (err: any) {
@@ -592,12 +1164,16 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
     (sum, c) => sum + c.product.dailyRate * c.quantity * Math.max(1, draftDays),
     0
   );
+  const draftDeposit = cart.reduce(
+    (sum, c) => sum + (c.product.depositAmount || 0) * c.quantity,
+    0
+  );
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F5EF] text-[#131F22] dark:bg-[#0E1618] dark:text-[#F2F0EA]">
       {/* TOP BAR CONTRACT: 3 clean zones separated by gap-8 */}
       <header className="sticky top-0 z-40 border-b border-[#E2DDD1] bg-[#F7F5EF]/95 backdrop-blur-sm dark:border-[#243438] dark:bg-[#0E1618]/95">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
+        <div className="flex h-16 w-full items-center justify-between gap-8 px-4 sm:px-6 lg:px-8 xl:px-10">
           {/* Zone 1: Single-line brand wordmark */}
           <button
             type="button"
@@ -612,7 +1188,11 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
             <button
               type="button"
               onClick={() => setView('HOME')}
-              className="hover:text-[#131F22] dark:hover:text-[#F2F0EA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                view === 'HOME'
+                  ? 'text-[#1E5657] font-semibold dark:text-[#7BC0C2]'
+                  : 'hover:text-[#131F22] dark:hover:text-[#F2F0EA]'
+              }`}
             >
               Beranda
             </button>
@@ -626,26 +1206,44 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
             <button
               type="button"
               onClick={() => {
-                setView('SOP');
+                setView('HISTORY');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="hover:text-[#131F22] dark:hover:text-[#F2F0EA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                view === 'HISTORY'
+                  ? 'text-[#1E5657] font-semibold dark:text-[#7BC0C2]'
+                  : 'hover:text-[#131F22] dark:hover:text-[#F2F0EA]'
+              }`}
             >
-              SOP &amp; Regulasi
+              Riwayat Sewa
             </button>
             <button
               type="button"
-              onClick={() => setView('TRACKER')}
-              className="hover:text-[#131F22] dark:hover:text-[#F2F0EA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => {
+                setView('TRACKER');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                view === 'TRACKER'
+                  ? 'text-[#1E5657] font-semibold dark:text-[#7BC0C2]'
+                  : 'hover:text-[#131F22] dark:hover:text-[#F2F0EA]'
+              }`}
             >
               Lacak &amp; Bayar
             </button>
             <button
               type="button"
-              onClick={() => scrollToSection('kontak-section')}
-              className="hover:text-[#131F22] dark:hover:text-[#F2F0EA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => {
+                setView('SOP');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                view === 'SOP'
+                  ? 'text-[#1E5657] font-semibold dark:text-[#7BC0C2]'
+                  : 'hover:text-[#131F22] dark:hover:text-[#F2F0EA]'
+              }`}
             >
-              Kontak
+              SOP
             </button>
           </nav>
 
@@ -663,30 +1261,38 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               }}
             >
               {cart.length > 0
-                ? `Booking (${cart.reduce((a, b) => a + b.quantity, 0)})`
+                ? `Daftar Sewa (${cart.reduce((a, b) => a + b.quantity, 0)})`
                 : appUser
                 ? isAuthorizedAdminUser(appUser)
-                  ? 'Menu & Workspace'
+                  ? 'Akun & Admin'
                   : 'Akun Saya'
-                : 'Masuk / Booking'}
+                : 'Masuk / Daftar'}
             </Button>
           </div>
         </div>
       </header>
 
-      {/* Secondary Utility Ribbon (workspace access, dark mode, mobile links — keeps header strictly 3-zone) */}
+      {/* Secondary Compact Utility Ribbon */}
       <div className="border-b border-[#E2DDD1] bg-[#EFECE4]/75 dark:border-[#243438] dark:bg-[#131F22]">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs text-[#485659] sm:px-6 lg:px-8 dark:text-[#BCC7C9]">
+        <div className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs text-[#485659] sm:px-6 lg:px-8 xl:px-10 dark:text-[#BCC7C9]">
           <div className="flex items-center gap-3 overflow-x-auto">
-            <span>Solusi Sewa Busana &amp; Perlengkapan untuk Berbagai Kebutuhan</span>
-            <span aria-hidden="true">·</span>
             <button
               type="button"
-              onClick={() => setView('BOOKING_FORM')}
+              onClick={() => setCartDrawerOpen(true)}
               className="inline-flex items-center gap-1.5 font-medium text-[#1E5657] hover:underline whitespace-nowrap shrink-0 cursor-pointer dark:text-[#7BC0C2]"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
-              Daftar sewa ({cart.reduce((a, b) => a + b.quantity, 0)})
+              Keranjang Sewa ({cart.reduce((a, b) => a + b.quantity, 0)})
+            </button>
+            <span className="md:hidden" aria-hidden="true">
+              ·
+            </span>
+            <button
+              type="button"
+              onClick={() => setView('HISTORY')}
+              className="md:hidden font-medium hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Riwayat Sewa
             </button>
             <span aria-hidden="true">·</span>
             <button
@@ -694,25 +1300,15 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               onClick={() => scrollToSection('cara-sewa-section')}
               className="font-medium hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Tutorial Sewa
+              Cara Sewa &amp; FAQ
             </button>
             <span aria-hidden="true">·</span>
             <button
               type="button"
-              onClick={() => scrollToSection('faq-section')}
+              onClick={() => scrollToSection('kontak-section')}
               className="font-medium hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
-              FAQ
-            </button>
-            <span className="md:hidden" aria-hidden="true">
-              ·
-            </span>
-            <button
-              type="button"
-              onClick={() => setView('SOP')}
-              className="md:hidden font-medium hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              SOP
+              Kontak
             </button>
             <span className="md:hidden" aria-hidden="true">
               ·
@@ -733,7 +1329,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                 onClick={() => setView('ACCOUNT')}
                 className="font-medium text-[#131F22] hover:underline whitespace-nowrap shrink-0 cursor-pointer dark:text-[#F2F0EA]"
               >
-                {appUser.fullName} ({appUser.role})
+                {appUser.fullName}
               </button>
             ) : null}
             <button
@@ -742,9 +1338,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               className="inline-flex items-center gap-1.5 font-semibold text-[#131F22] hover:text-[#1E5657] whitespace-nowrap shrink-0 cursor-pointer dark:text-[#F2F0EA] dark:hover:text-[#7BC0C2]"
             >
               <ShieldCheck className="h-3.5 w-3.5 text-[#A87B3E]" />
-              {isAuthorizedAdminUser(appUser)
-                ? 'Buka Workspace Admin'
-                : 'Masuk Workspace Admin'}
+              {isAuthorizedAdminUser(appUser) ? 'Workspace Admin' : 'Admin'}
             </button>
             <button
               type="button"
@@ -761,33 +1355,30 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
       {/* MAIN PORTAL CONTENT */}
       <main className="flex-1">
         {view === 'HOME' && (
-          <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-12">
-            {/* STATEMENT HERO BANNER — 60-30-10 Stone-Ivory / Mineral-Teal / Antique Brass */}
+          <div className="w-full px-4 py-6 sm:px-6 lg:px-8 xl:px-10 space-y-8">
+            {/* STATEMENT HERO BANNER */}
             <section className="overflow-hidden rounded-xl border border-[#C6D6D3] bg-gradient-to-br from-[#DCE8E6] via-[#E6EEEC] to-[#EFECE4] shadow-xs dark:border-[#2A4244] dark:from-[#172B2D] dark:via-[#152427] dark:to-[#1C2A2D]">
               <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                <div className="lg:col-span-7 flex flex-col justify-center p-7 sm:p-10 lg:p-12">
-                  <p className="text-xs font-semibold tracking-[0.16em] text-[#1E5657] uppercase dark:text-[#89CBCB]">
-                    RENTAL BUSANA &amp; PERLENGKAPAN ACARA · SEMARANG &amp; SEKITARNYA
+                <div className="lg:col-span-7 flex flex-col justify-center p-6 sm:p-8 lg:p-10">
+                  <p className="text-xs font-semibold tracking-[0.14em] text-[#1E5657] uppercase dark:text-[#89CBCB]">
+                    BUMB RENTAL · SEMARANG
                   </p>
-                  <h1 className="mt-3 font-display text-4xl sm:text-[44px] lg:text-[50px] font-semibold leading-[1.06] text-[#131F22] text-balance dark:text-[#F2F0EA]">
-                    Satu tempat untuk segala kebutuhan busana dan perlengkapan acara.
+                  <h1 className="mt-2 font-display text-3xl sm:text-4xl lg:text-[44px] font-semibold leading-[1.08] text-[#131F22] text-balance dark:text-[#F2F0EA]">
+                    Sewa busana &amp; perlengkapan acara dengan praktis.
                   </h1>
-                  <p className="mt-4 max-w-xl text-base leading-relaxed text-[#3D4C4F] dark:text-[#BCC7C9]">
-                    Temukan beragam pilihan kostum, busana formal dan kasual, properti, lighting,
-                    hingga geber untuk melengkapi berbagai kebutuhan. Mulai dari acara pribadi,
-                    wisuda, pemotretan, pertunjukan, dan lainnya. Semua tersedia dalam satu tempat
-                    dengan proses penyewaan yang praktis dan mudah.
+                  <p className="mt-2.5 max-w-2xl text-sm sm:text-base text-[#3D4C4F] dark:text-[#BCC7C9]">
+                    Kostum, pakaian formal &amp; kasual, properti, lighting, dan geber siap pakai untuk berbagai acara.
                   </p>
 
                   {/* Search & CTA */}
-                  <div className="mt-7 flex flex-col sm:flex-row gap-3 max-w-xl">
+                  <div className="mt-5 flex flex-col sm:flex-row gap-3 max-w-2xl">
                     <div className="relative flex-1">
                       <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#667578]" />
                       <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Cari kostum, busana, properti, lighting, geber..."
+                        placeholder="Cari kostum, busana, properti, lighting..."
                         className="h-11 w-full rounded-lg border border-[#C7D4D1] bg-white pl-10 pr-4 text-sm text-[#131F22] placeholder:text-[#667578] focus:outline-none focus:ring-2 focus:ring-[#1E5657] dark:border-[#324D4F] dark:bg-[#121D1F] dark:text-[#F2F0EA]"
                       />
                     </div>
@@ -799,12 +1390,12 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                           ?.scrollIntoView({ behavior: 'smooth' })
                       }
                     >
-                      Jelajahi Katalog
+                      Pilih Perlengkapan
                     </Button>
                   </div>
 
-                  {/* Hero micro-proof row */}
-                  <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#485659] dark:text-[#BCC7C9]">
+                  {/* Quick shortcut actions for users */}
+                  <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-[#485659] dark:text-[#BCC7C9]">
                     <span className="tabular-nums">
                       <strong className="font-semibold text-[#131F22] dark:text-[#F2F0EA]">
                         {products.length}+
@@ -812,123 +1403,204 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                       koleksi siap sewa
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span>Transfer Bank, QRIS, DP {policy?.minDpPercent ?? 50}% atau COD</span>
+                    <span>DP {policy?.minDpPercent ?? 50}%, Lunas, atau COD</span>
                     <span aria-hidden="true">·</span>
                     <button
                       type="button"
-                      onClick={() => setView('TRACKER')}
+                      onClick={() => setView('HISTORY')}
                       className="font-semibold text-[#1E5657] hover:underline cursor-pointer dark:text-[#7BC0C2]"
                     >
-                      Cek status penyewaan
+                      Riwayat sewa →
                     </button>
                   </div>
                 </div>
 
-                <div className="lg:col-span-5 relative min-h-[260px] lg:min-h-full border-t lg:border-t-0 lg:border-l border-[#C6D6D3] dark:border-[#2A4244]">
+                <div className="lg:col-span-5 relative min-h-[220px] lg:min-h-full border-t lg:border-t-0 lg:border-l border-[#C6D6D3] dark:border-[#2A4244]">
                   <img
-                    src="/src/assets/images/kostum_bangsawan_teater_1796568572887.jpg"
-                    alt="Arsip Kostum dan Busana BUMB Rental"
+                    src="/src/assets/images/hero_bumb_studio_1797150484756.jpg"
+                    alt="Koleksi Kostum, Busana, dan Properti Studio BUMB Rental"
                     referrerPolicy="no-referrer"
                     className="h-full w-full object-cover lg:absolute lg:inset-0"
                   />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#131F22]/90 via-[#131F22]/45 to-transparent p-5 text-white">
-                    <p className="text-[11px] font-semibold tracking-[0.14em] text-[#D8C39E] uppercase">
-                      Standar Kualitas Studio
-                    </p>
-                    <p className="mt-0.5 text-sm font-medium">
-                      Steril, terawat, dan diperiksa kondisi fisik pada setiap transaksi.
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#131F22]/85 via-[#131F22]/35 to-transparent p-4 text-white">
+                    <p className="text-xs font-medium">
+                      Bersih, terawat, dan diperiksa sebelum serah terima.
                     </p>
                   </div>
                 </div>
               </div>
             </section>
 
-            {/* 4-COLUMN MARKETABLE TRUST STRIP */}
-            <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* COMPACT 4-ITEM HIGHLIGHTS */}
+            <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               {[
                 {
-                  kicker: '01 / LENGKAP',
-                  title: 'Beragam Pilihan Perlengkapan',
-                  desc: 'Mulai dari kostum, pakaian formal dan casual, properti acara, hingga lighting dan geber untuk berbagai kebutuhan.',
+                  kicker: '01. LENGKAP',
+                  title: 'Kostum, Busana & Properti',
                 },
                 {
-                  kicker: '02 / ANTI-BENTROK',
-                  title: 'Cek Tanggal Real-Time',
-                  desc: 'Ketersediaan stok dihitung otomatis per rentang tanggal acara Anda.',
+                  kicker: '02. ANTI-BENTROK',
+                  title: 'Cek Stok Tanggal Real-Time',
                 },
                 {
-                  kicker: '03 / FLEKSIBEL',
-                  title: `Transfer, QRIS, DP & COD`,
-                  desc: `Bayar penuh, DP mulai ${policy?.minDpPercent ?? 50}%, atau COD saat ambil di studio.`,
+                  kicker: '03. FLEKSIBEL',
+                  title: `Transfer, QRIS & COD`,
                 },
                 {
-                  kicker: '04 / TRANSPARAN',
-                  title: `Jadwal SOP H-${policy?.pickupLeadDays ?? 1} & H+${policy?.returnGraceDays ?? 1}`,
-                  desc: 'Ambil sebelum acara, kembalikan setelah acara dengan aturan jelas.',
+                  kicker: '04. TERJADWAL',
+                  title: `Ambil H-${policy?.pickupLeadDays ?? 1} · Kembali H+${policy?.returnGraceDays ?? 1}`,
                 },
               ].map((item) => (
                 <div
                   key={item.kicker}
-                  className="rounded-xl border border-[#E2DDD1] bg-white p-4 dark:border-[#243438] dark:bg-[#152124]"
+                  className="rounded-xl border border-[#E2DDD1] bg-white px-4 py-3 dark:border-[#243438] dark:bg-[#152124]"
                 >
-                  <p className="font-mono-tabular text-[11px] font-bold tracking-[0.12em] text-[#A87B3E] dark:text-[#D8C39E]">
+                  <p className="font-mono-tabular text-[10px] font-bold tracking-[0.12em] text-[#A87B3E] dark:text-[#D8C39E]">
                     {item.kicker}
                   </p>
-                  <h2 className="mt-1 text-sm font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                  <h2 className="mt-0.5 text-xs sm:text-sm font-semibold text-[#131F22] dark:text-[#F2F0EA]">
                     {item.title}
                   </h2>
-                  <p className="mt-1 text-xs leading-relaxed text-[#485659] dark:text-[#BCC7C9]">
-                    {item.desc}
-                  </p>
                 </div>
               ))}
             </section>
 
             {/* CATEGORY FILTERS + CATALOG GRID */}
-            <section id="katalog-section" className="space-y-6">
-              <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <section id="katalog-section" className="space-y-4">
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
                 <div>
-                  <p className="text-xs font-semibold tracking-[0.12em] text-[#A87B3E] uppercase dark:text-[#D8C39E]">
-                    Jelajahi kategori
-                  </p>
-                  <h2 className="mt-1 font-display text-2xl sm:text-3xl font-semibold text-[#131F22] dark:text-[#F2F0EA]">
-                    Temukan Perlengkapan yang Anda Butuhkan
+                  <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                    Katalog Perlengkapan
                   </h2>
                 </div>
 
-                {/* Interactive Filter Controls */}
-                <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#E2DDD1] bg-white p-1 dark:border-[#243438] dark:bg-[#152124]">
-                  <button
-                    type="button"
-                    onClick={() => setActiveCategorySlug('semua')}
-                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      activeCategorySlug === 'semua'
-                        ? 'bg-[#1E5657] text-white dark:bg-[#4BA0A2] dark:text-[#0E1618]'
-                        : 'text-[#485659] hover:text-[#131F22] dark:text-[#BCC7C9] dark:hover:text-[#F2F0EA]'
-                    }`}
-                  >
-                    Semua
-                  </button>
-                  {categories.map((cat) => (
+                {/* Shopee-style Quick Filter + Search + Sort Strip */}
+                <div className="flex flex-col gap-2.5">
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <div className="relative w-full sm:w-64">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667578]" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Filter cepat nama / SKU..."
+                        className="h-9 w-full rounded-lg border border-[#E2DDD1] bg-white pl-9 pr-3 text-xs text-[#131F22] focus:outline-none focus:ring-2 focus:ring-[#1E5657] dark:border-[#243438] dark:bg-[#152124] dark:text-[#F2F0EA]"
+                      />
+                    </div>
+                    <select
+                      aria-label="Urutkan katalog"
+                      value={catalogSort}
+                      onChange={(e) =>
+                        setCatalogSort(
+                          e.target.value as 'default' | 'price-asc' | 'price-desc' | 'stock-desc'
+                        )
+                      }
+                      className="h-9 rounded-lg border border-[#E2DDD1] bg-white px-3 text-xs font-medium text-[#131F22] focus:outline-none focus:ring-2 focus:ring-[#1E5657] dark:border-[#243438] dark:bg-[#152124] dark:text-[#F2F0EA]"
+                    >
+                      <option value="default">Urutan: Rekomendasi</option>
+                      <option value="price-asc">Harga: Terendah</option>
+                      <option value="price-desc">Harga: Tertinggi</option>
+                      <option value="stock-desc">Stok Terbanyak</option>
+                    </select>
                     <button
-                      key={cat.id}
                       type="button"
-                      onClick={() => setActiveCategorySlug(cat.slug)}
+                      onClick={() => setOnlyAvailable((prev) => !prev)}
+                      className={`h-9 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                        onlyAvailable
+                          ? 'border-[#1E5657] bg-[#DCE8E6] text-[#1E5657] dark:border-[#4BA0A2] dark:bg-[#172B2D] dark:text-[#7BC0C2]'
+                          : 'border-[#E2DDD1] bg-white text-[#485659] hover:text-[#131F22] dark:border-[#243438] dark:bg-[#152124] dark:text-[#BCC7C9]'
+                      }`}
+                    >
+                      {onlyAvailable ? '✓ Hanya Tersedia' : 'Hanya Tersedia'}
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E2DDD1] bg-white p-1 dark:border-[#243438] dark:bg-[#152124]">
+                    <button
+                      type="button"
+                      onClick={() => setActiveCategorySlug('semua')}
                       className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        activeCategorySlug === cat.slug
+                        activeCategorySlug === 'semua'
                           ? 'bg-[#1E5657] text-white dark:bg-[#4BA0A2] dark:text-[#0E1618]'
                           : 'text-[#485659] hover:text-[#131F22] dark:text-[#BCC7C9] dark:hover:text-[#F2F0EA]'
                       }`}
                     >
-                      {cat.name}
+                      Semua
                     </button>
-                  ))}
+                    {categories.map((cat) => (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setActiveCategorySlug(cat.slug)}
+                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          activeCategorySlug === cat.slug
+                            ? 'bg-[#1E5657] text-white dark:bg-[#4BA0A2] dark:text-[#0E1618]'
+                            : 'text-[#485659] hover:text-[#131F22] dark:text-[#BCC7C9] dark:hover:text-[#F2F0EA]'
+                        }`}
+                      >
+                        {cat.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Compact Event Date Range Live Stock Checker */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2DDD1] bg-white px-4 py-2.5 text-xs dark:border-[#243438] dark:bg-[#152124]">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#1E5657] dark:text-[#7BC0C2]">
+                    <Calendar className="h-3.5 w-3.5" />
+                    Cek Stok per Tanggal Acara:
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="date"
+                      aria-label="Tanggal mulai acara"
+                      value={startDate}
+                      onChange={(e) => {
+                        const nextStart = e.target.value;
+                        setStartDate(nextStart);
+                        if (endDate < nextStart) setEndDate(nextStart);
+                      }}
+                      className="h-8 rounded-md border border-[#D8D3C7] bg-[#F7F5EF] px-2 text-xs font-medium text-[#131F22] dark:border-[#2C3C40] dark:bg-[#1C2A2D] dark:text-[#F2F0EA]"
+                    />
+                    <span className="text-[#667578]">s/d</span>
+                    <input
+                      type="date"
+                      aria-label="Tanggal selesai acara"
+                      value={endDate}
+                      min={startDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      className="h-8 rounded-md border border-[#D8D3C7] bg-[#F7F5EF] px-2 text-xs font-medium text-[#131F22] dark:border-[#2C3C40] dark:bg-[#1C2A2D] dark:text-[#F2F0EA]"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {catalogAvailRangeKey === `${startDate}__${endDate}` ? (
+                    <span className="font-medium text-[#1E5643] dark:text-[#9FD8C0]">
+                      ✓ Menampilkan stok tanggal {formatDateID(startDate)} – {formatDateID(endDate)}
+                    </span>
+                  ) : (
+                    <span className="text-[#667578] dark:text-[#8B9A9D]">
+                      Durasi {Math.max(1, computeDaysInclusive(startDate, endDate))} hari
+                    </span>
+                  )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={handleCheckCatalogDates}
+                    disabled={checkingCatalogDates}
+                  >
+                    {checkingCatalogDates ? 'Memeriksa...' : 'Cek Stok Tanggal'}
+                  </Button>
                 </div>
               </div>
 
               {loadingCatalog ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                  {[1, 2, 3, 4].map((n) => (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                  {[1, 2, 3, 4, 5].map((n) => (
                     <div
                       key={n}
                       className="rounded-xl border border-[#E2DDD1] bg-white p-4 animate-pulse dark:border-[#243438] dark:bg-[#152124]"
@@ -970,9 +1642,17 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                   </Button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                   {filteredProducts.map((product) => {
-                    const avail = product.inventory?.availableQuantity ?? 0;
+                    const dateChecked = catalogAvailRangeKey === `${startDate}__${endDate}`;
+                    const dateAvailInfo = dateChecked ? catalogAvailMap[product.id] : undefined;
+                    const avail = dateAvailInfo
+                      ? dateAvailInfo.availableForDates
+                      : product.inventory?.availableQuantity ?? 0;
+                    const selectable = isProductSelectable(product) && avail > 0;
+                    const cartItem = cart.find((c) => c.product.id === product.id);
+                    const inCartQty = cartItem?.quantity ?? 0;
+
                     return (
                       <article
                         key={product.id}
@@ -987,7 +1667,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                             <ArchiveImage
                               src={product.imageUrl}
                               alt={product.name}
-                              kicker={`BUMB / ${product.categoryName.toUpperCase()}`}
+                              kicker={`BUMB · ${product.categoryName.toUpperCase()}`}
                             />
                           </button>
 
@@ -996,8 +1676,20 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                             <div className="flex items-center gap-1.5 text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
                               <span className="truncate">{product.categoryName}</span>
                               <span aria-hidden="true">·</span>
-                              <span className="tabular-nums whitespace-nowrap">
-                                {avail > 0 ? `${avail} unit tersedia` : 'Stok terpakai'}
+                              <span
+                                className={`tabular-nums whitespace-nowrap ${
+                                  dateAvailInfo && avail === 0
+                                    ? 'text-[#8B2B2B] font-semibold dark:text-[#F0AAAA]'
+                                    : ''
+                                }`}
+                              >
+                                {dateAvailInfo
+                                  ? avail > 0
+                                    ? `${avail} bebas tgl ini`
+                                    : 'Penuh tgl ini'
+                                  : avail > 0
+                                  ? `${avail} unit tersedia`
+                                  : 'Stok terpakai'}
                               </span>
                             </div>
 
@@ -1028,18 +1720,43 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                             className="flex-1"
                             onClick={() => openProductDetail(product)}
                           >
-                            Lihat detail
+                            Detail
                           </Button>
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            disabled={avail <= 0}
-                            onClick={() => addToCart(product, 1, false)}
-                            title="Tambah ke daftar sewa"
-                          >
-                            <Plus className="h-4 w-4" />
-                            Sewa
-                          </Button>
+                          {inCartQty > 0 ? (
+                            <div className="inline-flex h-8 items-center rounded-lg border border-[#1E5657] bg-[#DCE8E6]/65 dark:border-[#4BA0A2] dark:bg-[#172B2D]">
+                              <button
+                                type="button"
+                                aria-label={`Kurangi jumlah ${product.name}`}
+                                onClick={() => updateCartQty(product.id, inCartQty - 1)}
+                                className="flex h-full w-7 items-center justify-center text-[#1E5657] hover:bg-[#1E5657]/10 cursor-pointer dark:text-[#7BC0C2]"
+                              >
+                                <Minus className="h-3.5 w-3.5" />
+                              </button>
+                              <span className="w-6 text-center font-mono-tabular text-xs font-bold text-[#131F22] dark:text-[#F2F0EA]">
+                                {inCartQty}
+                              </span>
+                              <button
+                                type="button"
+                                aria-label={`Tambah jumlah ${product.name}`}
+                                disabled={inCartQty >= avail}
+                                onClick={() => addToCart(product, 1, false)}
+                                className="flex h-full w-7 items-center justify-center text-[#1E5657] hover:bg-[#1E5657]/10 disabled:opacity-40 cursor-pointer dark:text-[#7BC0C2]"
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          ) : (
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              disabled={!selectable}
+                              onClick={() => addToCart(product, 1, false)}
+                              title={selectable ? 'Tambah ke daftar sewa' : 'Stok tidak tersedia'}
+                            >
+                              <Plus className="h-4 w-4" />
+                              {selectable ? 'Sewa' : 'Habis'}
+                            </Button>
+                          )}
                         </div>
                       </article>
                     );
@@ -1048,21 +1765,16 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               )}
             </section>
 
-            {/* TUTORIAL SEWA + STUDIO CONTACT */}
+            {/* TUTORIAL SEWA + STUDIO CONTACT (CONCISE & ACTIONABLE) */}
             <section
               id="cara-sewa-section"
-              className="grid grid-cols-1 lg:grid-cols-12 gap-6 border-t border-[#E2DDD1] pt-10 dark:border-[#263539]"
+              className="grid grid-cols-1 lg:grid-cols-12 gap-6 border-t border-[#E2DDD1] pt-8 dark:border-[#263539]"
             >
-              <div className="lg:col-span-7 space-y-5">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-semibold tracking-[0.12em] text-[#9B7542] uppercase dark:text-[#D8C6A2]">
-                      Tutorial Penyewaan
-                    </p>
-                    <h2 className="mt-1 font-display text-2xl font-semibold text-balance">
-                      Panduan langkah demi langkah menyewa di BUMB RENTAL
-                    </h2>
-                  </div>
+              <div className="lg:col-span-7 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="font-display text-2xl font-semibold">
+                    Cara Menyewa (5 Langkah Singkat)
+                  </h2>
                   <Button
                     variant="secondary"
                     size="sm"
@@ -1072,7 +1784,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                     }}
                   >
                     <ScrollText className="h-4 w-4" />
-                    Baca SOP &amp; Regulasi
+                    Baca SOP
                   </Button>
                 </div>
 
@@ -1080,77 +1792,55 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                   const tutorialSteps = [
                     {
                       num: '01',
-                      shortTitle: 'Pilih & Cek Stok',
-                      title: '1. Pilih perlengkapan & cek ketersediaan tanggal',
+                      shortTitle: 'Pilih Barang',
+                      title: '1. Pilih perlengkapan & cek tanggal',
                       summary:
-                        'Jelajahi katalog berdasarkan kategori (Kostum, Pakaian kasual & formal, Backdrop / Geber, Lighting, atau Properti). Buka detail barang yang Anda butuhkan, masukkan tanggal mulai hingga selesai acara serta jumlah unit, lalu tekan Cek ketersediaan untuk memastikan stok tidak bentrok dengan penyewa lain.',
-                      tip: 'Anda dapat menambahkan beberapa jenis perlengkapan berbeda ke Daftar sewa agar diproses dalam satu pengajuan booking.',
-                      ctaLabel: 'Lihat Katalog',
+                        'Pilih item dari katalog, tentukan tanggal sewa, lalu klik Cek jadwal untuk memastikan stok tersedia.',
+                      ctaLabel: 'Pilih di Katalog',
                       onCta: () => scrollToSection('katalog-section'),
                     },
                     {
                       num: '02',
-                      shortTitle: 'Ajukan Booking',
-                      title: '2. Masuk dengan Google & kirim formulir booking',
+                      shortTitle: 'Isi Form',
+                      title: '2. Isi data & kirim pengajuan',
                       summary:
-                        'Masuk ke halaman Booking untuk meninjau daftar barang dan estimasi total biaya sewa. Lengkapi nama penyewa, nomor WhatsApp aktif, keperluan acara, pilih rencana pembayaran (DP, Lunas, atau COD), centang persetujuan SOP, lalu kirim permintaan.',
-                      tip: 'Setelah terkirim, sistem langsung menerbitkan kode booking unik BR-XXXXXX untuk melacak proses persetujuan admin.',
-                      ctaLabel: 'Buka Formulir Booking',
+                        'Masukkan nama, nomor WhatsApp aktif, dan metode rencana bayar. Kode BR-XXXXXX langsung diterbitkan.',
+                      ctaLabel: 'Isi Formulir',
                       onCta: () => setView('BOOKING_FORM'),
                     },
                     {
                       num: '03',
-                      shortTitle: 'Bayar / Konfirmasi',
-                      title: '3. Tunggu persetujuan & lakukan pembayaran',
-                      summary: `Admin BUMB RENTAL akan mengecek kondisi fisik barang dan menyetujui booking Anda. Setelah disetujui, buka menu Lacak & Bayar dengan kode booking BR-XXXXXX untuk melihat rincian tagihan, rekening transfer atau QRIS, lalu kirim konfirmasi DP minimal ${
+                      shortTitle: 'Bayar',
+                      title: '3. Konfirmasi bayar dengan foto bukti',
+                      summary: `Setelah disetujui, buka Lacak & Bayar (atau Riwayat Sewa) lalu unggah foto bukti Transfer/QRIS (DP min. ${
                         policy?.minDpPercent ?? 50
-                      }% atau pelunasan.`,
-                      tip:
-                        policy?.codEnabled ?? true
-                          ? 'Anda juga dapat memilih jadwal COD (bayar tunai langsung di studio saat pengambilan barang).'
-                          : 'Simpan bukti transfer atau nomor referensi agar verifikasi pembayaran oleh admin lebih cepat.',
-                      ctaLabel: 'Buka Lacak & Bayar',
+                      }% atau Lunas), atau pilih COD.`,
+                      ctaLabel: 'Lacak & Bayar',
                       onCta: () => setView('TRACKER'),
                     },
                     {
                       num: '04',
                       shortTitle: `Ambil H-${policy?.pickupLeadDays ?? 1}`,
-                      title: `4. Pengambilan perlengkapan di studio (H-${policy?.pickupLeadDays ?? 1})`,
-                      summary: `Datang ke BUMB RENTAL Studio (Gedung PKM FEB UNDIP, Tembalang) pada H-${
-                        policy?.pickupLeadDays ?? 1
-                      } sebelum hari acara. Petugas akan melakukan serah terima serta pemeriksaan kelengkapan dan kondisi barang bersama Anda.`,
-                      tip:
-                        policy?.identityCardRequired ?? true
-                          ? 'Wajib membawa kartu identitas asli yang masih berlaku (KTP, SIM, atau KTM/Kartu Pelajar) saat serah terima.'
-                          : 'Pastikan data penanggung jawab sesuai dengan formulir booking yang disetujui.',
-                      ctaLabel: 'Cek SOP Pengambilan',
-                      onCta: () => {
-                        setView('SOP');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      },
+                      title: `4. Ambil barang pada H-${policy?.pickupLeadDays ?? 1}`,
+                      summary: `Datang ke BUMB RENTAL Studio dengan membawa kartu identitas asli (KTP/SIM/KTM).`,
+                      ctaLabel: 'Lihat Lokasi',
+                      onCta: () => scrollToSection('kontak-section'),
                     },
                     {
                       num: '05',
                       shortTitle: `Kembali H+${policy?.returnGraceDays ?? 1}`,
-                      title: `5. Pemakaian & pengembalian maksimal H+${policy?.returnGraceDays ?? 1}`,
-                      summary: `Gunakan busana dan perlengkapan sesuai durasi acara, lalu kembalikan ke studio maksimal H+${
-                        policy?.returnGraceDays ?? 1
-                      } setelah acara selesai untuk inspeksi kondisi fisik dan pelunasan sisa biaya bila ada.`,
-                      tip: `Kostum berbahan khusus/bordir tidak perlu dicuci paksa atau disetrika berat; perawatan ditangani studio. Keterlambatan dikenakan denda ${formatIDR(
+                      title: `5. Kembalikan maksimal H+${policy?.returnGraceDays ?? 1}`,
+                      summary: `Kembalikan barang tepat waktu untuk hindari denda ${formatIDR(
                         policy?.lateFeePerDay ?? 25000
-                      )}/hari.`,
-                      ctaLabel: 'Lihat Ketentuan Lengkap',
-                      onCta: () => {
-                        setView('SOP');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      },
+                      )}/hari. Perawatan khusus ditangani studio.`,
+                      ctaLabel: 'Riwayat Sewa',
+                      onCta: () => setView('HISTORY'),
                     },
                   ];
                   const currentStep = tutorialSteps[activeTutorialStep] ?? tutorialSteps[0];
 
                   return (
                     <div className="overflow-hidden rounded-xl border border-[#E2DDD1] bg-white dark:border-[#263539] dark:bg-[#162124]">
-                      {/* Step selector bar */}
                       <div
                         role="tablist"
                         aria-label="Langkah tutorial sewa"
@@ -1165,7 +1855,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                               role="tab"
                               aria-selected={isActive}
                               onClick={() => setActiveTutorialStep(idx)}
-                              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                                 isActive
                                   ? 'bg-[#1E5657] text-white dark:bg-[#4BA0A2] dark:text-[#0E1618]'
                                   : 'text-[#485659] hover:bg-white hover:text-[#131F22] dark:text-[#BCC7C9] dark:hover:bg-[#1C2A2D] dark:hover:text-[#F2F0EA]'
@@ -1178,35 +1868,13 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                         })}
                       </div>
 
-                      {/* Active step details */}
-                      <div className="p-5 sm:p-6 space-y-4">
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9B7542] dark:text-[#D8C6A2]">
-                            <BookOpen className="h-3.5 w-3.5" />
-                            <span>
-                              Langkah {activeTutorialStep + 1} dari {tutorialSteps.length}
-                            </span>
-                          </span>
-                          <span className="font-mono-tabular text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
-                            {currentStep.num} / 05
-                          </span>
-                        </div>
-
-                        <h3 className="font-display text-xl font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                      <div className="p-5 space-y-3">
+                        <h3 className="font-display text-lg font-semibold text-[#131F22] dark:text-[#F2F0EA]">
                           {currentStep.title}
                         </h3>
-
                         <p className="text-sm leading-relaxed text-[#485659] dark:text-[#BCC7C9]">
                           {currentStep.summary}
                         </p>
-
-                        <div className="rounded-lg border border-[#E2DDD1] bg-[#F7F5EF]/80 px-4 py-3 text-xs leading-relaxed text-[#485659] dark:border-[#243438] dark:bg-[#121C1F] dark:text-[#BCC7C9]">
-                          <strong className="font-semibold text-[#131F22] dark:text-[#F2F0EA]">
-                            Catatan penting:{' '}
-                          </strong>
-                          {currentStep.tip}
-                        </div>
-
                         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                           <Button size="sm" variant="primary" onClick={currentStep.onCta}>
                             {currentStep.ctaLabel}
@@ -1229,8 +1897,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                             >
                               <span>
                                 {activeTutorialStep === tutorialSteps.length - 1
-                                  ? 'Ulangi dari awal'
-                                  : 'Langkah berikutnya'}
+                                  ? 'Ulangi'
+                                  : 'Berikutnya'}
                               </span>
                               <ArrowRight className="h-3.5 w-3.5" />
                             </Button>
@@ -1246,73 +1914,66 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                 id="kontak-section"
                 className="lg:col-span-5 rounded-xl border border-[#E2DDD1] bg-white p-6 flex flex-col justify-between dark:border-[#263539] dark:bg-[#162124]"
               >
-                <div>
-                  <p className="text-xs font-semibold tracking-[0.12em] text-[#9B7542] uppercase dark:text-[#D8C6A2]">
-                    Layanan Publik &amp; Lokasi Pengambilan
-                  </p>
-                  <h3 className="mt-1 font-display text-2xl font-semibold">
-                    BUMB RENTAL Studio
-                  </h3>
-                  <p className="mt-1.5 text-xs text-[#516063] dark:text-[#B8C3C5]">
-                    Melayani kebutuhan sewa masyarakat umum, acara kampus/perusahaan, pernikahan,
-                    pemotretan, maupun pertunjukan. Dikelola oleh unit usaha Teater Buih FEB
-                    UNDIP.
-                  </p>
-                  <div className="mt-4 space-y-2.5 text-sm text-[#516063] dark:text-[#B8C3C5]">
+                <div className="space-y-3">
+                  <div>
+                    <p className="text-xs font-semibold tracking-[0.12em] text-[#9B7542] uppercase dark:text-[#D8C6A2]">
+                      Lokasi &amp; Bantuan
+                    </p>
+                    <h3 className="mt-1 font-display text-2xl font-semibold">
+                      BUMB RENTAL Studio
+                    </h3>
+                  </div>
+                  <div className="space-y-2 text-sm text-[#516063] dark:text-[#B8C3C5]">
                     <p className="flex items-start gap-2.5">
                       <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#356F70] dark:text-[#7BC0C2]" />
                       <span>
-                        Gedung PKM Fakultas Ekonomika dan Bisnis, Universitas Diponegoro,
-                        Tembalang, Semarang
+                        Gedung PKM FEB UNDIP, Tembalang, Semarang
                       </span>
                     </p>
                     <p className="flex items-center gap-2.5">
                       <Phone className="h-4 w-4 shrink-0 text-[#356F70] dark:text-[#7BC0C2]" />
-                      <span className="tabular-nums">+62 858-4845-4265 (Admin Layanan Sewa)</span>
+                      <a
+                        href="https://wa.me/6285848454265"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium text-[#1E5657] hover:underline tabular-nums dark:text-[#7BC0C2]"
+                      >
+                        +62 858-4845-4265 (WhatsApp Tim BUMB RENTAL)
+                      </a>
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-5 flex flex-wrap gap-3 border-t border-[#E2DDD1] pt-4 dark:border-[#263539]">
-                  <Button variant="secondary" size="sm" onClick={() => setView('TRACKER')}>
-                    Cek status penyewaan
+                <div className="mt-5 flex flex-wrap gap-2.5 border-t border-[#E2DDD1] pt-4 dark:border-[#263539]">
+                  <Button variant="secondary" size="sm" onClick={() => setView('HISTORY')}>
+                    Riwayat Sewa
                   </Button>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => setView('BOOKING_FORM')}
-                  >
-                    Ajukan permintaan sewa
+                  <Button variant="secondary" size="sm" onClick={() => setView('TRACKER')}>
+                    Lacak &amp; Bayar
+                  </Button>
+                  <Button variant="primary" size="sm" onClick={() => setView('BOOKING_FORM')}>
+                    Ajukan Sewa
                   </Button>
                 </div>
               </div>
             </section>
 
-            {/* FREQUENTLY ASKED QUESTIONS (FAQ) */}
+            {/* FREQUENTLY ASKED QUESTIONS (FAQ - CONCISE) */}
             <section
               id="faq-section"
-              className="space-y-6 border-t border-[#E2DDD1] pt-10 dark:border-[#263539]"
+              className="space-y-4 border-t border-[#E2DDD1] pt-8 dark:border-[#263539]"
             >
-              <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-                <div>
-                  <p className="text-xs font-semibold tracking-[0.12em] text-[#A87B3E] uppercase dark:text-[#D8C39E]">
-                    Pertanyaan Umum (FAQ)
-                  </p>
-                  <h2 className="mt-1 font-display text-2xl sm:text-3xl font-semibold text-[#131F22] text-balance dark:text-[#F2F0EA]">
-                    Hal yang sering ditanyakan penyewa
-                  </h2>
-                  <p className="mt-1.5 max-w-2xl text-sm text-[#485659] dark:text-[#BCC7C9]">
-                    Informasi cepat seputar syarat penyewaan, pengecekan stok tanggal, metode
-                    pembayaran, hingga perawatan perlengkapan.
-                  </p>
-                </div>
+              <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <h2 className="font-display text-2xl font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                  Pertanyaan Umum (FAQ)
+                </h2>
 
-                <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#E2DDD1] bg-white p-1 dark:border-[#243438] dark:bg-[#152124]">
+                <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E2DDD1] bg-white p-1 dark:border-[#243438] dark:bg-[#152124]">
                   {[
                     { id: 'semua', label: 'Semua' },
-                    { id: 'sewa', label: 'Cara Sewa & Jadwal' },
-                    { id: 'pembayaran', label: 'Pembayaran & DP' },
-                    { id: 'aturan', label: 'Aturan & Perawatan' },
+                    { id: 'sewa', label: 'Sewa & Jadwal' },
+                    { id: 'pembayaran', label: 'Pembayaran' },
+                    { id: 'aturan', label: 'Aturan' },
                   ].map((tab) => (
                     <button
                       key={tab.id}
@@ -1320,7 +1981,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                       onClick={() =>
                         setFaqCategory(tab.id as 'semua' | 'sewa' | 'pembayaran' | 'aturan')
                       }
-                      className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         faqCategory === tab.id
                           ? 'bg-[#1E5657] text-white dark:bg-[#4BA0A2] dark:text-[#0E1618]'
                           : 'text-[#485659] hover:text-[#131F22] dark:text-[#BCC7C9] dark:hover:text-[#F2F0EA]'
@@ -1337,80 +1998,35 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                   {
                     id: 'faq-1',
                     category: 'sewa' as const,
-                    categoryLabel: 'Cara Sewa & Jadwal',
-                    question: 'Apakah penyewaan di BUMB RENTAL terbuka untuk umum di luar UNDIP?',
+                    question: 'Apakah BUMB RENTAL terbuka untuk masyarakat umum?',
                     answer:
-                      'Ya, layanan sewa kami terbuka untuk masyarakat umum, pelajar, mahasiswa, instansi, sekolah, komunitas seni, hingga kebutuhan acara pribadi (wisuda, pemotretan, pernikahan, dan pertunjukan) di wilayah Semarang dan sekitarnya.',
+                      'Ya, terbuka untuk umum, mahasiswa, sekolah, instansi, hingga kebutuhan acara pribadi dan pertunjukan di Semarang & sekitarnya.',
                   },
                   {
                     id: 'faq-2',
                     category: 'sewa' as const,
-                    categoryLabel: 'Cara Sewa & Jadwal',
-                    question: 'Bagaimana cara memastikan barang tersedia di tanggal acara saya?',
-                    answer:
-                      'Buka halaman detail produk yang diinginkan, pilih Tanggal Mulai dan Tanggal Selesai acara beserta jumlah unit, lalu klik Cek ketersediaan. Sistem akan menghitung stok real-time dan memvalidasi apakah ada bentrok dengan booking atau transaksi sewa lain.',
+                    question: 'Kapan barang diambil dan dikembalikan?',
+                    answer: `Pengambilan pada H-${
+                      policy?.pickupLeadDays ?? 1
+                    } sebelum acara dan pengembalian maksimal H+${
+                      policy?.returnGraceDays ?? 1
+                    } setelah acara di Gedung PKM FEB UNDIP.`,
                   },
                   {
                     id: 'faq-3',
-                    category: 'sewa' as const,
-                    categoryLabel: 'Cara Sewa & Jadwal',
-                    question: 'Kapan perlengkapan bisa diambil dan kapan batas pengembaliannya?',
-                    answer: `Pengambilan barang dijadwalkan pada H-${
-                      policy?.pickupLeadDays ?? 1
-                    } sebelum tanggal mulai sewa di BUMB RENTAL Studio (Gedung PKM FEB UNDIP). Pengembalian dilakukan maksimal pada H+${
-                      policy?.returnGraceDays ?? 1
-                    } setelah tanggal selesai acara.`,
+                    category: 'pembayaran' as const,
+                    question: 'Bagaimana cara bayar dan mengirim bukti pembayaran?',
+                    answer: `Setelah disetujui, buka Lacak & Bayar atau Riwayat Sewa. Pilih Transfer/QRIS (DP min. ${
+                      policy?.minDpPercent ?? 50
+                    }% atau Lunas) lalu unggah foto/screenshot bukti transfer. Khusus COD, bayar tunai di lokasi tanpa unggah foto.`,
                   },
                   {
                     id: 'faq-4',
-                    category: 'pembayaran' as const,
-                    categoryLabel: 'Pembayaran & DP',
-                    question: 'Apa saja metode pembayaran yang tersedia dan berapa minimal DP?',
-                    answer: `Setelah booking disetujui admin, Anda dapat memilih pelunasan penuh atau DP minimal ${
-                      policy?.minDpPercent ?? 50
-                    }% melalui Transfer Bank (${
-                      policy?.bankAccountInfo || 'rekening resmi BUMB RENTAL'
-                    }) maupun QRIS di halaman Cek status penyewaan.${
-                      policy?.codEnabled ?? true
-                        ? ' Kami juga menyediakan opsi COD (bayar tunai saat ambil barang di studio).'
-                        : ''
-                    }`,
-                  },
-                  {
-                    id: 'faq-5',
-                    category: 'pembayaran' as const,
-                    categoryLabel: 'Pembayaran & DP',
-                    question: 'Bagaimana cara melacak persetujuan booking dan mengirim bukti bayar?',
-                    answer:
-                      'Simpan kode booking berformat BR-XXXXXX yang muncul setelah formulir dikirim. Masuk ke halaman Lacak & Bayar (atau tombol Cek status penyewaan), masukkan kode tersebut, lalu Anda dapat langsung memilih nominal DP/Lunas dan mengirim konfirmasi pembayaran.',
-                  },
-                  {
-                    id: 'faq-6',
                     category: 'aturan' as const,
-                    categoryLabel: 'Aturan & Perawatan',
-                    question: 'Dokumen apa yang harus dibawa saat pengambilan barang?',
-                    answer:
-                      policy?.identityRuleText ||
-                      'Penyewa wajib menunjukkan dan menitipkan verifikasi kartu identitas asli yang masih berlaku (KTP, SIM, atau KTM/Kartu Pelajar) saat serah terima barang di studio.',
-                  },
-                  {
-                    id: 'faq-7',
-                    category: 'aturan' as const,
-                    categoryLabel: 'Aturan & Perawatan',
-                    question: 'Apakah kostum harus dicuci sendiri sebelum dikembalikan?',
-                    answer:
-                      'Tidak perlu mencuci paksa dengan mesin cuci atau memotong/mengelem bagian busana. Untuk busana berbahan khusus atau bordir, proses laundry dan dry-clean ditangani langsung oleh tim studio agar material tetap awet.',
-                  },
-                  {
-                    id: 'faq-8',
-                    category: 'aturan' as const,
-                    categoryLabel: 'Aturan & Perawatan',
-                    question: 'Bagaimana ketentuan denda keterlambatan atau pembatalan booking?',
-                    answer: `Keterlambatan pengembalian melewati H+${
-                      policy?.returnGraceDays ?? 1
-                    } dikenakan denda ${formatIDR(
+                    question: 'Apa syarat pengambilan & ketentuan perawatan kostum?',
+                    answer: `Wajib membawa kartu identitas asli (KTP/SIM/KTM). Jangan mencuci paksa dengan mesin; laundry khusus ditangani studio. Keterlambatan dikenakan denda ${formatIDR(
                       policy?.lateFeePerDay ?? 25000
-                    )} per hari. Untuk booking yang masih berstatus Menunggu Persetujuan (PENDING), Anda dapat membatalkannya langsung dari menu Akun Saya.`,
+                    )}/hari.`,
                   },
                 ];
 
@@ -1429,16 +2045,11 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                             type="button"
                             aria-expanded={isOpen}
                             onClick={() => setOpenFaqId(isOpen ? null : item.id)}
-                            className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-[#F7F5EF]/70 cursor-pointer dark:hover:bg-[#1C2A2D]/70"
+                            className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left transition-colors hover:bg-[#F7F5EF]/70 cursor-pointer dark:hover:bg-[#1C2A2D]/70"
                           >
-                            <div className="space-y-1">
-                              <span className="block text-[11px] font-semibold tracking-[0.08em] text-[#A87B3E] uppercase dark:text-[#D8C39E]">
-                                {item.categoryLabel}
-                              </span>
-                              <span className="block text-sm sm:text-base font-semibold text-[#131F22] dark:text-[#F2F0EA]">
-                                {item.question}
-                              </span>
-                            </div>
+                            <span className="text-sm font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                              {item.question}
+                            </span>
                             <ChevronDown
                               className={`h-4 w-4 shrink-0 text-[#485659] transition-transform duration-150 dark:text-[#BCC7C9] ${
                                 isOpen ? 'rotate-180 text-[#1E5657] dark:text-[#7BC0C2]' : ''
@@ -1446,7 +2057,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                             />
                           </button>
                           {isOpen ? (
-                            <div className="px-5 pb-5 pt-0.5 text-sm leading-relaxed text-[#485659] dark:text-[#BCC7C9]">
+                            <div className="px-5 pb-4 pt-0 text-sm leading-relaxed text-[#485659] dark:text-[#BCC7C9]">
                               {item.answer}
                             </div>
                           ) : null}
@@ -1456,54 +2067,27 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                   </div>
                 );
               })()}
-
-              <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E2DDD1] bg-[#EFECE4]/60 px-5 py-4 dark:border-[#263539] dark:bg-[#152124]">
-                <div className="flex items-start gap-3">
-                  <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#1E5657] dark:text-[#7BC0C2]" />
-                  <div>
-                    <p className="text-sm font-semibold text-[#131F22] dark:text-[#F2F0EA]">
-                      Butuh bantuan khusus untuk ukuran, paket acara, atau kendala sewa?
-                    </p>
-                    <p className="mt-0.5 text-xs text-[#485659] dark:text-[#BCC7C9]">
-                      Hubungi admin di +62 858-4845-4265 atau kirim pertanyaan melalui Portal
-                      Pelanggan.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      setView('SOP');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                  >
-                    Buka SOP Lengkap
-                  </Button>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => {
-                      if (appUser) {
-                        setView('ACCOUNT');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      } else {
-                        setAuthDialogOpen(true);
-                      }
-                    }}
-                  >
-                    {appUser ? 'Kirim Pesan di Akun Saya' : 'Masuk & Tanya Admin'}
-                  </Button>
-                </div>
-              </div>
             </section>
           </div>
         )}
 
         {/* PAGE 7 — PRODUCT DETAIL & DATE AVAILABILITY CHECKER */}
+        {view === 'DETAIL' && !loadingCatalog && !selectedProduct && (
+          <div className="mx-auto max-w-xl px-4 py-12 text-center space-y-4">
+            <p className="text-xs font-semibold tracking-[0.12em] text-[#9B7542] uppercase dark:text-[#D8C6A2]">
+              KATALOG BUMB RENTAL
+            </p>
+            <h1 className="font-display text-2xl font-semibold">
+              Perlengkapan tidak ditemukan
+            </h1>
+            <p className="text-sm text-[#516063] dark:text-[#B8C3C5]">
+              Produk yang Anda cari mungkin sudah diarsipkan atau tautan tidak lengkap.
+            </p>
+            <Button onClick={() => setView('HOME')}>Kembali ke Katalog</Button>
+          </div>
+        )}
         {view === 'DETAIL' && selectedProduct && (
-          <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+          <div className="w-full px-4 py-8 sm:px-6 lg:px-8 xl:px-10 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-2 text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
                 <button
@@ -1593,6 +2177,16 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                         </p>
                       </div>
                     ) : null}
+                    <div>
+                      <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
+                        Deposit Jaminan
+                      </p>
+                      <p className="mt-0.5 font-mono-tabular text-xs font-semibold">
+                        {selectedProduct.depositAmount > 0
+                          ? `${formatIDR(selectedProduct.depositAmount)} / unit`
+                          : 'Tanpa deposit tambahan'}
+                      </p>
+                    </div>
                   </div>
                 </div>
 
@@ -1636,9 +2230,15 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                       <Input
                         type="number"
                         min={1}
-                        max={Math.max(1, selectedProduct.inventory?.totalQuantity ?? 1)}
+                        max={Math.max(1, selectedProduct.inventory?.availableQuantity ?? 1)}
                         value={detailQty}
-                        onChange={(e) => setDetailQty(Math.max(1, Number(e.target.value)))}
+                        onChange={(e) => {
+                          const maxStock = Math.max(
+                            1,
+                            selectedProduct.inventory?.availableQuantity ?? 1
+                          );
+                          setDetailQty(Math.min(maxStock, Math.max(1, Number(e.target.value))));
+                        }}
                       />
                     </div>
                   </div>
@@ -1703,10 +2303,81 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                     <Button
                       variant="primary"
                       className="flex-1"
+                      disabled={!isProductSelectable(selectedProduct)}
                       onClick={() => addToCart(selectedProduct, detailQty, true)}
                     >
-                      Ajukan booking
+                      {isProductSelectable(selectedProduct)
+                        ? 'Ajukan penyewaan'
+                        : 'Stok Tidak Tersedia'}
                     </Button>
+                  </div>
+
+                  {/* 14-Day Stock Calendar */}
+                  <div className="border-t border-[#E2DDD1] pt-4 space-y-2.5 dark:border-[#263539]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <p className="font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                        Jadwal Ketersediaan 14 Hari Ke Depan
+                      </p>
+                      <span className="text-[11px] text-[#667578] dark:text-[#8B9A9D]">
+                        Klik tanggal untuk memilih mulai sewa
+                      </span>
+                    </div>
+
+                    {loadingSchedule ? (
+                      <div className="grid grid-cols-7 gap-1.5">
+                        {Array.from({ length: 14 }).map((_, i) => (
+                          <div
+                            key={i}
+                            className="h-12 rounded-lg bg-[#EFECE4] animate-pulse dark:bg-[#1C2A2D]"
+                          />
+                        ))}
+                      </div>
+                    ) : productSchedule.length > 0 ? (
+                      <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+                        {productSchedule.map((day) => {
+                          const isSelected = day.date >= startDate && day.date <= endDate;
+                          const isFull = day.availableQty <= 0;
+                          const dt = new Date(`${day.date}T00:00:00`);
+                          const shortDay = Number.isNaN(dt.getTime())
+                            ? day.date.slice(8, 10)
+                            : new Intl.DateTimeFormat('id-ID', {
+                                day: '2-digit',
+                                month: 'short',
+                              }).format(dt);
+                          return (
+                            <button
+                              key={day.date}
+                              type="button"
+                              onClick={() => {
+                                setStartDate(day.date);
+                                if (endDate < day.date) setEndDate(day.date);
+                              }}
+                              title={`${formatDateID(day.date)}: ${day.availableQty} dari ${day.usableStock} unit bebas`}
+                              className={`rounded-lg border px-2 py-1.5 text-center transition-colors cursor-pointer ${
+                                isSelected
+                                  ? 'border-[#1E5657] bg-[#DCE8E6] ring-1 ring-[#1E5657] dark:border-[#4BA0A2] dark:bg-[#172B2D]'
+                                  : isFull
+                                  ? 'border-[#E4BEBE] bg-[#F7E5E5]/70 dark:border-[#693232] dark:bg-[#3A1C1C]/60'
+                                  : 'border-[#E2DDD1] bg-[#F7F5EF]/70 hover:border-[#1E5657]/50 dark:border-[#263539] dark:bg-[#1D2B2E]'
+                              }`}
+                            >
+                              <p className="text-[10px] font-medium text-[#485659] dark:text-[#BCC7C9] truncate">
+                                {shortDay}
+                              </p>
+                              <p
+                                className={`font-mono-tabular text-xs font-bold ${
+                                  isFull
+                                    ? 'text-[#8B2B2B] dark:text-[#F0AAAA]'
+                                    : 'text-[#1E5643] dark:text-[#9FD8C0]'
+                                }`}
+                              >
+                                {day.availableQty}/{day.usableStock}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               </div>
@@ -1716,11 +2387,11 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
 
         {/* PAGE 6 — AJUKAN PERMINTAAN SEWA */}
         {view === 'BOOKING_FORM' && (
-          <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+          <div className="w-full px-4 py-8 sm:px-6 lg:px-8 xl:px-10 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold tracking-[0.12em] text-[#9B7542] uppercase dark:text-[#D8C6A2]">
-                  Formulir Booking
+                  Formulir Penyewaan
                 </p>
                 <h1 className="mt-1 font-display text-3xl font-semibold">
                   Ajukan permintaan sewa
@@ -1736,20 +2407,18 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
             <div className="flex items-start gap-3 rounded-xl border border-[#D8C6A2] bg-[#F5ECD8] px-4 py-3.5 text-sm text-[#6B4E1B] dark:border-[#68522B] dark:bg-[#3A2E19] dark:text-[#EAD8B1]">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <div>
-                <span className="font-semibold">Menunggu konfirmasi</span> — Booking belum
-                otomatis disetujui setelah formulir dikirim. Admin Teater Buih akan memeriksa
-                ketersediaan jadwal dan menghubungi Anda.
+                <span className="font-semibold">Menunggu konfirmasi</span> — Pengajuan akan
+                diperiksa stoknya oleh Tim BUMB RENTAL sebelum pembayaran dibuka.
               </div>
             </div>
 
             {!appUser ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C6D6D3] bg-[#DCE8E6]/55 px-4 py-3 text-xs text-[#1E5657] dark:border-[#2A4244] dark:bg-[#172B2D] dark:text-[#7BC0C2]">
                 <span>
-                  Masuk dengan akun Google Anda agar permintaan booking tersimpan aman dan
-                  dapat dilacak langsung dari akun Anda.
+                  Masuk terlebih dahulu agar data penyewa &amp; kode pelacakan tersimpan ke akun Anda.
                 </span>
                 <Button size="sm" type="button" onClick={() => setAuthDialogOpen(true)}>
-                  Masuk dengan Google
+                  Masuk Akun
                 </Button>
               </div>
             ) : null}
@@ -1767,6 +2436,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                       Nama lengkap *
                     </label>
                     <Input
+                      required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Contoh: Nadia Kusuma"
@@ -1775,14 +2445,25 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                   </div>
                   <div>
                     <label className="mb-1.5 block text-xs font-semibold">
-                      Nomor WhatsApp *
+                      Nomor HP / WhatsApp Aktif *
                     </label>
                     <Input
+                      required
+                      type="tel"
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="0812xxxxxxxx"
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPhone(val);
+                        if (val.trim() && isValidIndonesianPhone(val)) {
+                          setFormErrors((prev) => ({ ...prev, phone: '' }));
+                        }
+                      }}
+                      placeholder="0812xxxxxxxx / +62812xxxxxxxx"
                       error={formErrors.phone}
                     />
+                    <p className="mt-1 text-[11px] text-[#667578] dark:text-[#8B9A9D]">
+                      Wajib diisi untuk konfirmasi jadwal dan pelacakan pesanan oleh admin.
+                    </p>
                   </div>
                 </div>
 
@@ -1798,7 +2479,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                   </div>
                   <div>
                     <label className="mb-1.5 block text-xs font-semibold">
-                      Instansi / Komunitas / Pribadi (opsional)
+                      Asal Penyewa (Opsional)
                     </label>
                     <Input
                       value={organizationName}
@@ -1810,7 +2491,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
 
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold">
-                    Jenis &amp; keperluan acara
+                    Keperluan Penyewaan
                   </label>
                   <Input
                     value={purpose}
@@ -1828,7 +2509,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                       {
                         key: 'DP' as const,
                         title: `DP Min. ${policy?.minDpPercent ?? 50}%`,
-                        desc: 'Transfer / QRIS uang muka lalu pelunasan saat ambil.',
+                        desc: 'Bayar uang muka melalui transfer bank atau QRIS, kemudian lunasi saat pengambilan barang.',
                         enabled: true,
                       },
                       {
@@ -2002,21 +2683,145 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                     </p>
                   ) : null}
 
-                  <div className="space-y-2.5 border-t border-[#E2DDD1] pt-3 dark:border-[#263539]">
+                  <div className="space-y-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      className="w-full"
+                      disabled={cart.length === 0 || checkingFormAvail}
+                      onClick={handleCheckFormCartAvailability}
+                    >
+                      <Calendar className="h-3.5 w-3.5" />
+                      {checkingFormAvail ? 'Memeriksa jadwal...' : 'Cek Bentrok Jadwal'}
+                    </Button>
+                    {formAvailNotice ? (
+                      <div
+                        className={`rounded-lg border px-3 py-2 text-xs ${
+                          formAvailNotice.ok
+                            ? 'border-[#B6D7C9] bg-[#E3EFEA] text-[#1E5643] dark:border-[#295948] dark:bg-[#163128] dark:text-[#9FD8C0]'
+                            : 'border-[#E4BEBE] bg-[#F7E5E5] text-[#8B2B2B] dark:border-[#693232] dark:bg-[#3A1C1C] dark:text-[#F0AAAA]'
+                        }`}
+                      >
+                        {formAvailNotice.message}
+                      </div>
+                    ) : null}
+                  </div>
+
+                  <div className="space-y-3 border-t border-[#E2DDD1] pt-3 dark:border-[#263539]">
                     <div className="flex items-center justify-between text-xs font-semibold text-[#516063] dark:text-[#B8C3C5]">
-                      <span>Daftar perlengkapan ({cart.length})</span>
+                      <span>Daftar Barang yang Disewa</span>
                       <button
                         type="button"
-                        onClick={() => setView('HOME')}
+                        onClick={() => setItemPickerOpen((o) => !o)}
                         className="text-[#356F70] hover:underline cursor-pointer dark:text-[#7BC0C2]"
                       >
-                        + Tambah item
+                        {itemPickerOpen ? 'Tutup pilihan' : '+ Pilih dari inventaris'}
                       </button>
+                    </div>
+
+                    {/* Searchable Inventory Dropdown Selector */}
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setItemPickerOpen((o) => !o)}
+                        aria-expanded={itemPickerOpen}
+                        className="flex h-10 w-full items-center justify-between rounded-lg border border-[#D8D3C7] bg-[#F7F5EF]/70 px-3 text-xs font-medium text-[#131F22] transition-colors hover:border-[#1E5657] cursor-pointer dark:border-[#2C3C40] dark:bg-[#1C2A2D] dark:text-[#F2F0EA]"
+                      >
+                        <span className="truncate">
+                          Pilih barang dari daftar inventaris ({products.filter(isProductSelectable).length} tersedia)
+                        </span>
+                        <ChevronDown
+                          className={`h-4 w-4 shrink-0 transition-transform ${
+                            itemPickerOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {itemPickerOpen ? (
+                        <div className="mt-1.5 overflow-hidden rounded-lg border border-[#D8D3C7] bg-white shadow-md dark:border-[#2C3C40] dark:bg-[#152124]">
+                          <div className="border-b border-[#E2DDD1] p-2 dark:border-[#243438]">
+                            <div className="relative">
+                              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667578]" />
+                              <input
+                                type="text"
+                                value={itemPickerQuery}
+                                onChange={(e) => setItemPickerQuery(e.target.value)}
+                                placeholder="Cari nama barang, kategori, atau SKU..."
+                                className="h-8 w-full rounded border border-[#E2DDD1] bg-[#F7F5EF] pl-8 pr-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#1E5657] dark:border-[#243438] dark:bg-[#1C2A2D]"
+                              />
+                            </div>
+                          </div>
+                          <div className="max-h-60 overflow-y-auto divide-y divide-[#E2DDD1] dark:divide-[#243438]">
+                            {dropdownProducts.length === 0 ? (
+                              <p className="p-3 text-center text-xs text-[#667578]">
+                                Tidak ada barang yang cocok.
+                              </p>
+                            ) : (
+                              dropdownProducts.map((p) => {
+                                const selectable = isProductSelectable(p);
+                                const avail = p.inventory?.availableQuantity ?? 0;
+                                const inCartQty =
+                                  cart.find((c) => c.product.id === p.id)?.quantity ?? 0;
+                                const unavailLabel = !p.isActive
+                                  ? 'Nonaktif'
+                                  : p.inventory?.availabilityStatus === 'PERLU_PERAWATAN'
+                                  ? 'Perawatan'
+                                  : 'Stok Habis';
+                                return (
+                                  <button
+                                    key={p.id}
+                                    type="button"
+                                    disabled={!selectable}
+                                    onClick={() => {
+                                      if (!selectable) return;
+                                      addToCart(p, 1, false);
+                                      setFormErrors((prev) => ({ ...prev, items: '' }));
+                                      setItemPickerOpen(false);
+                                    }}
+                                    className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left text-xs transition-colors ${
+                                      selectable
+                                        ? 'hover:bg-[#DCE8E6]/50 cursor-pointer dark:hover:bg-[#1C2A2D]'
+                                        : 'opacity-50 bg-[#F7F5EF]/60 cursor-not-allowed dark:bg-[#121C1E]'
+                                    }`}
+                                  >
+                                    <div className="min-w-0">
+                                      <p className="truncate font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                                        {p.name}
+                                        {inCartQty > 0 ? (
+                                          <span className="ml-1.5 text-[10px] font-semibold text-[#1E5657] dark:text-[#7BC0C2]">
+                                            ✓ Di daftar ({inCartQty})
+                                          </span>
+                                        ) : null}
+                                      </p>
+                                      <p className="text-[11px] text-[#667578] dark:text-[#8B9A9D]">
+                                        {p.categoryName} · {p.sku} ·{' '}
+                                        <span className="font-mono-tabular">
+                                          {formatIDR(p.dailyRate)}/hari
+                                        </span>
+                                      </p>
+                                    </div>
+                                    <span
+                                      className={`shrink-0 rounded px-2 py-0.5 text-[10px] font-semibold tabular-nums ${
+                                        selectable
+                                          ? 'bg-[#E3EFEA] text-[#1E5643] dark:bg-[#163128] dark:text-[#9FD8C0]'
+                                          : 'bg-[#F7E5E5] text-[#8B2B2B] dark:bg-[#3A1C1C] dark:text-[#F0AAAA]'
+                                      }`}
+                                    >
+                                      {selectable ? `Tersedia ${avail}` : unavailLabel}
+                                    </span>
+                                  </button>
+                                );
+                              })
+                            )}
+                          </div>
+                        </div>
+                      ) : null}
                     </div>
 
                     {cart.length === 0 ? (
                       <div className="rounded-lg border border-dashed border-[#D8D3C7] p-4 text-center text-xs text-[#6C7B7E] dark:border-[#2C3C40] dark:text-[#8B9A9D]">
-                        Belum ada item dipilih. Kembali ke katalog untuk menambahkan barang.
+                        Belum ada item dipilih. Pilih barang tersedia dari dropdown di atas.
                       </div>
                     ) : (
                       <ul className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
@@ -2028,7 +2833,11 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                             <div className="min-w-0 flex-1">
                               <p className="truncate font-medium">{item.product.name}</p>
                               <p className="font-mono-tabular text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
-                                {formatIDR(item.product.dailyRate)}/hari
+                                {formatIDR(item.product.dailyRate)}/hari · Stok{' '}
+                                {item.product.inventory?.availableQuantity ?? 0}
+                                {item.product.depositAmount > 0
+                                  ? ` · Deposit ${formatIDR(item.product.depositAmount)}`
+                                  : ''}
                               </p>
                             </div>
                             <div className="flex items-center gap-1.5">
@@ -2046,10 +2855,14 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                               </span>
                               <button
                                 type="button"
+                                disabled={
+                                  item.quantity >=
+                                  (item.product.inventory?.availableQuantity ?? item.quantity)
+                                }
                                 onClick={() =>
                                   updateCartQty(item.product.id, item.quantity + 1)
                                 }
-                                className="h-7 w-7 rounded border border-[#D8D3C7] text-xs font-bold hover:bg-[#EFECE3] cursor-pointer dark:border-[#2C3C40] dark:hover:bg-[#1D2B2E]"
+                                className="h-7 w-7 rounded border border-[#D8D3C7] text-xs font-bold hover:bg-[#EFECE3] disabled:opacity-40 cursor-pointer dark:border-[#2C3C40] dark:hover:bg-[#1D2B2E]"
                               >
                                 +
                               </button>
@@ -2080,8 +2893,16 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                         {Math.max(1, draftDays)} hari
                       </span>
                     </div>
+                    {draftDeposit > 0 ? (
+                      <div className="flex justify-between text-xs text-[#6B4E1B] dark:text-[#D8C6A2]">
+                        <span>Estimasi Deposit Jaminan (dikembalikan saat kembali utuh)</span>
+                        <span className="font-mono-tabular font-semibold">
+                          {formatIDR(draftDeposit)}
+                        </span>
+                      </div>
+                    ) : null}
                     <div className="flex justify-between text-base font-bold">
-                      <span>Estimasi total sewa</span>
+                      <span>Estimasi Total Biaya</span>
                       <span className="font-mono-tabular text-[#356F70] dark:text-[#7BC0C2]">
                         {formatIDR(draftTotal)}
                       </span>
@@ -2103,8 +2924,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                     disabled={submittingBooking}
                   >
                     {submittingBooking
-                      ? 'Mengirim permintaan...'
-                      : 'Kirim permintaan booking'}
+                      ? 'Mengirim pengajuan...'
+                      : 'Kirim pengajuan penyewaan'}
                   </Button>
                   <Button
                     type="button"
@@ -2121,78 +2942,143 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
         )}
 
         {/* PAGE 5 — BOOKING CONFIRMATION CARD */}
+        {view === 'BOOKING_SUCCESS' && !confirmedBooking && (
+          <div className="mx-auto max-w-xl px-4 py-12 text-center space-y-4">
+            <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
+              BUMB RENTAL / PENYEWAAN
+            </p>
+            <h1 className="font-display text-2xl font-semibold">
+              Lihat status penyewaan Anda
+            </h1>
+            <p className="text-sm text-[#516063] dark:text-[#B8C3C5]">
+              Kode penyewaan yang sudah dikirim tersimpan di Riwayat Sewa dan dapat dipantau melalui Lacak &amp; Bayar.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Button onClick={() => setView('HISTORY')}>Buka Riwayat Sewa</Button>
+              <Button variant="secondary" onClick={() => setView('TRACKER')}>
+                Lacak &amp; Bayar
+              </Button>
+            </div>
+          </div>
+        )}
         {view === 'BOOKING_SUCCESS' && confirmedBooking && (
-          <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
-            <div className="rounded-xl border border-[#E2DDD1] bg-white p-7 sm:p-9 space-y-6 dark:border-[#263539] dark:bg-[#162124]">
-              <div>
-                <p className="text-xs font-semibold tracking-[0.14em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
-                  BUMB RENTAL / BOOKING
-                </p>
-                <h1 className="mt-2 font-display text-3xl font-semibold">
-                  Permintaan berhasil dikirim.
-                </h1>
-                <p className="mt-2 text-sm text-[#516063] dark:text-[#B8C3C5]">
-                  Terima kasih, {confirmedBooking.customerName}. Simpan kode booking di bawah
-                  ini untuk memantau persetujuan admin.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-[#E2DDD1] bg-[#F4F2EC] p-5 flex flex-wrap items-center justify-between gap-4 dark:border-[#263539] dark:bg-[#1D2B2E]">
+          <div className="w-full px-4 py-8 sm:px-6 lg:px-8 xl:px-10">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+              <div className="lg:col-span-7 rounded-xl border border-[#E2DDD1] bg-white p-7 sm:p-9 space-y-6 dark:border-[#263539] dark:bg-[#162124]">
                 <div>
-                  <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">Kode Booking</p>
-                  <p className="mt-0.5 font-mono-tabular text-2xl font-bold tracking-wider">
-                    {confirmedBooking.bookingCode}
+                  <p className="text-xs font-semibold tracking-[0.14em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
+                    BUMB RENTAL / PENYEWAAN
+                  </p>
+                  <h1 className="mt-2 font-display text-3xl font-semibold">
+                    Permintaan berhasil dikirim.
+                  </h1>
+                  <p className="mt-2 text-sm text-[#516063] dark:text-[#B8C3C5]">
+                    Terima kasih, {confirmedBooking.customerName}. Simpan kode penyewaan di bawah
+                    ini untuk memantau persetujuan Tim BUMB RENTAL.
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#D8C6A2] bg-[#F5ECD8] px-3 py-1 text-xs font-semibold text-[#6B4E1B] dark:border-[#68522B] dark:bg-[#3A2E19] dark:text-[#EAD8B1]">
-                  <AlertCircle className="h-3.5 w-3.5" />
-                  Menunggu konfirmasi
-                </span>
-              </div>
 
-              <div className="space-y-3">
-                <p className="text-xs font-semibold tracking-[0.12em] text-[#9B7542] uppercase dark:text-[#D8C6A2]">
-                  Alur Setelah Booking Disetujui
-                </p>
-                <div className="space-y-2.5 text-sm">
-                  {[
-                    {
-                      n: '01',
-                      t: 'Admin memeriksa ketersediaan stok dan menyetujui jadwal sewa Anda.',
-                    },
-                    {
-                      n: '02',
-                      t: `Setelah disetujui, tagihan & instruksi pembayaran (DP min. ${policy?.minDpPercent ?? 50}% atau Lunas) otomatis terbuka di halaman Lacak & Bayar.`,
-                    },
-                    {
-                      n: '03',
-                      t: `Lakukan pembayaran dan kirim konfirmasi, lalu ambil barang pada H-${policy?.pickupLeadDays ?? 1} dengan membawa kartu identitas asli.`,
-                    },
-                  ].map((s) => (
-                    <div key={s.n} className="flex items-start gap-3">
-                      <span className="font-mono-tabular text-xs font-bold text-[#356F70] mt-0.5 dark:text-[#7BC0C2]">
-                        {s.n}
-                      </span>
-                      <p className="text-[#516063] dark:text-[#B8C3C5]">{s.t}</p>
+                <div className="rounded-xl border border-[#E2DDD1] bg-[#F4F2EC] p-5 flex flex-wrap items-center justify-between gap-4 dark:border-[#263539] dark:bg-[#1D2B2E]">
+                  <div>
+                    <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">Kode Penyewaan</p>
+                    <div className="mt-0.5 flex items-center gap-2.5">
+                      <p className="font-mono-tabular text-2xl font-bold tracking-wider">
+                        {confirmedBooking.bookingCode}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopyText(confirmedBooking.bookingCode, 'booking-code')
+                        }
+                        className="inline-flex items-center gap-1 rounded-md border border-[#D8D3C7] bg-white px-2.5 py-1 text-xs font-semibold text-[#1E5657] hover:bg-[#DCE8E6]/50 cursor-pointer dark:border-[#2C3C40] dark:bg-[#152124] dark:text-[#7BC0C2]"
+                      >
+                        {copiedToken === 'booking-code' ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-[#1E5643] dark:text-[#9FD8C0]" />
+                            Tersalin
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" />
+                            Salin Kode
+                          </>
+                        )}
+                      </button>
                     </div>
-                  ))}
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#D8C6A2] bg-[#F5ECD8] px-3 py-1 text-xs font-semibold text-[#6B4E1B] dark:border-[#68522B] dark:bg-[#3A2E19] dark:text-[#EAD8B1]">
+                    <AlertCircle className="h-3.5 w-3.5" />
+                    Menunggu konfirmasi
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-3 border-t border-[#E2DDD1] pt-5 dark:border-[#263539]">
+                  <Button
+                    variant="primary"
+                    onClick={() => {
+                      setTrackInput(confirmedBooking.bookingCode);
+                      setView('TRACKER', confirmedBooking.bookingCode);
+                      handleTrackBooking(confirmedBooking.bookingCode);
+                    }}
+                  >
+                    Lacak &amp; Bayar
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setView('HISTORY');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                  >
+                    Lihat Riwayat Sewa
+                  </Button>
+                  <Button variant="ghost" onClick={() => setView('HOME')}>
+                    Kembali ke Katalog
+                  </Button>
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-3 border-t border-[#E2DDD1] pt-5 dark:border-[#263539]">
-                <Button
-                  variant="primary"
-                  onClick={() => {
-                    setTrackInput(confirmedBooking.bookingCode);
-                    setView('TRACKER');
-                    handleTrackBooking(confirmedBooking.bookingCode);
-                  }}
-                >
-                  Lacak &amp; Bayar Booking
-                </Button>
-                <Button variant="secondary" onClick={() => setView('HOME')}>
-                  Kembali ke katalog
-                </Button>
+              <div className="lg:col-span-5 rounded-xl border border-[#C6D6D3] bg-[#DCE8E6]/45 p-7 sm:p-9 flex flex-col justify-between space-y-5 dark:border-[#2A4244] dark:bg-[#172B2D]">
+                <div className="space-y-4">
+                  <p className="text-xs font-semibold tracking-[0.12em] text-[#9B7542] uppercase dark:text-[#D8C6A2]">
+                    Alur Setelah Penyewaan Disetujui
+                  </p>
+                  <div className="space-y-3 text-sm">
+                    {[
+                      {
+                        n: '01',
+                        t: 'Tim BUMB RENTAL memeriksa ketersediaan stok dan menyetujui jadwal sewa Anda.',
+                      },
+                      {
+                        n: '02',
+                        t: `Setelah disetujui, tagihan & instruksi pembayaran (DP min. ${policy?.minDpPercent ?? 50}% atau Lunas) otomatis terbuka di halaman Lacak & Bayar.`,
+                      },
+                      {
+                        n: '03',
+                        t: `Lakukan pembayaran dan kirim konfirmasi, lalu ambil barang pada H-${policy?.pickupLeadDays ?? 1} dengan membawa kartu identitas asli.`,
+                      },
+                    ].map((s) => (
+                      <div key={s.n} className="flex items-start gap-3">
+                        <span className="font-mono-tabular text-xs font-bold text-[#1E5657] mt-0.5 dark:text-[#7BC0C2]">
+                          {s.n}
+                        </span>
+                        <p className="text-[#3D4C4F] dark:text-[#BCC7C9]">{s.t}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-[#C6D6D3] bg-white/80 p-4 text-xs space-y-1 dark:border-[#2A4244] dark:bg-[#152124]">
+                  <p className="font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                    Estimasi Total Sewa
+                  </p>
+                  <p className="font-mono-tabular text-lg font-bold text-[#1E5657] dark:text-[#7BC0C2]">
+                    {formatIDR(confirmedBooking.estimatedTotal ?? 0)}
+                  </p>
+                  <p className="text-[#667578] dark:text-[#8B9A9D]">
+                    Jadwal: {formatDateID(confirmedBooking.startDate)} – {formatDateID(confirmedBooking.endDate)}
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -2200,7 +3086,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
 
         {/* DEDICATED SOP & REGULASI PAGE */}
         {view === 'SOP' && (
-          <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
+          <div className="w-full px-4 py-10 sm:px-6 lg:px-8 xl:px-10 space-y-8">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold tracking-[0.14em] text-[#9B7542] uppercase dark:text-[#D8C6A2]">
@@ -2247,7 +3133,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                   </h3>
                   <p className="mt-1 text-xs text-[#516063] dark:text-[#B8C3C5]">
                     Barang digunakan sepanjang tanggal acara yang disepakati pada formulir
-                    booking (1 hari atau multi-hari).
+                    penyewaan (1 hari atau multi-hari).
                   </p>
                 </div>
                 <div className="rounded-lg border border-[#C6D6D3] bg-white p-4 dark:border-[#263539] dark:bg-[#162124]">
@@ -2293,7 +3179,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                 </p>
                 <p className="text-xs leading-relaxed text-[#516063] dark:text-[#B8C3C5]">
                   {policy?.paymentInstructions ||
-                    'Pembayaran dilakukan setelah booking disetujui melalui menu Lacak & Bayar.'}
+                    'Pembayaran dilakukan setelah penyewaan disetujui melalui menu Lacak & Bayar.'}
                 </p>
               </div>
 
@@ -2349,7 +3235,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
             <div className="flex flex-wrap gap-3">
               <Button onClick={() => setView('HOME')}>Pilih perlengkapan di katalog</Button>
               <Button variant="secondary" onClick={() => setView('TRACKER')}>
-                Lacak &amp; Bayar Booking
+                Lacak &amp; Bayar Penyewaan
               </Button>
             </div>
           </div>
@@ -2357,67 +3243,95 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
 
         {/* TRACKER & POST-APPROVAL PAYMENT VIEW */}
         {view === 'TRACKER' && (
-          <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 space-y-6">
-            <div>
-              <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
-                STATUS PESANAN DAN PEMBAYARAN
-              </p>
-              <h1 className="mt-1 font-display text-3xl font-semibold">
-                Cek Status Pesanan Anda
-              </h1>
-              <p className="mt-1.5 text-sm text-[#516063] dark:text-[#B8C3C5]">
-                Masukkan kode booking Anda (contoh:{' '}
-                <span className="font-mono-tabular">BR-240888</span> atau{' '}
-                <span className="font-mono-tabular">BR-240901</span>) untuk melihat persetujuan
-                admin, jadwal pengambilan H-{policy?.pickupLeadDays ?? 1}, dan mengirim
-                konfirmasi pembayaran.
-              </p>
+          <div className="w-full px-4 py-8 sm:px-6 lg:px-8 xl:px-10 space-y-6">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
+                  STATUS PESANAN DAN PEMBAYARAN
+                </p>
+                <h1 className="mt-1 font-display text-3xl font-semibold">
+                  Cek Status Pesanan Anda
+                </h1>
+                <p className="mt-1 text-sm text-[#516063] dark:text-[#B8C3C5]">
+                  Masukkan kode penyewaan (<span className="font-mono-tabular">BR-XXXXXX</span>) untuk melihat persetujuan dan mengirim bukti pembayaran.
+                </p>
+              </div>
+              {appUser ? (
+                <Button variant="secondary" size="sm" onClick={() => setView('HISTORY')}>
+                  <History className="h-4 w-4" />
+                  Buka Riwayat Sewa
+                </Button>
+              ) : null}
             </div>
 
             {!appUser ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C6D6D3] bg-[#DCE8E6]/55 px-4 py-3 text-xs text-[#1E5657] dark:border-[#2A4244] dark:bg-[#172B2D] dark:text-[#7BC0C2]">
                 <span>
-                  Masuk menggunakan akun Google Anda untuk mengakses detail tagihan &amp; status
-                  booking secara aman.
+                  Masuk terlebih dahulu untuk mengakses detail pesanan &amp; mengunggah bukti bayar.
                 </span>
                 <Button size="sm" type="button" onClick={() => setAuthDialogOpen(true)}>
-                  Masuk dengan Google
+                  Masuk Akun
                 </Button>
               </div>
             ) : null}
 
             <div className="space-y-3">
-              <div className="flex flex-col sm:flex-row gap-3">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleTrackBooking();
+                }}
+                className="flex flex-col sm:flex-row gap-3"
+              >
                 <Input
                   value={trackInput}
                   onChange={(e) => setTrackInput(e.target.value)}
-                  placeholder="Masukkan kode booking (mis. BR-240888)"
+                  placeholder="Masukkan kode penyewaan (mis. BR-240888)"
                 />
                 <Button
-                  onClick={() => handleTrackBooking()}
+                  type="submit"
                   disabled={trackingLoading}
                   className="sm:w-44"
                 >
                   {trackingLoading ? 'Mencari...' : 'Periksa status'}
                 </Button>
-              </div>
+              </form>
 
-              <div className="rounded-xl border border-[#E2DDD1] bg-[#EFECE4]/60 px-4 py-3 text-xs leading-relaxed text-[#485659] dark:border-[#243438] dark:bg-[#152124] dark:text-[#BCC7C9]">
-                <p className="font-semibold text-[#131F22] dark:text-[#F2F0EA]">
-                  Belum memiliki kode pesanan?
-                </p>
-                <p className="mt-0.5">
-                  Silakan lakukan pemesanan terlebih dahulu melalui{' '}
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('katalog-section')}
-                    className="font-semibold text-[#1E5657] hover:underline cursor-pointer dark:text-[#7BC0C2]"
-                  >
-                    katalog BUMB RENTAL
-                  </button>
-                  . Kode pesanan akan diberikan setelah proses pengajuan booking berhasil.
-                </p>
-              </div>
+              {appUser && myData?.bookings?.length ? (
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="text-[#667578] dark:text-[#8B9A9D]">Pesanan Anda:</span>
+                  {myData.bookings.slice(0, 5).map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => {
+                        setTrackInput(b.bookingCode);
+                        handleTrackBooking(b.bookingCode);
+                      }}
+                      className="rounded-lg border border-[#D8D3C7] bg-white px-2.5 py-1 font-mono-tabular font-semibold text-[#1E5657] hover:border-[#1E5657] cursor-pointer dark:border-[#2C3C40] dark:bg-[#152124] dark:text-[#7BC0C2]"
+                    >
+                      {b.bookingCode}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-xl border border-[#E2DDD1] bg-[#EFECE4]/60 px-4 py-3 text-xs leading-relaxed text-[#485659] dark:border-[#243438] dark:bg-[#152124] dark:text-[#BCC7C9]">
+                  <p className="font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                    Belum memiliki kode pesanan?
+                  </p>
+                  <p className="mt-0.5">
+                    Silakan lakukan pemesanan terlebih dahulu melalui{' '}
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('katalog-section')}
+                      className="font-semibold text-[#1E5657] hover:underline cursor-pointer dark:text-[#7BC0C2]"
+                    >
+                      katalog BUMB RENTAL
+                    </button>
+                    . Kode pesanan akan diberikan setelah proses pengajuan penyewaan berhasil.
+                  </p>
+                </div>
+              )}
             </div>
 
             {trackError ? (
@@ -2427,13 +3341,50 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
             ) : null}
 
             {trackedResult ? (
-              <div className="space-y-6">
-                <div className="rounded-xl border border-[#E2DDD1] bg-white p-6 space-y-5 dark:border-[#263539] dark:bg-[#162124]">
+              <div
+                className={
+                  (trackedResult.status === 'APPROVED' ||
+                    trackedResult.status === 'CONVERTED') &&
+                  trackedResult.rental
+                    ? 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start'
+                    : 'space-y-6'
+                }
+              >
+                <div
+                  className={`${
+                    (trackedResult.status === 'APPROVED' ||
+                      trackedResult.status === 'CONVERTED') &&
+                    trackedResult.rental
+                      ? 'lg:col-span-5'
+                      : ''
+                  } rounded-xl border border-[#E2DDD1] bg-white p-6 space-y-5 dark:border-[#263539] dark:bg-[#162124]`}
+                >
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2DDD1] pb-4 dark:border-[#263539]">
                     <div>
-                      <p className="font-mono-tabular text-lg font-bold">
-                        {trackedResult.bookingCode}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-mono-tabular text-lg font-bold">
+                          {trackedResult.bookingCode}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleCopyText(trackedResult.bookingCode, 'booking-code')
+                          }
+                          className="inline-flex items-center gap-1 rounded border border-[#D8D3C7] bg-[#F7F5EF] px-2 py-0.5 text-[11px] font-semibold text-[#1E5657] hover:bg-[#DCE8E6]/50 cursor-pointer dark:border-[#2C3C40] dark:bg-[#1C2A2D] dark:text-[#7BC0C2]"
+                        >
+                          {copiedToken === 'booking-code' ? (
+                            <>
+                              <Check className="h-3 w-3 text-[#1E5643] dark:text-[#9FD8C0]" />
+                              Tersalin
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3 w-3" />
+                              Salin Kode
+                            </>
+                          )}
+                        </button>
+                      </div>
                       <p className="text-xs text-[#516063] dark:text-[#B8C3C5]">
                         {trackedResult.customerName}
                         {trackedResult.organizationName
@@ -2544,11 +3495,11 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                 {trackedResult.status === 'PENDING' && (
                   <div className="rounded-xl border border-[#D8C6A2] bg-[#F5ECD8]/70 p-5 text-xs text-[#6B4E1B] space-y-1.5 dark:border-[#68522B] dark:bg-[#3A2E19]/60 dark:text-[#EAD8B1]">
                     <p className="font-semibold text-sm">
-                      Menunggu Persetujuan Admin Sebelum Pembayaran
+                      Menunggu Persetujuan Tim BUMB RENTAL Sebelum Pembayaran
                     </p>
                     <p>
-                      Untuk mencegah bentrok stok, pembayaran baru dibuka setelah admin
-                      menyetujui booking ini. Setelah disetujui, menu instruksi transfer/QRIS
+                      Untuk mencegah bentrok stok, pembayaran baru dibuka setelah Tim BUMB RENTAL
+                      menyetujui penyewaan ini. Setelah disetujui, menu instruksi transfer/QRIS
                       &amp; konfirmasi pembayaran akan otomatis aktif di halaman ini.
                     </p>
                   </div>
@@ -2557,7 +3508,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                 {(trackedResult.status === 'APPROVED' ||
                   trackedResult.status === 'CONVERTED') &&
                   trackedResult.rental && (
-                    <div className="rounded-xl border border-[#E2DDD1] bg-white p-6 space-y-5 dark:border-[#263539] dark:bg-[#162124]">
+                    <div className="lg:col-span-7 rounded-xl border border-[#E2DDD1] bg-white p-6 space-y-5 dark:border-[#263539] dark:bg-[#162124]">
                       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2DDD1] pb-4 dark:border-[#263539]">
                         <div className="flex items-center gap-2.5">
                           <CreditCard className="h-5 w-5 text-[#356F70] dark:text-[#7BC0C2]" />
@@ -2570,18 +3521,63 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                             </h2>
                           </div>
                         </div>
-                        {(() => {
-                          const pst = getPaymentStatusPresentation(
-                            trackedResult.rental.paymentStatus
-                          );
-                          return (
-                            <span
-                              className={`inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-semibold ${pst.classes}`}
-                            >
-                              {pst.label}
-                            </span>
-                          );
-                        })()}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              setReceiptModalData({
+                                bookingCode: trackedResult.bookingCode,
+                                rentalCode: trackedResult.rental.rentalCode,
+                                customerName: trackedResult.customerName,
+                                customerPhone: trackedResult.customerPhone || undefined,
+                                organizationName: trackedResult.organizationName || undefined,
+                                startDate: trackedResult.rental.startDate || trackedResult.startDate,
+                                endDate: trackedResult.rental.endDate || trackedResult.endDate,
+                                expectedReturnDate:
+                                  trackedResult.rental.expectedReturnDate ||
+                                  trackedResult.returnDeadline,
+                                actualReturnDate: trackedResult.rental.actualReturnDate,
+                                paymentStatus: trackedResult.rental.paymentStatus,
+                                subtotalAmount:
+                                  trackedResult.rental.subtotalAmount ??
+                                  trackedResult.estimatedTotal,
+                                lateFee: trackedResult.rental.lateFee ?? 0,
+                                damageFee: trackedResult.rental.damageFee ?? 0,
+                                additionalCharges:
+                                  trackedResult.rental.additionalCharges ?? 0,
+                                discountAmount: trackedResult.rental.discountAmount ?? 0,
+                                estimatedDeposit: trackedResult.estimatedDeposit ?? 0,
+                                totalAmount: trackedResult.rental.totalAmount,
+                                paidAmount: trackedResult.rental.paidAmount,
+                                items: (trackedResult.items || []).map((it: any) => ({
+                                  productName: it.productName,
+                                  sku: it.sku,
+                                  quantity: it.quantity,
+                                  dailyRate: it.dailyRate,
+                                  subtotal: it.subtotal,
+                                })),
+                                payments: trackedResult.payments || [],
+                              })
+                            }
+                          >
+                            <Printer className="h-3.5 w-3.5" />
+                            Cetak Kwitansi
+                          </Button>
+                          {(() => {
+                            const pst = getPaymentStatusPresentation(
+                              trackedResult.rental.paymentStatus
+                            );
+                            return (
+                              <span
+                                className={`inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-semibold ${pst.classes}`}
+                              >
+                                {pst.label}
+                              </span>
+                            );
+                          })()}
+                        </div>
                       </div>
 
                       {(() => {
@@ -2590,6 +3586,9 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                         const remaining = Math.max(0, totalBill - paid);
                         const minDpPercent = trackedResult.policy?.minDpPercent ?? 50;
                         const minDpAmount = Math.round(totalBill * (minDpPercent / 100));
+                        const pendingPayment = (trackedResult.payments || []).find(
+                          (p: any) => p.status === 'PENDING'
+                        );
 
                         return (
                           <>
@@ -2633,9 +3632,33 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                                   Instruksi &amp; Rekening Resmi
                                 </p>
                                 {trackedResult.policy?.bankAccountInfo ? (
-                                  <p className="font-mono-tabular text-sm font-bold text-[#131F22] dark:text-[#F2F0EA]">
-                                    {trackedResult.policy.bankAccountInfo}
-                                  </p>
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <p className="font-mono-tabular text-sm font-bold text-[#131F22] dark:text-[#F2F0EA]">
+                                      {trackedResult.policy.bankAccountInfo}
+                                    </p>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleCopyText(
+                                          trackedResult.policy.bankAccountInfo,
+                                          'bank-info'
+                                        )
+                                      }
+                                      className="inline-flex items-center gap-1 rounded border border-[#B8CCC8] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#1E5657] hover:bg-[#EFECE4] cursor-pointer dark:border-[#2A4244] dark:bg-[#152124] dark:text-[#7BC0C2]"
+                                    >
+                                      {copiedToken === 'bank-info' ? (
+                                        <>
+                                          <Check className="h-3 w-3 text-[#1E5643] dark:text-[#9FD8C0]" />
+                                          Tersalin
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Copy className="h-3 w-3" />
+                                          Salin Rekening
+                                        </>
+                                      )}
+                                    </button>
+                                  </div>
                                 ) : null}
                                 <p className="text-xs text-[#3D4C4F] dark:text-[#BCC7C9] leading-relaxed">
                                   {trackedResult.policy?.paymentInstructions ||
@@ -2693,6 +3716,21 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                                             {p.referenceNote}
                                           </p>
                                         ) : null}
+                                        {p.proofImageUrl ? (
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              setProofPreviewModal({
+                                                code: p.paymentCode,
+                                                url: p.proofImageUrl,
+                                              })
+                                            }
+                                            className="mt-1 inline-flex items-center gap-1 rounded border border-[#C6D6D3] bg-[#DCE8E6]/60 px-2 py-0.5 text-[11px] font-semibold text-[#1E5657] hover:bg-[#DCE8E6] cursor-pointer dark:border-[#2A4244] dark:bg-[#172B2D] dark:text-[#7BC0C2]"
+                                          >
+                                            <ImageIcon className="h-3 w-3" />
+                                            Lihat Bukti Foto
+                                          </button>
+                                        ) : null}
                                       </div>
                                       <div className="flex items-center gap-3">
                                         <span className="font-mono-tabular font-bold text-sm">
@@ -2720,19 +3758,55 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                               </div>
                             ) : null}
 
-                            {/* Payment Submission Form if balance remains */}
+                            {/* Payment Submission Form if balance remains and no pending submission */}
                             {remaining > 0 ? (
+                              pendingPayment ? (
+                                <div className="rounded-xl border border-[#D8C39E] bg-[#F5ECD8]/65 p-5 space-y-2.5 text-xs text-[#6B4E1B] dark:border-[#68522B] dark:bg-[#3A2E19]/70 dark:text-[#EAD8B1]">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <p className="text-sm font-semibold">
+                                      Konfirmasi Pembayaran Menunggu Verifikasi Admin
+                                    </p>
+                                    <span className="font-mono-tabular rounded border border-[#D8C39E] bg-white/80 px-2 py-0.5 font-semibold dark:border-[#68522B] dark:bg-[#152124]">
+                                      {pendingPayment.paymentCode}
+                                    </span>
+                                  </div>
+                                  <p>
+                                    Pengajuan sebesar{' '}
+                                    <strong className="font-mono-tabular">
+                                      {formatIDR(pendingPayment.amount)}
+                                    </strong>{' '}
+                                    ({pendingPayment.paymentPlan || 'FULL'} ·{' '}
+                                    {pendingPayment.paymentMethod}) telah kami terima dan
+                                    sedang diperiksa Tim BUMB RENTAL. Pengiriman bukti baru
+                                    dibuka kembali setelah konfirmasi ini diproses.
+                                  </p>
+                                  {pendingPayment.proofImageUrl ? (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setProofPreviewModal({
+                                          code: pendingPayment.paymentCode,
+                                          url: pendingPayment.proofImageUrl,
+                                        })
+                                      }
+                                      className="inline-flex items-center gap-1.5 rounded-md border border-[#C6D6D3] bg-white px-3 py-1.5 font-semibold text-[#1E5657] hover:bg-[#EFECE4] cursor-pointer dark:border-[#2A4244] dark:bg-[#152124] dark:text-[#7BC0C2]"
+                                    >
+                                      <ImageIcon className="h-3.5 w-3.5" />
+                                      Lihat Foto Bukti yang Dikirim
+                                    </button>
+                                  ) : null}
+                                </div>
+                              ) : (
                               <form
                                 onSubmit={handleSubmitCustomerPayment}
                                 className="rounded-xl border border-[#E2DDD1] bg-[#F7F5EF]/75 p-5 space-y-4 dark:border-[#243438] dark:bg-[#1C2A2D]"
                               >
                                 <div>
                                   <h3 className="text-sm font-semibold">
-                                    Pilih Skema &amp; Kirim Konfirmasi Pembayaran
+                                    Konfirmasi Pembayaran
                                   </h3>
                                   <p className="mt-0.5 text-xs text-[#485659] dark:text-[#BCC7C9]">
-                                    Anda dapat membayar lunas langsung, DP terlebih dahulu, atau
-                                    memilih COD di studio saat pengambilan barang.
+                                    Pilih skema bayar, lalu unggah foto/screenshot bukti pembayaran (kecuali COD).
                                   </p>
                                 </div>
 
@@ -2803,92 +3877,170 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                                 </div>
 
                                 {payPlan === 'COD' ? (
-                                  <div className="rounded-lg border border-[#D8C39E] bg-[#F5ECD8]/65 p-3.5 text-xs text-[#6B4E1B] dark:border-[#68522B] dark:bg-[#3A2E19] dark:text-[#EAD8B1]">
-                                    <p className="font-semibold">Skema COD / Bayar di Lokasi (H-{trackedResult.policy?.pickupLeadDays ?? 1})</p>
-                                    <p className="mt-1">
-                                      {trackedResult.policy?.codRuleText ||
-                                        'Siapkan pembayaran tunai sesuai sisa tagihan & bawa kartu identitas asli saat datang ke studio.'}
-                                    </p>
-                                  </div>
-                                ) : (
-                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div>
-                                      <label className="mb-1 block text-xs font-semibold">
-                                        Saluran Pembayaran
-                                      </label>
-                                      <div className="grid grid-cols-2 gap-2">
-                                        <button
-                                          type="button"
-                                          onClick={() => setPayMethod('TRANSFER')}
-                                          className={`h-10 rounded-lg border text-xs font-semibold cursor-pointer ${
-                                            payMethod === 'TRANSFER'
-                                              ? 'border-[#1E5657] bg-[#1E5657] text-white'
-                                              : 'border-[#D8D3C7] bg-white text-[#131F22] dark:border-[#2C3C40] dark:bg-[#152124] dark:text-[#F2F0EA]'
-                                          }`}
-                                        >
-                                          Transfer Bank
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => setPayMethod('QRIS')}
-                                          className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
-                                            payMethod === 'QRIS'
-                                              ? 'border-[#1E5657] bg-[#1E5657] text-white'
-                                              : 'border-[#D8D3C7] bg-white text-[#131F22] dark:border-[#2C3C40] dark:bg-[#152124] dark:text-[#F2F0EA]'
-                                          }`}
-                                        >
-                                          <QrCode className="h-3.5 w-3.5" />
-                                          QRIS
-                                        </button>
-                                      </div>
+                                  <div className="space-y-3">
+                                    <div className="rounded-lg border border-[#D8C39E] bg-[#F5ECD8]/65 p-3.5 text-xs text-[#6B4E1B] dark:border-[#68522B] dark:bg-[#3A2E19] dark:text-[#EAD8B1]">
+                                      <p className="font-semibold">
+                                        COD / Bayar Tunai di Studio (H-{trackedResult.policy?.pickupLeadDays ?? 1})
+                                      </p>
+                                      <p className="mt-1">
+                                        {trackedResult.policy?.codRuleText ||
+                                          'Siapkan uang pas sesuai tagihan & bawa kartu identitas asli saat pengambilan. Tidak perlu unggah bukti foto.'}
+                                      </p>
                                     </div>
                                     <div>
                                       <label className="mb-1 block text-xs font-semibold">
-                                        Nominal Dibayar (Rp)
+                                        Perkiraan Jam Ambil (opsional)
                                       </label>
                                       <Input
-                                        type="number"
-                                        min={payPlan === 'DP' && paid === 0 ? minDpAmount : 1000}
-                                        max={remaining}
-                                        value={payAmount}
-                                        onChange={(e) =>
-                                          setPayAmount(Math.max(0, Number(e.target.value)))
-                                        }
+                                        value={payNote}
+                                        onChange={(e) => setPayNote(e.target.value)}
+                                        placeholder="Contoh: Ambil pukul 15.00 WIB"
                                       />
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="space-y-4">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                      <div>
+                                        <label className="mb-1 block text-xs font-semibold">
+                                          Saluran Pembayaran
+                                        </label>
+                                        <div className="grid grid-cols-2 gap-2">
+                                          <button
+                                            type="button"
+                                            onClick={() => setPayMethod('TRANSFER')}
+                                            className={`h-10 rounded-lg border text-xs font-semibold cursor-pointer ${
+                                              payMethod === 'TRANSFER'
+                                                ? 'border-[#1E5657] bg-[#1E5657] text-white'
+                                                : 'border-[#D8D3C7] bg-white text-[#131F22] dark:border-[#2C3C40] dark:bg-[#152124] dark:text-[#F2F0EA]'
+                                            }`}
+                                          >
+                                            Transfer Bank
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => setPayMethod('QRIS')}
+                                            className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                                              payMethod === 'QRIS'
+                                                ? 'border-[#1E5657] bg-[#1E5657] text-white'
+                                                : 'border-[#D8D3C7] bg-white text-[#131F22] dark:border-[#2C3C40] dark:bg-[#152124] dark:text-[#F2F0EA]'
+                                            }`}
+                                          >
+                                            <QrCode className="h-3.5 w-3.5" />
+                                            QRIS
+                                          </button>
+                                        </div>
+                                      </div>
+                                      <div>
+                                        <label className="mb-1 block text-xs font-semibold">
+                                          Nominal Dibayar (Rp)
+                                        </label>
+                                        <Input
+                                          type="number"
+                                          min={payPlan === 'DP' && paid === 0 ? minDpAmount : 1000}
+                                          max={remaining}
+                                          value={payAmount}
+                                          onChange={(e) =>
+                                            setPayAmount(Math.max(0, Number(e.target.value)))
+                                          }
+                                        />
+                                      </div>
+                                    </div>
+
+                                    {/* REQUIRED SCREENSHOT / PHOTO UPLOAD */}
+                                    <div className="space-y-2">
+                                      <label className="block text-xs font-semibold">
+                                        Bukti Pembayaran (Foto / Screenshot) *
+                                      </label>
+
+                                      {!payProofImageUrl ? (
+                                        <label className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#1E5657]/50 bg-white px-4 py-6 text-center transition-colors hover:border-[#1E5657] hover:bg-[#DCE8E6]/25 cursor-pointer dark:border-[#4BA0A2]/45 dark:bg-[#152124] dark:hover:bg-[#172B2D]">
+                                          <Upload className="h-5 w-5 text-[#1E5657] dark:text-[#7BC0C2]" />
+                                          <span className="text-xs font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                                            {readingProofFile
+                                              ? 'Memproses foto...'
+                                              : 'Pilih File / Screenshot Bukti Pembayaran'}
+                                          </span>
+                                          <span className="text-[11px] text-[#667578] dark:text-[#8B9A9D]">
+                                            Format PNG, JPG, atau WEBP (maks. 5 MB)
+                                          </span>
+                                          <input
+                                            type="file"
+                                            accept="image/png,image/jpeg,image/webp"
+                                            className="hidden"
+                                            disabled={readingProofFile}
+                                            onChange={handlePaymentProofFileChange}
+                                          />
+                                        </label>
+                                      ) : (
+                                        <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[#B6D7C9] bg-white p-3 dark:border-[#295948] dark:bg-[#152124]">
+                                          <img
+                                            src={payProofImageUrl}
+                                            alt="Preview bukti pembayaran"
+                                            className="h-20 w-20 rounded-lg border border-[#E2DDD1] object-cover dark:border-[#243438]"
+                                          />
+                                          <div className="min-w-0 flex-1 space-y-1">
+                                            <p className="truncate text-xs font-semibold text-[#1E5643] dark:text-[#9FD8C0]">
+                                              ✓ Foto siap dikirim
+                                            </p>
+                                            <p className="truncate text-[11px] text-[#667578] dark:text-[#8B9A9D]">
+                                              {payProofFileName || 'Screenshot bukti pembayaran'}
+                                            </p>
+                                            <div className="flex flex-wrap items-center gap-2 pt-1">
+                                              <label className="inline-flex items-center gap-1 rounded-md border border-[#D8D3C7] px-2.5 py-1 text-[11px] font-semibold hover:bg-[#EFECE4] cursor-pointer dark:border-[#2C3C40] dark:hover:bg-[#1C2A2D]">
+                                                Ganti Foto
+                                                <input
+                                                  type="file"
+                                                  accept="image/png,image/jpeg,image/webp"
+                                                  className="hidden"
+                                                  onChange={handlePaymentProofFileChange}
+                                                />
+                                              </label>
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  setPayProofImageUrl('');
+                                                  setPayProofFileName('');
+                                                }}
+                                                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-[#8B2B2B] hover:bg-[#F7E5E5] cursor-pointer dark:text-[#F0AAAA]"
+                                              >
+                                                Hapus
+                                              </button>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      )}
+
+                                      {!payProofImageUrl ? (
+                                        <p className="text-[11px] font-medium text-[#8B2B2B] dark:text-[#F0AAAA]">
+                                          Wajib unggah foto/screenshot bukti bayar untuk mengirim konfirmasi ini.
+                                        </p>
+                                      ) : null}
                                     </div>
                                   </div>
                                 )}
 
-                                <div>
-                                  <label className="mb-1 block text-xs font-semibold">
-                                    {payPlan === 'COD'
-                                      ? 'Perkiraan Jam Ambil / Catatan (opsional)'
-                                      : 'Nama Pengirim / Nomor Referensi Transfer / QRIS'}
-                                  </label>
-                                  <Input
-                                    value={payNote}
-                                    onChange={(e) => setPayNote(e.target.value)}
-                                    placeholder={
-                                      payPlan === 'COD'
-                                        ? 'Contoh: Ambil jam 15.00 WIB & bayar tunai pas'
-                                        : 'Contoh: Transfer Mandiri / QRIS a.n. Nadia Kusuma'
-                                    }
-                                  />
-                                </div>
-
-                                <Button type="submit" disabled={submittingPay}>
+                                <Button
+                                  type="submit"
+                                  disabled={
+                                    submittingPay ||
+                                    readingProofFile ||
+                                    (payPlan !== 'COD' && !payProofImageUrl)
+                                  }
+                                >
                                   {submittingPay
-                                    ? 'Mengirim konfirmasi...'
+                                    ? 'Mengirim...'
                                     : payPlan === 'COD'
                                     ? 'Konfirmasi Jadwal COD di Lokasi'
                                     : payPlan === 'DP'
-                                    ? `Kirim Konfirmasi DP (${formatIDR(payAmount)})`
-                                    : `Kirim Konfirmasi Pelunasan (${formatIDR(payAmount)})`}
+                                    ? `Kirim Bukti DP (${formatIDR(payAmount)})`
+                                    : `Kirim Bukti Pelunasan (${formatIDR(payAmount)})`}
                                 </Button>
                               </form>
+                              )
                             ) : (
                               <div className="rounded-lg border border-[#B6D7C9] bg-[#E3EFEA] p-3.5 text-xs font-medium text-[#1E5643] dark:border-[#295948] dark:bg-[#163128] dark:text-[#9FD8C0]">
-                                Tagihan sewa sudah lunas. Silakan ambil perlengkapan pada{' '}
+                                Tagihan sewa sudah lunas. Ambil perlengkapan pada{' '}
                                 <span className="font-semibold">
                                   {formatDateID(trackedResult.pickupDate)}
                                 </span>{' '}
@@ -2905,27 +4057,512 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
           </div>
         )}
 
-        {/* LOGGED-IN CUSTOMER ACCOUNT VIEW */}
-        {view === 'ACCOUNT' && (
-          <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+        {/* DEDICATED RIWAYAT SEWA VIEW */}
+        {view === 'HISTORY' && (
+          <div className="w-full px-4 py-8 sm:px-6 lg:px-8 xl:px-10 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
-                  Portal Pelanggan
+                  RIWAYAT TRANSAKSI
+                </p>
+                <h1 className="mt-1 font-display text-3xl font-semibold">Riwayat Sewa Anda</h1>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="secondary" size="sm" onClick={() => setView('ACCOUNT')}>
+                  Profil &amp; Bantuan
+                </Button>
+                <Button size="sm" onClick={() => setView('HOME')}>
+                  <Plus className="h-4 w-4" />
+                  Sewa Perlengkapan
+                </Button>
+              </div>
+            </div>
+
+            {!appUser ? (
+              <div className="mx-auto max-w-md rounded-xl border border-[#E2DDD1] bg-white p-7 space-y-4 dark:border-[#243438] dark:bg-[#152124]">
+                <div>
+                  <p className="text-base font-semibold">
+                    Masuk untuk melihat riwayat sewa Anda
+                  </p>
+                  <p className="mt-1 text-xs text-[#485659] dark:text-[#BCC7C9]">
+                    Semua pengajuan, status persetujuan, dan bukti pembayaran tersimpan di akun Anda.
+                  </p>
+                </div>
+                <AuthPanel
+                  defaultTab="google"
+                  onSuccess={(user, selectedMode) => {
+                    if (selectedMode === 'admin' && isAuthorizedAdminUser(user)) {
+                      onOpenAdminWorkspace();
+                    }
+                  }}
+                />
+                <div className="border-t border-[#E2DDD1] pt-3 dark:border-[#243438]">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => setView('TRACKER')}
+                  >
+                    Lacak dengan kode BR-XXXXXX
+                  </Button>
+                </div>
+              </div>
+            ) : (() => {
+              const allBookings = myData?.bookings || [];
+              const directRentals = (myData?.rentals || []).filter((r) => !r.bookingId);
+              const q = historySearch.trim().toLowerCase();
+
+              const unifiedCards = [
+                ...allBookings.map((b) => {
+                  const rentalStatus = b.rental?.status;
+                  const group =
+                    b.status === 'PENDING'
+                      ? 'PENDING'
+                      : b.status === 'CANCELLED' || b.status === 'REJECTED' || rentalStatus === 'CANCELLED'
+                      ? 'CANCELLED'
+                      : rentalStatus === 'COMPLETED'
+                      ? 'COMPLETED'
+                      : 'ACTIVE';
+                  return {
+                    key: `B-${b.id}`,
+                    bookingCode: b.bookingCode,
+                    rentalCode: b.rental?.rentalCode || null,
+                    rentalObj: b.rental || null,
+                    customerName: b.customerName,
+                    customerPhone: b.customerPhone,
+                    organizationName: b.organizationName,
+                    status: b.status,
+                    rentalStatus: b.rental?.status || null,
+                    paymentStatus: b.rental?.paymentStatus || null,
+                    startDate: b.startDate,
+                    endDate: b.endDate,
+                    pickupDate: b.pickupDate,
+                    returnDeadline: b.returnDeadline,
+                    totalAmount: b.rental?.totalAmount ?? b.estimatedTotal,
+                    paidAmount: b.rental?.paidAmount ?? 0,
+                    items: b.items || [],
+                    payments: b.payments || [],
+                    group,
+                    canPay:
+                      (b.status === 'APPROVED' || b.status === 'CONVERTED') &&
+                      b.rental &&
+                      Math.max(0, b.rental.totalAmount - b.rental.paidAmount) > 0,
+                    canCancel: b.status === 'PENDING',
+                  };
+                }),
+                ...directRentals.map((r) => ({
+                  key: `R-${r.id}`,
+                  bookingCode: null,
+                  rentalCode: r.rentalCode,
+                  rentalObj: r,
+                  customerName: r.customerName || appUser?.fullName || 'Pelanggan',
+                  customerPhone: r.customerPhone || appUser?.phone || undefined,
+                  organizationName: r.organizationName || appUser?.organizationName || undefined,
+                  status: r.status,
+                  rentalStatus: r.status,
+                  paymentStatus: r.paymentStatus,
+                  startDate: r.startDate,
+                  endDate: r.endDate,
+                  pickupDate: r.startDate,
+                  returnDeadline: r.expectedReturnDate,
+                  totalAmount: r.totalAmount,
+                  paidAmount: r.paidAmount,
+                  items: r.items || [],
+                  payments: r.payments || [],
+                  group:
+                    r.status === 'COMPLETED'
+                      ? 'COMPLETED'
+                      : r.status === 'CANCELLED'
+                      ? 'CANCELLED'
+                      : 'ACTIVE',
+                  canPay: false,
+                  canCancel: false,
+                })),
+              ];
+
+              const filteredCards = unifiedCards.filter((card) => {
+                const matchGroup =
+                  historyFilter === 'ALL' || card.group === historyFilter;
+                const matchQuery =
+                  !q ||
+                  (card.bookingCode && card.bookingCode.toLowerCase().includes(q)) ||
+                  (card.rentalCode && card.rentalCode.toLowerCase().includes(q)) ||
+                  card.items.some((it: any) =>
+                    String(it.productName || '').toLowerCase().includes(q)
+                  );
+                return matchGroup && matchQuery;
+              });
+
+              const countPending = unifiedCards.filter((c) => c.group === 'PENDING').length;
+              const countActive = unifiedCards.filter((c) => c.group === 'ACTIVE').length;
+              const countDone = unifiedCards.filter((c) => c.group === 'COMPLETED').length;
+
+              const handleRentAgain = (items: any[]) => {
+                let added = 0;
+                const nextCart = [...cart];
+                for (const it of items) {
+                  const prod = products.find((p) => p.id === it.productId);
+                  if (!prod || !isProductSelectable(prod)) continue;
+                  const maxAvail = prod.inventory?.availableQuantity ?? 0;
+                  const existingIdx = nextCart.findIndex((c) => c.product.id === prod.id);
+                  const qty = Math.min(maxAvail, Math.max(1, it.quantity || 1));
+                  if (existingIdx >= 0) {
+                    nextCart[existingIdx] = {
+                      ...nextCart[existingIdx],
+                      quantity: Math.min(maxAvail, nextCart[existingIdx].quantity + qty),
+                    };
+                  } else {
+                    nextCart.push({ product: prod, quantity: qty });
+                  }
+                  added++;
+                }
+                if (added === 0) {
+                  setFeedback({
+                    open: true,
+                    kicker: 'RIWAYAT / STOK',
+                    title: 'Barang sedang tidak tersedia',
+                    description: 'Stok barang dari pesanan sebelumnya sedang habis atau nonaktif.',
+                    tone: 'info',
+                  });
+                  return;
+                }
+                setCart(nextCart);
+                setView('BOOKING_FORM');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              };
+
+              return (
+                <div className="space-y-5">
+                  {/* Compact Summary Stats */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="rounded-xl border border-[#E2DDD1] bg-white px-4 py-3.5 dark:border-[#243438] dark:bg-[#152124]">
+                      <p className="text-xs text-[#667578] dark:text-[#8B9A9D]">Total Riwayat</p>
+                      <p className="mt-1 font-mono-tabular text-2xl font-bold">
+                        {unifiedCards.length}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-[#E2DDD1] bg-white px-4 py-3.5 dark:border-[#243438] dark:bg-[#152124]">
+                      <p className="text-xs text-[#667578] dark:text-[#8B9A9D]">
+                        Menunggu / Sedang Berjalan
+                      </p>
+                      <p className="mt-1 font-mono-tabular text-2xl font-bold text-[#1E5657] dark:text-[#7BC0C2]">
+                        {countPending + countActive}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-[#E2DDD1] bg-white px-4 py-3.5 dark:border-[#243438] dark:bg-[#152124]">
+                      <p className="text-xs text-[#667578] dark:text-[#8B9A9D]">Sewa Selesai</p>
+                      <p className="mt-1 font-mono-tabular text-2xl font-bold text-[#1E5643] dark:text-[#9FD8C0]">
+                        {countDone}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Filter Tabs + Search */}
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E2DDD1] bg-white p-1 dark:border-[#243438] dark:bg-[#152124]">
+                      {[
+                        { id: 'ALL', label: 'Semua' },
+                        { id: 'PENDING', label: 'Menunggu' },
+                        { id: 'ACTIVE', label: 'Siap Bayar / Aktif' },
+                        { id: 'COMPLETED', label: 'Selesai' },
+                        { id: 'CANCELLED', label: 'Dibatalkan' },
+                      ].map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() =>
+                            setHistoryFilter(
+                              t.id as 'ALL' | 'PENDING' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
+                            )
+                          }
+                          className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                            historyFilter === t.id
+                              ? 'bg-[#1E5657] text-white dark:bg-[#4BA0A2] dark:text-[#0E1618]'
+                              : 'text-[#485659] hover:text-[#131F22] dark:text-[#BCC7C9]'
+                          }`}
+                        >
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="relative w-full md:w-72">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667578]" />
+                      <Input
+                        value={historySearch}
+                        onChange={(e) => setHistorySearch(e.target.value)}
+                        placeholder="Cari kode atau nama barang..."
+                        className="pl-9 h-9 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  {/* History List */}
+                  {loadingAccount ? (
+                    <div className="rounded-xl border border-[#E2DDD1] bg-white p-8 text-center text-xs text-[#667578] dark:border-[#243438] dark:bg-[#152124]">
+                      Memuat riwayat sewa...
+                    </div>
+                  ) : filteredCards.length === 0 ? (
+                    <div className="rounded-xl border border-[#E2DDD1] bg-white p-10 text-center space-y-3 dark:border-[#243438] dark:bg-[#152124]">
+                      <p className="text-sm font-semibold">
+                        Belum ada riwayat sewa pada filter ini
+                      </p>
+                      <Button size="sm" onClick={() => setView('HOME')}>
+                        Lihat Katalog Perlengkapan
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {filteredCards.map((card) => {
+                        const mainBadge = card.rentalStatus
+                          ? getRentalStatusPresentation(card.rentalStatus)
+                          : getBookingStatusPresentation(card.status);
+                        const payBadge = card.paymentStatus
+                          ? getPaymentStatusPresentation(card.paymentStatus)
+                          : null;
+                        const remaining = Math.max(0, card.totalAmount - card.paidAmount);
+
+                        return (
+                          <div
+                            key={card.key}
+                            className="rounded-xl border border-[#E2DDD1] bg-white p-5 space-y-4 dark:border-[#243438] dark:bg-[#152124]"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2DDD1] pb-3 dark:border-[#243438]">
+                              <div className="flex flex-wrap items-center gap-2 text-xs">
+                                {card.bookingCode ? (
+                                  <span className="font-mono-tabular text-sm font-bold text-[#131F22] dark:text-[#F2F0EA]">
+                                    {card.bookingCode}
+                                  </span>
+                                ) : null}
+                                {card.rentalCode ? (
+                                  <span className="font-mono-tabular text-xs font-semibold text-[#1E5657] dark:text-[#7BC0C2]">
+                                    · {card.rentalCode}
+                                  </span>
+                                ) : null}
+                                <span aria-hidden="true">·</span>
+                                <span className="tabular-nums text-[#667578] dark:text-[#8B9A9D]">
+                                  Pakai {formatDateID(card.startDate)} – {formatDateID(card.endDate)}
+                                </span>
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                  className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold ${mainBadge.classes}`}
+                                >
+                                  {mainBadge.label}
+                                </span>
+                                {payBadge ? (
+                                  <span
+                                    className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold ${payBadge.classes}`}
+                                  >
+                                    {payBadge.label}
+                                  </span>
+                                ) : null}
+                              </div>
+                            </div>
+
+                            {/* Item list */}
+                            {card.items.length > 0 ? (
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                {card.items.map((it: any, idx: number) => (
+                                  <div
+                                    key={idx}
+                                    className="flex items-center gap-3 rounded-lg border border-[#E2DDD1] bg-[#F7F5EF]/60 p-2.5 text-xs dark:border-[#243438] dark:bg-[#1C2A2D]"
+                                  >
+                                    {it.imageUrl ? (
+                                      <img
+                                        src={it.imageUrl}
+                                        alt={it.productName}
+                                        className="h-11 w-11 shrink-0 rounded object-cover"
+                                      />
+                                    ) : (
+                                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded bg-[#DCE8E6] text-[10px] font-bold text-[#1E5657] dark:bg-[#172B2D] dark:text-[#7BC0C2]">
+                                        {it.sku}
+                                      </div>
+                                    )}
+                                    <div className="min-w-0 flex-1">
+                                      <p className="truncate font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                                        {it.productName}
+                                      </p>
+                                      <p className="font-mono-tabular text-[#667578] dark:text-[#8B9A9D]">
+                                        {it.quantity} unit · {formatIDR(it.subtotal)}
+                                      </p>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : null}
+
+                            {/* Footer totals + proofs + quick actions */}
+                            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E2DDD1] pt-3 dark:border-[#243438]">
+                              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
+                                <span>
+                                  Total:{' '}
+                                  <strong className="font-mono-tabular font-bold text-[#131F22] dark:text-[#F2F0EA]">
+                                    {formatIDR(card.totalAmount)}
+                                  </strong>
+                                </span>
+                                {card.paidAmount > 0 ? (
+                                  <span className="text-[#1E5643] dark:text-[#9FD8C0]">
+                                    Terbayar:{' '}
+                                    <strong className="font-mono-tabular">
+                                      {formatIDR(card.paidAmount)}
+                                    </strong>
+                                  </span>
+                                ) : null}
+                                {card.rentalCode && remaining > 0 ? (
+                                  <span className="text-[#A87B3E] dark:text-[#D8C39E]">
+                                    Sisa:{' '}
+                                    <strong className="font-mono-tabular">
+                                      {formatIDR(remaining)}
+                                    </strong>
+                                  </span>
+                                ) : null}
+                                {card.payments
+                                  ?.filter((p: any) => p.proofImageUrl)
+                                  .slice(0, 2)
+                                  .map((p: any) => (
+                                    <button
+                                      key={p.id}
+                                      type="button"
+                                      onClick={() =>
+                                        setProofPreviewModal({
+                                          code: p.paymentCode,
+                                          url: p.proofImageUrl,
+                                        })
+                                      }
+                                      className="inline-flex items-center gap-1 font-semibold text-[#1E5657] hover:underline cursor-pointer dark:text-[#7BC0C2]"
+                                    >
+                                      <ImageIcon className="h-3.5 w-3.5" />
+                                      Bukti {p.paymentCode}
+                                    </button>
+                                  ))}
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-2">
+                                {card.canCancel && card.bookingCode ? (
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => handleCancelBooking(card.bookingCode)}
+                                  >
+                                    <XCircle className="h-3.5 w-3.5 text-[#8B2B2B]" />
+                                    Batalkan
+                                  </Button>
+                                ) : null}
+                                {card.items.length > 0 &&
+                                (card.group === 'COMPLETED' || card.group === 'CANCELLED') ? (
+                                  <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    onClick={() => handleRentAgain(card.items)}
+                                  >
+                                    <RefreshCw className="h-3.5 w-3.5" />
+                                    Sewa Lagi
+                                  </Button>
+                                ) : null}
+                                {card.rentalCode ? (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() =>
+                                      setReceiptModalData({
+                                        bookingCode: card.bookingCode || undefined,
+                                        rentalCode: card.rentalCode || undefined,
+                                        customerName:
+                                          card.customerName || appUser?.fullName || 'Pelanggan',
+                                        customerPhone: card.customerPhone || undefined,
+                                        organizationName: card.organizationName || undefined,
+                                        startDate: card.rentalObj?.startDate || card.startDate,
+                                        endDate: card.rentalObj?.endDate || card.endDate,
+                                        expectedReturnDate:
+                                          card.rentalObj?.expectedReturnDate ||
+                                          card.returnDeadline,
+                                        actualReturnDate: card.rentalObj?.actualReturnDate,
+                                        paymentStatus: card.paymentStatus || 'UNPAID',
+                                        subtotalAmount:
+                                          card.rentalObj?.subtotalAmount ?? card.totalAmount,
+                                        lateFee: card.rentalObj?.lateFee ?? 0,
+                                        damageFee: card.rentalObj?.damageFee ?? 0,
+                                        additionalCharges:
+                                          card.rentalObj?.additionalCharges ?? 0,
+                                        discountAmount: card.rentalObj?.discountAmount ?? 0,
+                                        estimatedDeposit: (card.items || []).reduce(
+                                          (sum: number, it: any) => {
+                                            const prod = products.find((p) => p.id === it.productId);
+                                            return sum + (prod?.depositAmount ?? 0) * (it.quantity || 1);
+                                          },
+                                          0
+                                        ),
+                                        totalAmount: card.totalAmount,
+                                        paidAmount: card.paidAmount,
+                                        items: (card.items || []).map((it: any) => ({
+                                          productName: it.productName,
+                                          sku: it.sku,
+                                          quantity: it.quantity,
+                                          dailyRate: it.dailyRate,
+                                          subtotal: it.subtotal,
+                                        })),
+                                        payments: card.payments || [],
+                                      })
+                                    }
+                                  >
+                                    <Printer className="h-3.5 w-3.5" />
+                                    Kwitansi
+                                  </Button>
+                                ) : null}
+                                {card.bookingCode ? (
+                                  <Button
+                                    size="sm"
+                                    variant={card.canPay ? 'primary' : 'secondary'}
+                                    onClick={() => {
+                                      setTrackInput(card.bookingCode);
+                                      setView('TRACKER', card.bookingCode);
+                                      handleTrackBooking(card.bookingCode);
+                                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                                    }}
+                                  >
+                                    {card.canPay ? 'Bayar / Upload Bukti' : 'Detail'}
+                                  </Button>
+                                ) : null}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
+        )}
+
+        {/* LOGGED-IN CUSTOMER ACCOUNT VIEW */}
+        {view === 'ACCOUNT' && (
+          <div className="w-full px-4 py-8 sm:px-6 lg:px-8 xl:px-10 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
+                  AKUN PELANGGAN
                 </p>
                 <h1 className="mt-1 font-display text-3xl font-semibold">
-                  Profil &amp; Riwayat Sewa
+                  Profil &amp; Bantuan
                 </h1>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {isAuthorizedAdminUser(appUser) ? (
                   <Button size="sm" onClick={onOpenAdminWorkspace}>
                     <ShieldCheck className="h-4 w-4" />
-                    Buka Workspace Pengelola
+                    Workspace Admin
                   </Button>
                 ) : null}
+                <Button variant="secondary" size="sm" onClick={() => setView('HISTORY')}>
+                  <History className="h-4 w-4" />
+                  Riwayat Sewa
+                </Button>
                 <Button variant="secondary" size="sm" onClick={() => setView('HOME')}>
-                  Kembali ke katalog
+                  Katalog
                 </Button>
                 {appUser ? (
                   <Button variant="ghost" size="sm" onClick={logout}>
@@ -2940,11 +4577,11 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               <div className="mx-auto max-w-md rounded-xl border border-[#E2DDD1] bg-white p-7 space-y-4 dark:border-[#243438] dark:bg-[#152124]">
                 <div>
                   <p className="text-base font-semibold">
-                    Masuk untuk melihat riwayat booking &amp; penyewaan Anda
+                    Masuk untuk melihat riwayat pengajuan &amp; transaksi penyewaan Anda
                   </p>
                   <p className="mt-1 text-xs text-[#485659] dark:text-[#BCC7C9]">
                     Pilih mode akses Portal Pelanggan atau Workspace Admin, lalu masuk dengan
-                    akun Google Anda.
+                    akun Anda.
                   </p>
                 </div>
                 <AuthPanel
@@ -3030,117 +4667,186 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                       Kirim laporan layanan
                     </Button>
                   </form>
+
+                  {firebaseUser?.providerData?.some((p) => p.providerId === 'password') ? (
+                    <form
+                      onSubmit={handleChangePassword}
+                      className="rounded-xl border border-[#E2DDD1] bg-white p-5 space-y-3.5 dark:border-[#243438] dark:bg-[#152124]"
+                    >
+                      <p className="text-xs font-semibold tracking-[0.12em] text-[#A87B3E] uppercase dark:text-[#D8C39E]">
+                        Keamanan Akun / Ubah Kata Sandi
+                      </p>
+                      <Input
+                        type="password"
+                        required
+                        placeholder="Kata sandi saat ini"
+                        value={passwordForm.currentPassword}
+                        onChange={(e) =>
+                          setPasswordForm({ ...passwordForm, currentPassword: e.target.value })
+                        }
+                      />
+                      <Input
+                        type="password"
+                        required
+                        minLength={8}
+                        placeholder="Kata sandi baru (minimal 8 karakter)"
+                        value={passwordForm.newPassword}
+                        onChange={(e) =>
+                          setPasswordForm({ ...passwordForm, newPassword: e.target.value })
+                        }
+                      />
+                      <Input
+                        type="password"
+                        required
+                        minLength={8}
+                        placeholder="Ulangi kata sandi baru"
+                        value={passwordForm.confirmPassword}
+                        onChange={(e) =>
+                          setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })
+                        }
+                      />
+                      <Button
+                        type="submit"
+                        variant="secondary"
+                        size="sm"
+                        className="w-full"
+                        disabled={updatingPassword}
+                      >
+                        {updatingPassword ? 'Menyimpan...' : 'Perbarui kata sandi'}
+                      </Button>
+                    </form>
+                  ) : null}
                 </div>
 
-                {/* History lists */}
+                {/* Ringkasan Aktivitas + Riwayat Laporan & Keluhan */}
                 <div className="lg:col-span-7 space-y-6">
                   <div className="rounded-xl border border-[#E2DDD1] bg-white p-5 space-y-4 dark:border-[#243438] dark:bg-[#152124]">
-                    <div className="flex items-center gap-2">
-                      <ClipboardList className="h-4 w-4 text-[#1E5657] dark:text-[#7BC0C2]" />
-                      <h2 className="text-sm font-semibold">Permintaan Booking Anda</h2>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <ClipboardList className="h-4 w-4 text-[#1E5657] dark:text-[#7BC0C2]" />
+                        <h2 className="text-sm font-semibold">Ringkasan Aktivitas Akun</h2>
+                      </div>
+                      <Button size="sm" onClick={() => setView('HISTORY')}>
+                        Buka Riwayat Sewa Lengkap →
+                      </Button>
                     </div>
 
-                    {loadingAccount ? (
-                      <p className="text-xs text-[#667578]">Memuat riwayat...</p>
-                    ) : !myData?.bookings?.length ? (
-                      <p className="text-xs text-[#667578] dark:text-[#8B9A9D]">
-                        Belum ada permintaan booking terkait akun ini.
-                      </p>
-                    ) : (
-                      <div className="divide-y divide-[#E2DDD1] dark:divide-[#243438]">
-                        {myData.bookings.map((b) => {
-                          const st = getBookingStatusPresentation(b.status);
-                          return (
-                            <div
-                              key={b.id}
-                              className="py-3 flex flex-wrap items-center justify-between gap-3 text-sm"
-                            >
-                              <div>
-                                <p className="font-mono-tabular font-semibold">
-                                  {b.bookingCode}
-                                </p>
-                                <p className="text-xs text-[#485659] tabular-nums dark:text-[#BCC7C9]">
-                                  {formatDateID(b.startDate)} – {formatDateID(b.endDate)} ·{' '}
-                                  {formatIDR(b.estimatedTotal)}
-                                </p>
-                              </div>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span
-                                  className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold ${st.classes}`}
-                                >
-                                  {st.label}
-                                </span>
-                                {b.status === 'PENDING' ? (
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() => handleCancelBooking(b.bookingCode)}
-                                    title="Batalkan booking ini"
-                                  >
-                                    <XCircle className="h-3.5 w-3.5 text-[#8B2B2B]" />
-                                    Batalkan
-                                  </Button>
-                                ) : null}
-                                <Button
-                                  size="sm"
-                                  variant="secondary"
-                                  onClick={() => {
-                                    setTrackInput(b.bookingCode);
-                                    setView('TRACKER');
-                                    handleTrackBooking(b.bookingCode);
-                                  }}
-                                >
-                                  {b.status === 'APPROVED' || b.status === 'CONVERTED'
-                                    ? 'Bayar / Detail'
-                                    : 'Detail'}
-                                </Button>
-                              </div>
-                            </div>
-                          );
-                        })}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <div className="rounded-lg border border-[#E2DDD1] bg-[#F7F5EF]/70 p-3 dark:border-[#243438] dark:bg-[#1C2A2D]">
+                        <p className="text-[11px] text-[#667578] dark:text-[#8B9A9D]">
+                          Total Pengajuan
+                        </p>
+                        <p className="mt-0.5 font-mono-tabular text-xl font-bold">
+                          {myData?.bookings?.length ?? 0}
+                        </p>
                       </div>
-                    )}
+                      <div className="rounded-lg border border-[#E2DDD1] bg-[#F7F5EF]/70 p-3 dark:border-[#243438] dark:bg-[#1C2A2D]">
+                        <p className="text-[11px] text-[#667578] dark:text-[#8B9A9D]">
+                          Transaksi Sewa
+                        </p>
+                        <p className="mt-0.5 font-mono-tabular text-xl font-bold text-[#1E5657] dark:text-[#7BC0C2]">
+                          {myData?.rentals?.length ?? 0}
+                        </p>
+                      </div>
+                      <div className="rounded-lg border border-[#E2DDD1] bg-[#F7F5EF]/70 p-3 dark:border-[#243438] dark:bg-[#1C2A2D]">
+                        <p className="text-[11px] text-[#667578] dark:text-[#8B9A9D]">
+                          Perlu Pembayaran
+                        </p>
+                        <p className="mt-0.5 font-mono-tabular text-xl font-bold text-[#A87B3E] dark:text-[#D8C39E]">
+                          {
+                            (myData?.rentals || []).filter(
+                              (r) =>
+                                r.status !== 'CANCELLED' &&
+                                Math.max(0, r.totalAmount - r.paidAmount) > 0
+                            ).length
+                          }
+                        </p>
+                      </div>
+                      <div className="rounded-lg border border-[#E2DDD1] bg-[#F7F5EF]/70 p-3 dark:border-[#243438] dark:bg-[#1C2A2D]">
+                        <p className="text-[11px] text-[#667578] dark:text-[#8B9A9D]">
+                          Tiket Keluhan
+                        </p>
+                        <p className="mt-0.5 font-mono-tabular text-xl font-bold">
+                          {myData?.complaints?.length ?? 0}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 border-t border-[#E2DDD1] pt-3 text-xs dark:border-[#243438]">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setView('TRACKER')}
+                      >
+                        Lacak &amp; Bayar Kode Penyewaan
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setView('BOOKING_FORM')}
+                      >
+                        Ajukan Penyewaan Baru
+                      </Button>
+                    </div>
                   </div>
 
                   <div className="rounded-xl border border-[#E2DDD1] bg-white p-5 space-y-4 dark:border-[#263539] dark:bg-[#162124]">
-                    <div className="flex items-center gap-2">
-                      <PackageCheck className="h-4 w-4 text-[#356F70] dark:text-[#7BC0C2]" />
-                      <h2 className="text-sm font-semibold">Riwayat Penyewaan &amp; Pembayaran</h2>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <PackageCheck className="h-4 w-4 text-[#356F70] dark:text-[#7BC0C2]" />
+                        <h2 className="text-sm font-semibold">
+                          Riwayat Laporan &amp; Keluhan Anda
+                        </h2>
+                      </div>
+                      <span className="font-mono-tabular text-xs text-[#667578] dark:text-[#8B9A9D]">
+                        {myData?.complaints?.length ?? 0} tiket
+                      </span>
                     </div>
 
-                    {!myData?.rentals?.length ? (
+                    {loadingAccount ? (
+                      <p className="text-xs text-[#667578]">Memuat laporan keluhan...</p>
+                    ) : !myData?.complaints?.length ? (
                       <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
-                        Belum ada transaksi penyewaan aktif maupun selesai.
+                        Belum ada laporan atau kendala yang Anda kirim. Gunakan formulir di
+                        sebelah kiri bila membutuhkan bantuan Tim BUMB RENTAL.
                       </p>
                     ) : (
                       <div className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
-                        {myData.rentals.map((r) => {
-                          const rst = getRentalStatusPresentation(r.status);
-                          const pst = getPaymentStatusPresentation(r.paymentStatus);
+                        {myData.complaints.map((c: any) => {
+                          const cst = getComplaintStatusPresentation(c.status);
                           return (
-                            <div
-                              key={r.id}
-                              className="py-3 flex flex-wrap items-center justify-between gap-3 text-sm"
-                            >
-                              <div>
-                                <p className="font-mono-tabular font-semibold">{r.rentalCode}</p>
-                                <p className="text-xs text-[#516063] tabular-nums dark:text-[#B8C3C5]">
-                                  {formatDateID(r.startDate)} – {formatDateID(r.expectedReturnDate)}{' '}
-                                  · Total {formatIDR(r.totalAmount)}
-                                </p>
-                              </div>
-                              <div className="flex items-center gap-2">
+                            <div key={c.id} className="py-3.5 space-y-2 text-xs">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-mono-tabular font-bold text-[#131F22] dark:text-[#F2F0EA]">
+                                    {c.complaintCode}
+                                  </span>
+                                  <span className="text-[#667578] dark:text-[#8B9A9D]">
+                                    · Prioritas {getComplaintPriorityLabel(c.priority)}
+                                  </span>
+                                </div>
                                 <span
-                                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${rst.classes}`}
+                                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${cst.classes}`}
                                 >
-                                  {rst.label}
-                                </span>
-                                <span
-                                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${pst.classes}`}
-                                >
-                                  {pst.label}
+                                  {cst.label}
                                 </span>
                               </div>
+                              <p className="text-sm font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                                {c.subject}
+                              </p>
+                              <p className="leading-relaxed text-[#485659] dark:text-[#BCC7C9]">
+                                {c.description}
+                              </p>
+                              {c.resolutionNotes ? (
+                                <div className="rounded-lg border border-[#C6D6D3] bg-[#DCE8E6]/45 p-3 dark:border-[#2A4244] dark:bg-[#172B2D]">
+                                  <p className="font-semibold text-[#1E5657] dark:text-[#7BC0C2]">
+                                    Tindak Lanjut Tim BUMB RENTAL:
+                                  </p>
+                                  <p className="mt-0.5 text-[#131F22] dark:text-[#F2F0EA]">
+                                    {c.resolutionNotes}
+                                  </p>
+                                </div>
+                              ) : null}
                             </div>
                           );
                         })}
@@ -3154,11 +4860,49 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
         )}
       </main>
 
+      {/* Shopee-inspired Sticky Quick Rental Bar when items are selected */}
+      {cart.length > 0 && (view === 'HOME' || view === 'DETAIL') ? (
+        <div className="sticky bottom-3 z-30 w-full px-4 sm:px-6 lg:px-8 xl:px-10 pointer-events-none">
+          <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#1E5657]/35 bg-[#131F22] px-4 py-2.5 text-white shadow-lg dark:border-[#4BA0A2]/45 dark:bg-[#172B2D]">
+            <div className="flex items-center gap-3 text-xs sm:text-sm">
+              <ShoppingBag className="h-4 w-4 text-[#7BC0C2] shrink-0" />
+              <div>
+                <p className="font-semibold">
+                  {cart.reduce((a, b) => a + b.quantity, 0)} unit dipilih ({cart.length} jenis)
+                </p>
+                <p className="text-[11px] text-[#BCC7C9] font-mono-tabular">
+                  Estimasi {Math.max(1, draftDays)} hari: {formatIDR(draftTotal)}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => setCartDrawerOpen(true)}
+              >
+                Lihat Keranjang
+              </Button>
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => {
+                  setView('BOOKING_FORM');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              >
+                Ajukan Sewa →
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       {/* FOOTER */}
       <footer className="border-t border-[#E2DDD1] bg-[#EFECE3]/60 py-6 dark:border-[#263539] dark:bg-[#141E21]">
-        <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-3 px-4 text-xs text-[#516063] sm:px-6 lg:px-8 dark:text-[#8B9A9D]">
+        <div className="flex w-full flex-col sm:flex-row items-center justify-between gap-3 px-4 text-xs text-[#516063] sm:px-6 lg:px-8 xl:px-10 dark:text-[#8B9A9D]">
           <p className="font-medium text-[#182326] dark:text-[#F2F0EA]">
-            BUMB RENTAL · Teater Buih FEB UNDIP
+            BUMB RENTAL · Sewa Busana &amp; Perlengkapan Acara (Semarang &amp; Sekitarnya)
           </p>
           <div className="flex flex-wrap items-center gap-4">
             <button
@@ -3203,7 +4947,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               BUMB RENTAL / AKSES
             </p>
             <DialogTitle>
-              {appUser ? `Halo, ${appUser.fullName}` : 'Masuk atau Ajukan Booking'}
+              {appUser ? `Halo, ${appUser.fullName}` : 'Masuk atau Ajukan Penyewaan'}
             </DialogTitle>
           </DialogHeader>
 
@@ -3310,7 +5054,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                       setView('TRACKER');
                     }}
                   >
-                    Lacak &amp; bayar kode booking (BR-XXXXXX)
+                    Lacak &amp; bayar kode penyewaan (BR-XXXXXX)
                   </Button>
                 </div>
               </div>
@@ -3322,6 +5066,249 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
       <FeedbackModal
         state={feedback}
         onClose={() => setFeedback((prev) => ({ ...prev, open: false }))}
+      />
+
+      <Dialog
+        open={Boolean(proofPreviewModal)}
+        onOpenChange={(open) => {
+          if (!open) setProofPreviewModal(null);
+        }}
+      >
+        <DialogContent className="max-w-lg p-5">
+          <DialogHeader>
+            <DialogTitle>Bukti Pembayaran {proofPreviewModal?.code}</DialogTitle>
+          </DialogHeader>
+          {proofPreviewModal ? (
+            <div className="mt-3 overflow-hidden rounded-lg border border-[#E2DDD1] bg-[#F7F5EF] p-2 dark:border-[#243438] dark:bg-[#121C1F]">
+              <img
+                src={proofPreviewModal.url}
+                alt={`Bukti pembayaran ${proofPreviewModal.code}`}
+                className="mx-auto max-h-[70vh] w-auto rounded object-contain"
+              />
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
+      {/* Interactive Keranjang Sewa Drawer Modal */}
+      <Dialog open={cartDrawerOpen} onOpenChange={setCartDrawerOpen}>
+        <DialogContent className="max-w-lg p-6 max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold tracking-[0.12em] text-[#1E5657] uppercase dark:text-[#7BC0C2]">
+                  KERANJANG SEWA ({cart.reduce((a, b) => a + b.quantity, 0)} UNIT)
+                </p>
+                <DialogTitle className="mt-0.5">Daftar Perlengkapan Dipilih</DialogTitle>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCartDrawerOpen(false)}
+                aria-label="Tutup keranjang"
+                className="rounded-lg p-1.5 text-[#667578] hover:bg-[#EFECE4] cursor-pointer dark:hover:bg-[#1C2A2D]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </DialogHeader>
+
+          <div className="mt-4 space-y-4">
+            <div className="grid grid-cols-2 gap-3 rounded-lg border border-[#E2DDD1] bg-[#F7F5EF] p-3 dark:border-[#243438] dark:bg-[#1C2A2D]">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-[#485659] dark:text-[#BCC7C9]">
+                  Tanggal Mulai
+                </label>
+                <Input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => {
+                    const nextStart = e.target.value;
+                    setStartDate(nextStart);
+                    if (endDate < nextStart) setEndDate(nextStart);
+                  }}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-[#485659] dark:text-[#BCC7C9]">
+                  Tanggal Kembali
+                </label>
+                <Input
+                  type="date"
+                  value={endDate}
+                  min={startDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                />
+              </div>
+            </div>
+
+            {cart.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[#D8D3C7] p-8 text-center space-y-3 dark:border-[#2C3C40]">
+                <ShoppingBag className="mx-auto h-7 w-7 text-[#667578]" />
+                <p className="text-sm font-semibold">Keranjang sewa masih kosong</p>
+                <p className="text-xs text-[#667578] dark:text-[#8B9A9D]">
+                  Tambahkan kostum, busana, properti, atau lighting dari katalog terlebih dahulu.
+                </p>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setCartDrawerOpen(false);
+                    scrollToSection('katalog-section');
+                  }}
+                >
+                  Lihat Katalog
+                </Button>
+              </div>
+            ) : (
+              <>
+                <ul className="divide-y divide-[#E2DDD1] rounded-xl border border-[#E2DDD1] px-3.5 dark:divide-[#243438] dark:border-[#243438]">
+                  {cart.map((item) => {
+                    const maxStock = item.product.inventory?.availableQuantity ?? item.quantity;
+                    return (
+                      <li
+                        key={item.product.id}
+                        className="flex items-center gap-3 py-3 text-xs"
+                      >
+                        {item.product.imageUrl ? (
+                          <img
+                            src={item.product.imageUrl}
+                            alt={item.product.name}
+                            className="h-12 w-12 shrink-0 rounded-lg border border-[#E2DDD1] object-cover dark:border-[#243438]"
+                          />
+                        ) : (
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#E2DDD1] bg-[#DCE8E6] text-[10px] font-bold text-[#1E5657] dark:border-[#243438] dark:bg-[#172B2D] dark:text-[#7BC0C2]">
+                            {item.product.sku}
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                            {item.product.name}
+                          </p>
+                          <p className="font-mono-tabular text-[11px] text-[#667578] dark:text-[#8B9A9D]">
+                            {formatIDR(item.product.dailyRate)}/hari · Stok {maxStock}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            aria-label="Kurangi"
+                            onClick={() => updateCartQty(item.product.id, item.quantity - 1)}
+                            className="flex h-7 w-7 items-center justify-center rounded border border-[#D8D3C7] hover:bg-[#EFECE4] cursor-pointer dark:border-[#2C3C40] dark:hover:bg-[#1C2A2D]"
+                          >
+                            <Minus className="h-3 w-3" />
+                          </button>
+                          <span className="w-6 text-center font-mono-tabular font-bold">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label="Tambah"
+                            disabled={item.quantity >= maxStock}
+                            onClick={() => updateCartQty(item.product.id, item.quantity + 1)}
+                            className="flex h-7 w-7 items-center justify-center rounded border border-[#D8D3C7] hover:bg-[#EFECE4] disabled:opacity-40 cursor-pointer dark:border-[#2C3C40] dark:hover:bg-[#1C2A2D]"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Hapus item"
+                            onClick={() => updateCartQty(item.product.id, 0)}
+                            className="ml-1 p-1 text-[#8B2B2B] hover:opacity-80 cursor-pointer dark:text-[#F0AAAA]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                <div className="space-y-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="w-full"
+                    disabled={checkingFormAvail}
+                    onClick={handleCheckFormCartAvailability}
+                  >
+                    <Calendar className="h-3.5 w-3.5" />
+                    {checkingFormAvail
+                      ? 'Memeriksa ketersediaan...'
+                      : 'Cek Ketersediaan Tanggal'}
+                  </Button>
+                  {formAvailNotice ? (
+                    <div
+                      className={`rounded-lg border px-3 py-2 text-xs ${
+                        formAvailNotice.ok
+                          ? 'border-[#B6D7C9] bg-[#E3EFEA] text-[#1E5643] dark:border-[#295948] dark:bg-[#163128] dark:text-[#9FD8C0]'
+                          : 'border-[#E4BEBE] bg-[#F7E5E5] text-[#8B2B2B] dark:border-[#693232] dark:bg-[#3A1C1C] dark:text-[#F0AAAA]'
+                      }`}
+                    >
+                      {formAvailNotice.message}
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="rounded-lg border border-[#E2DDD1] bg-[#F7F5EF] p-3.5 space-y-1.5 text-xs dark:border-[#243438] dark:bg-[#1C2A2D]">
+                  <div className="flex justify-between text-[#485659] dark:text-[#BCC7C9]">
+                    <span>Durasi sewa</span>
+                    <span className="font-mono-tabular font-semibold">
+                      {Math.max(1, draftDays)} hari
+                    </span>
+                  </div>
+                  {draftDeposit > 0 ? (
+                    <div className="flex justify-between text-[#6B4E1B] dark:text-[#D8C6A2]">
+                      <span>Estimasi jaminan (refundable)</span>
+                      <span className="font-mono-tabular font-semibold">
+                        {formatIDR(draftDeposit)}
+                      </span>
+                    </div>
+                  ) : null}
+                  <div className="flex justify-between text-sm font-bold pt-1 border-t border-[#E2DDD1] dark:border-[#243438]">
+                    <span>Estimasi Total Biaya</span>
+                    <span className="font-mono-tabular text-[#1E5657] dark:text-[#7BC0C2]">
+                      {formatIDR(draftTotal)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setCart([]);
+                      setFormAvailNotice(null);
+                    }}
+                  >
+                    Kosongkan
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="primary"
+                    className="flex-1"
+                    onClick={() => {
+                      setCartDrawerOpen(false);
+                      setView('BOOKING_FORM');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                  >
+                    Lanjut Isi Formulir Sewa →
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <RentalReceiptModal
+        open={Boolean(receiptModalData)}
+        onClose={() => setReceiptModalData(null)}
+        receipt={receiptModalData}
       />
     </div>
   );

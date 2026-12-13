@@ -1,10 +1,18 @@
 import * as React from 'react';
 import {
+  createUserWithEmailAndPassword,
+  EmailAuthProvider,
   getRedirectResult,
   onAuthStateChanged,
+  reauthenticateWithCredential,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
   signOut,
+  updatePassword,
+  updateProfile,
   type User,
 } from 'firebase/auth';
 import {
@@ -29,6 +37,15 @@ interface AuthContextValue {
   clearAuthError: () => void;
   signInWithGoogle: () => Promise<AppUser | null>;
   signInWithGoogleRedirect: () => Promise<void>;
+  signInWithEmailPassword: (email: string, password: string) => Promise<AppUser | null>;
+  registerWithEmailPassword: (
+    fullName: string,
+    email: string,
+    password: string
+  ) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
+  updateUserPassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  resendEmailVerification: () => Promise<void>;
   retryProfileSync: () => Promise<AppUser | null>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -50,7 +67,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [idToken, setIdToken] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [authError, setAuthError] = React.useState<string | null>(null);
-  const [darkMode, setDarkMode] = React.useState(false);
+  const [darkMode, setDarkMode] = React.useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('bumb_dark_mode') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [inIframe] = React.useState<boolean>(() => detectInIframe());
   const signInInFlightRef = React.useRef<Promise<AppUser | null> | null>(null);
 
@@ -58,6 +81,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const root = document.documentElement;
     if (darkMode) root.classList.add('dark');
     else root.classList.remove('dark');
+    try {
+      window.localStorage.setItem('bumb_dark_mode', String(darkMode));
+    } catch {
+      // ignore storage errors
+    }
   }, [darkMode]);
 
   const syncUser = React.useCallback(
@@ -66,6 +94,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setIdToken(null);
         setAppUser(null);
         setAuthError(null);
+        return null;
+      }
+
+      if (!user.emailVerified) {
+        const unverifiedMsg =
+          'Email akun belum terverifikasi. Cek kotak masuk Anda untuk link verifikasi atau gunakan Masuk dengan Google.';
+        setAuthError(unverifiedMsg);
+        if (strict) {
+          throw new Error(unverifiedMsg);
+        }
+        setAppUser(null);
         return null;
       }
 
@@ -154,10 +193,64 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await signInWithRedirect(auth, googleAuthProvider);
   };
 
+  const signInWithEmailPassword = async (
+    email: string,
+    password: string
+  ): Promise<AppUser | null> => {
+    setAuthError(null);
+    const result = await signInWithEmailAndPassword(auth, email.trim(), password);
+    setFirebaseUser(result.user);
+    return await syncUser(result.user, true);
+  };
+
+  const registerWithEmailPassword = async (
+    fullName: string,
+    email: string,
+    password: string
+  ): Promise<void> => {
+    setAuthError(null);
+    const cleanName = fullName.trim();
+    if (!cleanName) {
+      throw new Error('Nama lengkap wajib diisi.');
+    }
+    const result = await createUserWithEmailAndPassword(auth, email.trim(), password);
+    await updateProfile(result.user, { displayName: cleanName }).catch(() => {});
+    await sendEmailVerification(result.user);
+    setFirebaseUser(result.user);
+    setAuthError(
+      `Akun berhasil dibuat. Tautan verifikasi telah dikirim ke ${email.trim()}. Buka email Anda lalu klik "Saya Sudah Verifikasi Email".`
+    );
+  };
+
+  const sendPasswordReset = async (email: string): Promise<void> => {
+    setAuthError(null);
+    await sendPasswordResetEmail(auth, email.trim());
+  };
+
+  const updateUserPassword = async (
+    currentPassword: string,
+    newPassword: string
+  ): Promise<void> => {
+    const user = auth.currentUser;
+    if (!user || !user.email) {
+      throw new Error('Tidak ada sesi pengguna email aktif.');
+    }
+    const credential = EmailAuthProvider.credential(user.email, currentPassword);
+    await reauthenticateWithCredential(user, credential);
+    await updatePassword(user, newPassword);
+  };
+
+  const resendEmailVerification = async (): Promise<void> => {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Belum ada pengguna yang masuk.');
+    await sendEmailVerification(user);
+  };
+
   const retryProfileSync = async (): Promise<AppUser | null> => {
     const target = auth.currentUser || firebaseUser;
     if (!target) return null;
     setAuthError(null);
+    await target.reload().catch(() => {});
     return await syncUser(target, true);
   };
 
@@ -194,6 +287,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         clearAuthError,
         signInWithGoogle,
         signInWithGoogleRedirect,
+        signInWithEmailPassword,
+        registerWithEmailPassword,
+        sendPasswordReset,
+        updateUserPassword,
+        resendEmailVerification,
         retryProfileSync,
         logout,
         refreshUser,

@@ -6,7 +6,7 @@
 3. **Referential Integrity & Atomicity**:
    - A `rentalBookingItems` document cannot be created without a corresponding `rentalBookings` document (`existsAfter`).
    - An `availabilityLocks` document created by a customer must have `kind == 'PENDING_BOOKING'`, `status == 'ACTIVE'`, `createdByUid == request.auth.uid`, and an atomic `rentalBookings` document (`existsAfter`).
-   - A customer-submitted `payments` document must reference an existing `rentalTransactions` document (`exists`) and must start in `status == 'PENDING'`.
+   - A customer-submitted `payments` document must reference an existing `rentalTransactions` document (`exists`), must start in `status == 'PENDING'`, and for non-`COD` plans must attach a valid compressed `proofImageUrl` image data URI (`data:image/(png|jpeg|jpg|webp);base64,...`).
 4. **PII Isolation**: Collections containing personal data (`users`, `customers`, `rentalBookings`, `rentalBookingItems`, `rentalTransactions`, `rentalTransactionItems`, `payments`, `complaints`) reject unauthenticated and non-owner `get` / `list` queries. Public reads are restricted strictly to non-PII catalog, inventory summary, SOP policy, and anonymous reservation windows (`availabilityLocks`).
 5. **Temporal Integrity & Immutability**: All `createdAt` and `updatedAt` timestamps must match `request.time`. On updates, `createdAt`, `organizationId`, and `ownerUid` remain immutable.
 6. **Terminal State Locking**: Once a `rentalBookings` document reaches `REJECTED`, `CANCELLED`, or `CONVERTED`, or a `rentalTransactions` document reaches `COMPLETED` or `CANCELLED`, or a `payments` document is `VOIDED` / `RECORDED`, non-admin actors cannot mutate it.

@@ -68,7 +68,7 @@ export function AdminScmView({
     issueDescription: '',
     actionTaken: '',
     cost: 0,
-    performedBy: 'Tim Inventaris Teater Buih',
+    performedBy: 'Tim BUMB RENTAL',
   });
 
   const loadAll = React.useCallback(async () => {
@@ -251,7 +251,7 @@ export function AdminScmView({
         issueDescription: '',
         actionTaken: '',
         cost: 0,
-        performedBy: 'Tim Inventaris Teater Buih',
+        performedBy: 'Tim BUMB RENTAL',
       });
       await loadAll();
       onFeedback({

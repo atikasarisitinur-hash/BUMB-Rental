@@ -25,7 +25,7 @@ import { Input, Textarea } from '../ui/input.tsx';
 
 const IMAGE_PRESETS = [
   {
-    label: 'Kostum Teater Bangsawan',
+    label: 'Kostum Bangsawan',
     url: '/src/assets/images/kostum_bangsawan_teater_1796568572887.jpg',
   },
   {
@@ -47,8 +47,10 @@ const IMAGE_PRESETS = [
 ];
 
 export function AdminInventoryProductsView({
+  externalSearch,
   onFeedback,
 }: {
+  externalSearch?: string;
   onFeedback: (fb: FeedbackModalState) => void;
 }) {
   const { appUser } = useAuth();
@@ -60,7 +62,13 @@ export function AdminInventoryProductsView({
   const [catData, setCatData] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(true);
 
-  const [search, setSearch] = React.useState('');
+  const [search, setSearch] = React.useState(externalSearch || '');
+
+  React.useEffect(() => {
+    if (externalSearch !== undefined) {
+      setSearch(externalSearch);
+    }
+  }, [externalSearch]);
   const [catFilter, setCatFilter] = React.useState('ALL');
   const [condFilter, setCondFilter] = React.useState('ALL');
   const [availFilter, setAvailFilter] = React.useState('ALL');
@@ -347,7 +355,7 @@ export function AdminInventoryProductsView({
         open: true,
         kicker: 'KATALOG / DIARSIPKAN',
         title: 'Produk dinonaktifkan dari katalog publik',
-        description: `${p.name} tidak lagi tampil untuk booking baru.`,
+        description: `${p.name} tidak lagi tampil untuk penyewaan baru.`,
         tone: 'info',
       });
     } catch (err: any) {

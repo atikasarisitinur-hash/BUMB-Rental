@@ -4,6 +4,8 @@ import {
   ArrowLeft,
   CheckCircle2,
   CreditCard,
+  Image as ImageIcon,
+  Printer,
   Search,
   XCircle,
 } from 'lucide-react';
@@ -14,19 +16,27 @@ import {
   formatIDR,
   getBookingStatusPresentation,
   getPaymentStatusPresentation,
+  toWhatsAppUrl,
 } from '../../lib/utils.ts';
+import {
+  RentalReceiptModal,
+  type RentalReceiptData,
+} from '../common/RentalReceiptModal.tsx';
 import { Button } from '../ui/button.tsx';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog.tsx';
 import { type FeedbackModalState } from '../ui/feedback-modal.tsx';
 import { Input, Textarea } from '../ui/input.tsx';
 
 interface AdminBookingsViewProps {
   initialBookingId?: number;
+  externalSearch?: string;
   onFeedback: (fb: FeedbackModalState) => void;
   onOpenRentals: () => void;
 }
 
 export function AdminBookingsView({
   initialBookingId,
+  externalSearch,
   onFeedback,
   onOpenRentals,
 }: AdminBookingsViewProps) {
@@ -36,15 +46,35 @@ export function AdminBookingsView({
   const [bookings, setBookings] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [statusFilter, setStatusFilter] = React.useState('ALL');
-  const [search, setSearch] = React.useState('');
+  const [search, setSearch] = React.useState(externalSearch || '');
 
   const [selectedId, setSelectedId] = React.useState<number | null>(
     initialBookingId ?? null
   );
+  const [receiptModalData, setReceiptModalData] =
+    React.useState<RentalReceiptData | null>(null);
+
+  React.useEffect(() => {
+    if (initialBookingId !== undefined) {
+      setSelectedId(initialBookingId);
+    }
+  }, [initialBookingId]);
+
+  React.useEffect(() => {
+    if (externalSearch !== undefined) {
+      setSearch(externalSearch);
+    }
+  }, [externalSearch]);
+
   const [detail, setDetail] = React.useState<any>(null);
   const [loadingDetail, setLoadingDetail] = React.useState(false);
   const [adminNotes, setAdminNotes] = React.useState('');
   const [submitting, setSubmitting] = React.useState(false);
+  const [proofPreview, setProofPreview] = React.useState<{
+    code: string;
+    url: string;
+    amount: number;
+  } | null>(null);
 
   const loadBookings = React.useCallback(async () => {
     setLoading(true);
@@ -71,8 +101,8 @@ export function AdminBookingsView({
     } catch (err: any) {
       onFeedback({
         open: true,
-        kicker: 'BOOKING / GAGAL',
-        title: 'Gagal memuat detail booking',
+        kicker: 'PENYEWAAN / GAGAL',
+        title: 'Gagal memuat detail penyewaan',
         description: err.message,
         tone: 'error',
       });
@@ -97,13 +127,13 @@ export function AdminBookingsView({
       await loadBookings();
       onFeedback({
         open: true,
-        kicker: 'BOOKING / DIPERBARUI',
+        kicker: 'PENYEWAAN / DIPERBARUI',
         title:
           decision === 'APPROVE'
-            ? 'Booking disetujui'
+            ? 'Penyewaan disetujui'
             : decision === 'REJECT'
-            ? 'Permintaan booking ditolak'
-            : 'Booking dibatalkan',
+            ? 'Pengajuan penyewaan ditolak'
+            : 'Penyewaan dibatalkan',
         description:
           decision === 'APPROVE'
             ? 'Jadwal terkunci dan transaksi rental berstatus Terkonfirmasi telah dibuat menunggu serah terima fisik.'
@@ -113,8 +143,8 @@ export function AdminBookingsView({
     } catch (err: any) {
       onFeedback({
         open: true,
-        kicker: 'BOOKING / KONFLIK JADWAL',
-        title: 'Tidak dapat menyetujui booking',
+        kicker: 'PENYEWAAN / KONFLIK JADWAL',
+        title: 'Tidak dapat menyetujui penyewaan',
         description: err.message,
         tone: 'error',
       });
@@ -185,10 +215,10 @@ export function AdminBookingsView({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
-              CRM / Detail Booking
+              CRM / Detail Penyewaan
             </p>
             <h1 className="mt-1 font-display text-3xl font-semibold">
-              Detail booking{' '}
+              Detail penyewaan{' '}
               <span className="font-mono-tabular text-2xl">{b.bookingCode}</span>
             </h1>
           </div>
@@ -201,7 +231,7 @@ export function AdminBookingsView({
             }}
           >
             <ArrowLeft className="h-4 w-4" />
-            Kembali ke daftar booking
+            Kembali ke daftar penyewaan
           </Button>
         </div>
 
@@ -218,9 +248,49 @@ export function AdminBookingsView({
             </span>
           </div>
           {detail.linkedRental ? (
-            <Button size="sm" variant="outline" onClick={onOpenRentals}>
-              Buka Transaksi {detail.linkedRental.rentalCode} →
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  setReceiptModalData({
+                    bookingCode: b.bookingCode,
+                    rentalCode: detail.linkedRental.rentalCode,
+                    customerName: detail.customer?.fullName || 'Pelanggan',
+                    customerPhone: detail.customer?.phone || undefined,
+                    organizationName: detail.customer?.organizationName || undefined,
+                    startDate: detail.linkedRental.startDate || b.startDate,
+                    endDate: detail.linkedRental.endDate || b.endDate,
+                    expectedReturnDate:
+                      detail.linkedRental.expectedReturnDate || b.returnDeadline,
+                    actualReturnDate: detail.linkedRental.actualReturnDate,
+                    paymentStatus: detail.linkedRental.paymentStatus,
+                    subtotalAmount:
+                      detail.linkedRental.subtotalAmount ?? b.estimatedTotal,
+                    lateFee: detail.linkedRental.lateFee ?? 0,
+                    damageFee: detail.linkedRental.damageFee ?? 0,
+                    additionalCharges: detail.linkedRental.additionalCharges ?? 0,
+                    discountAmount: detail.linkedRental.discountAmount ?? 0,
+                    totalAmount: detail.linkedRental.totalAmount,
+                    paidAmount: detail.linkedRental.paidAmount,
+                    items: (b.items || []).map((it: any) => ({
+                      productName: it.productName,
+                      sku: it.sku,
+                      quantity: it.quantity,
+                      dailyRate: it.dailyRate,
+                      subtotal: it.subtotal,
+                    })),
+                    payments: detail.linkedPayments || [],
+                  })
+                }
+              >
+                <Printer className="h-3.5 w-3.5" />
+                Cetak Kwitansi
+              </Button>
+              <Button size="sm" variant="outline" onClick={onOpenRentals}>
+                Buka Transaksi {detail.linkedRental.rentalCode} →
+              </Button>
+            </div>
           ) : null}
         </div>
 
@@ -240,7 +310,27 @@ export function AdminBookingsView({
                 </div>
                 <div>
                   <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">WhatsApp</p>
-                  <p className="font-mono-tabular">{detail.customer?.phone}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-mono-tabular">{detail.customer?.phone || '-'}</p>
+                    {toWhatsAppUrl(
+                      detail.customer?.phone,
+                      `Halo ${detail.customer?.fullName || ''}, kami dari Tim BUMB RENTAL terkait pengajuan sewa ${b.bookingCode}.`
+                    ) ? (
+                      <a
+                        href={
+                          toWhatsAppUrl(
+                            detail.customer?.phone,
+                            `Halo ${detail.customer?.fullName || ''}, kami dari Tim BUMB RENTAL terkait pengajuan sewa ${b.bookingCode}.`
+                          ) ?? undefined
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-semibold text-[#1E5657] hover:underline dark:text-[#7BC0C2]"
+                      >
+                        Chat WhatsApp ↗
+                      </a>
+                    ) : null}
+                  </div>
                 </div>
                 <div>
                   <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
@@ -348,7 +438,7 @@ export function AdminBookingsView({
                     onClick={() => handleDecision('APPROVE')}
                   >
                     <CheckCircle2 className="h-4 w-4" />
-                    Setujui booking
+                    Setujui penyewaan
                   </Button>
                   <Button
                     variant="danger"
@@ -364,7 +454,7 @@ export function AdminBookingsView({
                 <div className="space-y-3 pt-2">
                   <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
                     {b.status === 'APPROVED'
-                      ? 'Booking disetujui. Pelanggan dapat membayar DP/Lunas melalui Lacak & Bayar, lalu staf melakukan serah terima fisik di Rental aktif.'
+                      ? 'Penyewaan disetujui. Pelanggan dapat membayar DP/Lunas melalui Lacak & Bayar, lalu staf melakukan serah terima fisik di Rental aktif.'
                       : 'Keputusan telah dicatat untuk permintaan ini.'}
                   </p>
                   {detail.linkedRental ? (
@@ -428,6 +518,22 @@ export function AdminBookingsView({
                           {p.referenceNote}
                         </p>
                       ) : null}
+                      {p.proofImageUrl ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setProofPreview({
+                              code: p.paymentCode,
+                              url: p.proofImageUrl,
+                              amount: p.amount,
+                            })
+                          }
+                          className="mt-1.5 inline-flex items-center gap-1.5 rounded-md border border-[#C6D6D3] bg-[#DCE8E6]/60 px-2.5 py-1 text-[11px] font-semibold text-[#1E5657] hover:bg-[#DCE8E6] cursor-pointer dark:border-[#2A4244] dark:bg-[#172B2D] dark:text-[#7BC0C2]"
+                        >
+                          <ImageIcon className="h-3.5 w-3.5" />
+                          Lihat Bukti Foto
+                        </button>
+                      ) : null}
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5">
                       <span className="font-mono-tabular text-sm font-bold">
@@ -483,6 +589,37 @@ export function AdminBookingsView({
             )}
           </div>
         ) : null}
+
+        <Dialog
+          open={Boolean(proofPreview)}
+          onOpenChange={(open) => {
+            if (!open) setProofPreview(null);
+          }}
+        >
+          <DialogContent className="max-w-lg p-5">
+            <DialogHeader>
+              <DialogTitle>
+                Bukti Pembayaran {proofPreview?.code} (
+                {proofPreview ? formatIDR(proofPreview.amount) : ''})
+              </DialogTitle>
+            </DialogHeader>
+            {proofPreview ? (
+              <div className="mt-3 overflow-hidden rounded-lg border border-[#E2DDD1] bg-[#F7F5EF] p-2 dark:border-[#243438] dark:bg-[#121C1F]">
+                <img
+                  src={proofPreview.url}
+                  alt={`Bukti pembayaran ${proofPreview.code}`}
+                  className="mx-auto max-h-[70vh] w-auto rounded object-contain"
+                />
+              </div>
+            ) : null}
+          </DialogContent>
+        </Dialog>
+
+        <RentalReceiptModal
+          open={Boolean(receiptModalData)}
+          onClose={() => setReceiptModalData(null)}
+          receipt={receiptModalData}
+        />
       </div>
     );
   }
@@ -495,7 +632,7 @@ export function AdminBookingsView({
           <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
             CRM / Kotak Masuk Permintaan
           </p>
-          <h1 className="mt-1 font-display text-3xl font-semibold">Booking masuk</h1>
+          <h1 className="mt-1 font-display text-3xl font-semibold">Pengajuan penyewaan masuk</h1>
         </div>
       </div>
 
@@ -530,7 +667,7 @@ export function AdminBookingsView({
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari kode booking atau pelanggan..."
+            placeholder="Cari kode penyewaan atau pelanggan..."
             className="pl-9"
           />
         </div>
@@ -554,13 +691,13 @@ export function AdminBookingsView({
               {loading ? (
                 <tr>
                   <td colSpan={7} className="px-5 py-8 text-center text-xs text-[#6C7B7E]">
-                    Memuat permintaan booking...
+                    Memuat pengajuan penyewaan...
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-5 py-8 text-center text-xs text-[#6C7B7E]">
-                    Tidak ada permintaan booking pada filter ini.
+                    Tidak ada pengajuan penyewaan pada filter ini.
                   </td>
                 </tr>
               ) : (
@@ -577,7 +714,12 @@ export function AdminBookingsView({
                       <td className="px-5 py-3.5">
                         <p className="font-medium">{b.customer?.fullName}</p>
                         <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
-                          {b.customer?.organizationName || b.customer?.phone}
+                          {b.customer?.phone ? (
+                            <span className="font-mono-tabular">{b.customer.phone}</span>
+                          ) : null}
+                          {b.customer?.organizationName
+                            ? `${b.customer?.phone ? ' · ' : ''}${b.customer.organizationName}`
+                            : ''}
                         </p>
                       </td>
                       <td className="px-5 py-3.5 text-xs">

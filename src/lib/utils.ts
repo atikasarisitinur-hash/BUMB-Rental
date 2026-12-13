@@ -31,6 +31,31 @@ export function computeDaysInclusive(start: string, end: string): number {
   return Math.max(1, Math.round((e - s) / 86400000) + 1);
 }
 
+export function normalizeIndonesianPhone(raw: string): string {
+  const cleaned = (raw || '').replace(/[\s\-().]/g, '');
+  if (cleaned.startsWith('+62')) {
+    return `0${cleaned.slice(3).replace(/\D/g, '')}`;
+  }
+  if (cleaned.startsWith('62')) {
+    return `0${cleaned.slice(2).replace(/\D/g, '')}`;
+  }
+  return cleaned.replace(/\D/g, '');
+}
+
+export function isValidIndonesianPhone(raw: string): boolean {
+  const normalized = normalizeIndonesianPhone(raw);
+  return /^08[1-9][0-9]{7,11}$/.test(normalized);
+}
+
+export function toWhatsAppUrl(raw: string, message?: string): string | null {
+  const normalized = normalizeIndonesianPhone(raw);
+  if (!/^08[1-9][0-9]{7,11}$/.test(normalized)) return null;
+  const intl = `62${normalized.slice(1)}`;
+  return message
+    ? `https://wa.me/${intl}?text=${encodeURIComponent(message)}`
+    : `https://wa.me/${intl}`;
+}
+
 export interface StatusPresentation {
   label: string;
   classes: string;
@@ -175,3 +200,111 @@ export function getAvailabilityLabel(avail: string): string {
       return avail;
   }
 }
+
+export function getTodayWIB(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+export function addDaysWIB(offsetDays: number): string {
+  const base = getTodayWIB();
+  const dt = new Date(`${base}T00:00:00Z`);
+  if (Number.isNaN(dt.getTime())) return base;
+  dt.setUTCDate(dt.getUTCDate() + offsetDays);
+  return dt.toISOString().slice(0, 10);
+}
+
+export function getComplaintStatusPresentation(status: string): StatusPresentation {
+  switch (status) {
+    case 'OPEN':
+      return {
+        label: 'Menunggu',
+        classes:
+          'bg-[#F5ECD8] text-[#6B4E1B] border-[#D8C6A2] dark:bg-[#3A2E19] dark:text-[#EAD8B1] dark:border-[#68522B]',
+      };
+    case 'IN_PROGRESS':
+      return {
+        label: 'Diproses',
+        classes:
+          'bg-[#E4EDF4] text-[#295375] border-[#BDD3E5] dark:bg-[#1B2D3D] dark:text-[#9EC6E6] dark:border-[#304E69]',
+      };
+    case 'RESOLVED':
+      return {
+        label: 'Selesai',
+        classes:
+          'bg-[#E3EFEA] text-[#1E5643] border-[#B6D7C9] dark:bg-[#163128] dark:text-[#9FD8C0] dark:border-[#295948]',
+      };
+    case 'CLOSED':
+      return {
+        label: 'Ditutup',
+        classes:
+          'bg-[#ECEAE3] text-[#516063] border-[#D6D1C4] dark:bg-[#232D30] dark:text-[#A9B5B7] dark:border-[#39474B]',
+      };
+    default:
+      return {
+        label: status,
+        classes:
+          'bg-[#ECEAE3] text-[#516063] border-[#D6D1C4] dark:bg-[#232D30] dark:text-[#A9B5B7] dark:border-[#39474B]',
+      };
+  }
+}
+
+export function getComplaintPriorityLabel(priority: string): string {
+  switch (priority) {
+    case 'HIGH':
+      return 'Prioritas Tinggi';
+    case 'MEDIUM':
+      return 'Prioritas Sedang';
+    case 'LOW':
+      return 'Prioritas Rendah';
+    default:
+      return priority;
+  }
+}
+
+export function getExpenseCategoryLabel(category: string): string {
+  switch (category) {
+    case 'OPERATIONAL':
+      return 'Operasional Studio';
+    case 'MAINTENANCE':
+      return 'Perawatan & Laundry';
+    case 'PROCUREMENT':
+      return 'Pengadaan Aset';
+    case 'OTHER':
+      return 'Lainnya';
+    default:
+      return category;
+  }
+}
+
+export function downloadCsv(
+  filename: string,
+  headers: string[],
+  rows: Array<Array<string | number | null | undefined>>
+): void {
+  const escapeCell = (val: string | number | null | undefined) => {
+    const str = val === null || val === undefined ? '' : String(val);
+    if (/[",\n\r]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+  const csvBody = [
+    headers.map(escapeCell).join(','),
+    ...rows.map((r) => r.map(escapeCell).join(',')),
+  ].join('\r\n');
+  const blob = new Blob([`\uFEFF${csvBody}`], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+

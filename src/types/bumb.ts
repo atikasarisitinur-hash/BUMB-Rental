@@ -3,6 +3,7 @@ export type UserRole = 'ADMIN' | 'STAFF' | 'CUSTOMER';
 export const ALLOWED_ADMIN_EMAILS = [
   'atikasarisitinur@gmail.com',
   'teaterbuih19802@gmail.com',
+  'aksespaknana@gmail.com',
 ] as const;
 
 export function isAuthorizedAdminEmail(email?: string | null): boolean {

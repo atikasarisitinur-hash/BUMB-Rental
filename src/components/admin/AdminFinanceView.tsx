@@ -1,21 +1,42 @@
 import * as React from 'react';
-import { Check, Plus, Search } from 'lucide-react';
+import {
+  BarChart3,
+  Check,
+  Download,
+  Edit3,
+  Image as ImageIcon,
+  Plus,
+  Printer,
+  Search,
+  Trash2,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { apiFetch } from '../../lib/api.ts';
 import {
+  downloadCsv,
   formatDateID,
   formatIDR,
+  getExpenseCategoryLabel,
   getPaymentStatusPresentation,
+  getTodayWIB,
 } from '../../lib/utils.ts';
+import {
+  RentalReceiptModal,
+  type RentalReceiptData,
+} from '../common/RentalReceiptModal.tsx';
 import { Button } from '../ui/button.tsx';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog.tsx';
 import { type FeedbackModalState } from '../ui/feedback-modal.tsx';
-import { Input } from '../ui/input.tsx';
+import { Input, Textarea } from '../ui/input.tsx';
 
 export function AdminFinanceView({
+  externalSearch,
   onFeedback,
+  onOpenAnalytics,
 }: {
+  externalSearch?: string;
   onFeedback: (fb: FeedbackModalState) => void;
+  onOpenAnalytics?: () => void;
 }) {
   const { appUser } = useAuth();
   const isAdmin = appUser?.role === 'ADMIN';
@@ -24,7 +45,13 @@ export function AdminFinanceView({
   const [loading, setLoading] = React.useState(true);
   const [tab, setTab] = React.useState<'payments' | 'invoices' | 'expenses'>('payments');
   const [statusFilter, setStatusFilter] = React.useState('ALL');
-  const [search, setSearch] = React.useState('');
+  const [search, setSearch] = React.useState(externalSearch || '');
+
+  React.useEffect(() => {
+    if (externalSearch !== undefined) {
+      setSearch(externalSearch);
+    }
+  }, [externalSearch]);
 
   // Record Payment modal
   const [payOpen, setPayOpen] = React.useState(false);
@@ -34,18 +61,30 @@ export function AdminFinanceView({
     paymentMethod: 'TRANSFER',
     paymentPlan: 'FULL',
     status: 'RECORDED',
-    paymentDate: new Date().toISOString().slice(0, 10),
+    paymentDate: getTodayWIB(),
     referenceNote: '',
   });
 
-  // Expense modal
+  // Expense modal (create / edit) + inline delete confirmation
   const [expOpen, setExpOpen] = React.useState(false);
+  const [editingExpense, setEditingExpense] = React.useState<any | null>(null);
+  const [confirmDeleteExpenseId, setConfirmDeleteExpenseId] = React.useState<number | null>(
+    null
+  );
+  const [receiptModalData, setReceiptModalData] =
+    React.useState<RentalReceiptData | null>(null);
+  const [proofPreview, setProofPreview] = React.useState<{
+    code: string;
+    url: string;
+    amount: number;
+  } | null>(null);
   const [expForm, setExpForm] = React.useState({
     category: 'OPERATIONAL',
     title: '',
     amount: 0,
-    expenseDate: new Date().toISOString().slice(0, 10),
+    expenseDate: getTodayWIB(),
     description: '',
+    referenceCode: '',
   });
 
   const loadData = React.useCallback(async () => {
@@ -122,26 +161,63 @@ export function AdminFinanceView({
     }
   };
 
+  const openCreateExpense = () => {
+    setEditingExpense(null);
+    setExpForm({
+      category: 'OPERATIONAL',
+      title: '',
+      amount: 0,
+      expenseDate: getTodayWIB(),
+      description: '',
+      referenceCode: '',
+    });
+    setExpOpen(true);
+  };
+
+  const openEditExpense = (ex: any) => {
+    setEditingExpense(ex);
+    setExpForm({
+      category: ex.category || 'OPERATIONAL',
+      title: ex.title || '',
+      amount: Number(ex.amount) || 0,
+      expenseDate: ex.expenseDate || getTodayWIB(),
+      description: ex.description || '',
+      referenceCode: ex.referenceCode || '',
+    });
+    setExpOpen(true);
+  };
+
   const submitExpense = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await apiFetch('/api/admin/expenses', {
-        method: 'POST',
-        body: JSON.stringify(expForm),
-      });
+      if (editingExpense) {
+        await apiFetch(`/api/admin/expenses/${editingExpense.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(expForm),
+        });
+      } else {
+        await apiFetch('/api/admin/expenses', {
+          method: 'POST',
+          body: JSON.stringify(expForm),
+        });
+      }
       setExpOpen(false);
+      setEditingExpense(null);
       setExpForm({
         category: 'OPERATIONAL',
         title: '',
         amount: 0,
-        expenseDate: new Date().toISOString().slice(0, 10),
+        expenseDate: getTodayWIB(),
         description: '',
+        referenceCode: '',
       });
       await loadData();
       onFeedback({
         open: true,
         kicker: 'KEUANGAN / PENGELUARAN',
-        title: 'Pengeluaran operasional dicatat',
+        title: editingExpense
+          ? 'Pengeluaran operasional diperbarui'
+          : 'Pengeluaran operasional dicatat',
         description: 'Saldo kas bersih dan grafik bulanan telah diperbarui.',
         tone: 'success',
       });
@@ -149,7 +225,30 @@ export function AdminFinanceView({
       onFeedback({
         open: true,
         kicker: 'KEUANGAN / GAGAL',
-        title: 'Gagal mencatat pengeluaran',
+        title: 'Gagal menyimpan pengeluaran',
+        description: err.message,
+        tone: 'error',
+      });
+    }
+  };
+
+  const deleteExpense = async (expenseId: number) => {
+    try {
+      await apiFetch(`/api/admin/expenses/${expenseId}`, { method: 'DELETE' });
+      setConfirmDeleteExpenseId(null);
+      await loadData();
+      onFeedback({
+        open: true,
+        kicker: 'KEUANGAN / DIHAPUS',
+        title: 'Catatan pengeluaran dihapus',
+        description: 'Ringkasan kas bersih dan arus keluar telah diperbarui.',
+        tone: 'info',
+      });
+    } catch (err: any) {
+      onFeedback({
+        open: true,
+        kicker: 'KEUANGAN / GAGAL',
+        title: 'Gagal menghapus pengeluaran',
         description: err.message,
         tone: 'error',
       });
@@ -164,16 +263,74 @@ export function AdminFinanceView({
     netBalance: 0,
   };
 
+  const qLower = search.trim().toLowerCase();
+
   const paymentsList = (data?.payments || []).filter((p: any) => {
     const matchStatus = statusFilter === 'ALL' || p.status === statusFilter;
-    const q = search.trim().toLowerCase();
     const matchQ =
-      !q ||
-      p.paymentCode.toLowerCase().includes(q) ||
-      p.rentalCode.toLowerCase().includes(q) ||
-      p.customerName.toLowerCase().includes(q);
+      !qLower ||
+      p.paymentCode.toLowerCase().includes(qLower) ||
+      p.rentalCode.toLowerCase().includes(qLower) ||
+      p.customerName.toLowerCase().includes(qLower);
     return matchStatus && matchQ;
   });
+
+  const invoicesList = (data?.rentals || []).filter(
+    (r: any) =>
+      !qLower ||
+      r.rentalCode.toLowerCase().includes(qLower) ||
+      (r.customerName || '').toLowerCase().includes(qLower)
+  );
+
+  const expensesList = (data?.expenses || []).filter(
+    (ex: any) =>
+      !qLower ||
+      ex.expenseCode.toLowerCase().includes(qLower) ||
+      (ex.title || '').toLowerCase().includes(qLower) ||
+      (ex.description || '').toLowerCase().includes(qLower) ||
+      (ex.referenceCode || '').toLowerCase().includes(qLower)
+  );
+
+  const handleExportTabCsv = () => {
+    if (tab === 'payments') {
+      const headers = ['Kode Bayar', 'Kode Rental', 'Pelanggan', 'Skema', 'Metode', 'Tanggal', 'Nominal (IDR)', 'Status', 'Catatan'];
+      const rows = paymentsList.map((p: any) => [
+        p.paymentCode,
+        p.rentalCode,
+        p.customerName,
+        p.paymentPlan || 'FULL',
+        p.paymentMethod,
+        p.paymentDate,
+        p.amount,
+        p.status,
+        p.referenceNote || '',
+      ]);
+      downloadCsv(`pembayaran-bumb-${getTodayWIB()}.csv`, headers, rows);
+    } else if (tab === 'invoices') {
+      const headers = ['Kode Rental', 'Pelanggan', 'Total Tagihan (IDR)', 'Sudah Dibayar (IDR)', 'Sisa Piutang (IDR)', 'Status Pembayaran'];
+      const rows = invoicesList.map((r: any) => [
+        r.rentalCode,
+        r.customerName,
+        r.totalAmount,
+        r.paidAmount,
+        Math.max(0, r.totalAmount - r.paidAmount),
+        r.paymentStatus,
+      ]);
+      downloadCsv(`tagihan-bumb-${getTodayWIB()}.csv`, headers, rows);
+    } else {
+      const headers = ['Kode', 'Kategori', 'Judul', 'Keterangan', 'Referensi', 'Tanggal', 'Nominal (IDR)'];
+      const rows = expensesList.map((ex: any) => [
+        ex.expenseCode,
+        getExpenseCategoryLabel(ex.category),
+        ex.title,
+        ex.description || '',
+        ex.referenceCode || '',
+        ex.expenseDate,
+        ex.amount,
+      ]);
+      downloadCsv(`pengeluaran-bumb-${getTodayWIB()}.csv`, headers, rows);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -185,6 +342,12 @@ export function AdminFinanceView({
           <h1 className="mt-1 font-display text-3xl font-semibold">Keuangan</h1>
         </div>
         <div className="flex flex-wrap gap-2">
+          {onOpenAnalytics ? (
+            <Button variant="outline" onClick={onOpenAnalytics}>
+              <BarChart3 className="h-4 w-4" />
+              Visualisasi &amp; Sankey di Dashboard
+            </Button>
+          ) : null}
           <Button
             variant="secondary"
             onClick={() => {
@@ -197,7 +360,7 @@ export function AdminFinanceView({
                 paymentMethod: 'TRANSFER',
                 paymentPlan: 'FULL',
                 status: 'RECORDED',
-                paymentDate: new Date().toISOString().slice(0, 10),
+                paymentDate: getTodayWIB(),
                 referenceNote: '',
               });
               setPayOpen(true);
@@ -207,7 +370,7 @@ export function AdminFinanceView({
             Catat Pembayaran
           </Button>
           {isAdmin ? (
-            <Button onClick={() => setExpOpen(true)}>
+            <Button onClick={openCreateExpense}>
               <Plus className="h-4 w-4" />
               Catat Pengeluaran
             </Button>
@@ -251,6 +414,26 @@ export function AdminFinanceView({
         </div>
       </div>
 
+      {onOpenAnalytics ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C6D6D3] bg-[#DCE8E6]/50 px-5 py-3.5 text-xs dark:border-[#2A4244] dark:bg-[#172B2D]">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <BarChart3 className="h-4 w-4 text-[#1E5657] dark:text-[#7BC0C2]" />
+            <span className="font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+              Arus Kas Bersih Saat Ini:{' '}
+              <span className="font-mono-tabular font-bold">
+                {formatIDR(summary.netBalance)}
+              </span>
+            </span>
+            <span className="text-[#485659] dark:text-[#BCC7C9]">
+              · Lihat visualisasi sumber pemasukan, alokasi biaya, tren bulanan &amp; Diagram Sankey.
+            </span>
+          </div>
+          <Button size="sm" variant="primary" onClick={onOpenAnalytics}>
+            Lihat Diagram Sankey di Dashboard →
+          </Button>
+        </div>
+      ) : null}
+
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-1 rounded-lg border border-[#E2DDD1] bg-white p-1 dark:border-[#263539] dark:bg-[#162124]">
           {[
@@ -273,8 +456,8 @@ export function AdminFinanceView({
           ))}
         </div>
 
-        {tab === 'payments' ? (
-          <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
+          {tab === 'payments' ? (
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -285,17 +468,21 @@ export function AdminFinanceView({
               <option value="PENDING">Menunggu</option>
               <option value="VOIDED">Dibatalkan</option>
             </select>
-            <div className="relative w-60">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C7B7E]" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari kode atau pelanggan..."
-                className="pl-9"
-              />
-            </div>
+          ) : null}
+          <div className="relative w-56">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C7B7E]" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari kode, uraian, pelanggan..."
+              className="pl-9"
+            />
           </div>
-        ) : null}
+          <Button variant="outline" onClick={handleExportTabCsv}>
+            <Download className="h-4 w-4" />
+            Ekspor CSV
+          </Button>
+        </div>
       </div>
 
       {tab === 'payments' && (
@@ -353,29 +540,47 @@ export function AdminFinanceView({
                           </span>
                         </td>
                         <td className="px-5 py-3.5 text-right">
-                          {isAdmin && p.status === 'PENDING' ? (
-                            <div className="inline-flex items-center justify-end gap-1.5">
+                          <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                            {p.proofImageUrl ? (
                               <Button
                                 size="sm"
-                                variant="secondary"
-                                onClick={() => verifyPayment(p.id, 'RECORDED')}
+                                variant="outline"
+                                onClick={() =>
+                                  setProofPreview({
+                                    code: p.paymentCode,
+                                    url: p.proofImageUrl,
+                                    amount: p.amount,
+                                  })
+                                }
                               >
-                                <Check className="h-3.5 w-3.5" />
-                                Verifikasi
+                                <ImageIcon className="h-3.5 w-3.5" />
+                                Bukti
                               </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => verifyPayment(p.id, 'VOIDED')}
-                              >
-                                Batalkan
-                              </Button>
-                            </div>
-                          ) : (
-                            <span className="text-xs text-[#667578]">
-                              {p.referenceNote || '-'}
-                            </span>
-                          )}
+                            ) : null}
+                            {isAdmin && p.status === 'PENDING' ? (
+                              <>
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  onClick={() => verifyPayment(p.id, 'RECORDED')}
+                                >
+                                  <Check className="h-3.5 w-3.5" />
+                                  Verifikasi
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => verifyPayment(p.id, 'VOIDED')}
+                                >
+                                  Batalkan
+                                </Button>
+                              </>
+                            ) : !p.proofImageUrl ? (
+                              <span className="text-xs text-[#667578]">
+                                {p.referenceNote || '-'}
+                              </span>
+                            ) : null}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -399,12 +604,16 @@ export function AdminFinanceView({
                   <th className="px-5 py-3 text-right">Sudah Dibayar</th>
                   <th className="px-5 py-3 text-right">Sisa Piutang</th>
                   <th className="px-5 py-3">Status Pembayaran</th>
+                  <th className="px-5 py-3 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
-                {(data?.rentals || []).map((r: any) => {
+                {invoicesList.map((r: any) => {
                   const pst = getPaymentStatusPresentation(r.paymentStatus);
                   const remaining = Math.max(0, r.totalAmount - r.paidAmount);
+                  const rentalPayments = (data?.payments || []).filter(
+                    (p: any) => p.rentalTransactionId === r.id
+                  );
                   return (
                     <tr key={r.id}>
                       <td className="px-5 py-3.5 font-mono-tabular font-semibold">
@@ -427,6 +636,35 @@ export function AdminFinanceView({
                           {pst.label}
                         </span>
                       </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            setReceiptModalData({
+                              rentalCode: r.rentalCode,
+                              customerName: r.customerName || 'Pelanggan',
+                              startDate: r.startDate,
+                              endDate: r.endDate,
+                              expectedReturnDate: r.expectedReturnDate,
+                              actualReturnDate: r.actualReturnDate,
+                              paymentStatus: r.paymentStatus,
+                              subtotalAmount: r.subtotalAmount ?? r.totalAmount,
+                              lateFee: r.lateFee ?? 0,
+                              damageFee: r.damageFee ?? 0,
+                              additionalCharges: r.additionalCharges ?? 0,
+                              discountAmount: r.discountAmount ?? 0,
+                              totalAmount: r.totalAmount,
+                              paidAmount: r.paidAmount,
+                              items: [],
+                              payments: rentalPayments,
+                            })
+                          }
+                        >
+                          <Printer className="h-3.5 w-3.5" />
+                          Kwitansi
+                        </Button>
+                      </td>
                     </tr>
                   );
                 })}
@@ -447,22 +685,73 @@ export function AdminFinanceView({
                   <th className="px-5 py-3">Uraian Pengeluaran</th>
                   <th className="px-5 py-3">Tanggal</th>
                   <th className="px-5 py-3 text-right">Nominal</th>
+                  {isAdmin ? <th className="px-5 py-3 text-right">Aksi</th> : null}
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
-                {(data?.expenses || []).map((ex: any) => (
+                {expensesList.map((ex: any) => (
                   <tr key={ex.id}>
                     <td className="px-5 py-3.5 font-mono-tabular font-semibold">
                       {ex.expenseCode}
                     </td>
-                    <td className="px-5 py-3.5 text-xs font-semibold">{ex.category}</td>
-                    <td className="px-5 py-3.5">{ex.title}</td>
+                    <td className="px-5 py-3.5 text-xs font-semibold">
+                      {getExpenseCategoryLabel(ex.category)}
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <p className="font-medium">{ex.title}</p>
+                      {ex.description || ex.referenceCode ? (
+                        <p className="text-xs text-[#667578] dark:text-[#8B9A9D]">
+                          {[ex.referenceCode, ex.description].filter(Boolean).join(' · ')}
+                        </p>
+                      ) : null}
+                    </td>
                     <td className="px-5 py-3.5 text-xs tabular-nums">
                       {formatDateID(ex.expenseDate)}
                     </td>
                     <td className="px-5 py-3.5 text-right font-mono-tabular font-semibold">
                       {formatIDR(ex.amount)}
                     </td>
+                    {isAdmin ? (
+                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                        {confirmDeleteExpenseId === ex.id ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <Button
+                              size="sm"
+                              variant="danger"
+                              onClick={() => deleteExpense(ex.id)}
+                            >
+                              Yakin Hapus
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setConfirmDeleteExpenseId(null)}
+                            >
+                              Batal
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="inline-flex items-center gap-1">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => openEditExpense(ex)}
+                              title="Edit pengeluaran"
+                            >
+                              <Edit3 className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setConfirmDeleteExpenseId(ex.id)}
+                              title="Hapus pengeluaran"
+                            >
+                              <Trash2 className="h-3.5 w-3.5 text-[#8B2B2B]" />
+                            </Button>
+                          </div>
+                        )}
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>
@@ -586,14 +875,24 @@ export function AdminFinanceView({
         </DialogContent>
       </Dialog>
 
-      {/* Expense Modal */}
-      <Dialog open={expOpen} onOpenChange={setExpOpen}>
+      {/* Expense Modal (Create / Edit) */}
+      <Dialog
+        open={expOpen}
+        onOpenChange={(open) => {
+          setExpOpen(open);
+          if (!open) setEditingExpense(null);
+        }}
+      >
         <DialogContent className="max-w-md p-6">
           <DialogHeader>
             <p className="text-xs font-semibold tracking-[0.12em] text-[#9B7542] uppercase">
               KEUANGAN / PENGELUARAN
             </p>
-            <DialogTitle>Catat Pengeluaran Operasional</DialogTitle>
+            <DialogTitle>
+              {editingExpense
+                ? `Edit Pengeluaran ${editingExpense.expenseCode}`
+                : 'Catat Pengeluaran Operasional'}
+            </DialogTitle>
           </DialogHeader>
           <form onSubmit={submitExpense} className="mt-4 space-y-3.5">
             <select
@@ -631,15 +930,62 @@ export function AdminFinanceView({
                 }
               />
             </div>
+            <Input
+              placeholder="Kode Referensi / Nota (opsional)"
+              value={expForm.referenceCode}
+              onChange={(e) =>
+                setExpForm({ ...expForm, referenceCode: e.target.value })
+              }
+            />
+            <Textarea
+              placeholder="Keterangan detail pengeluaran (opsional)"
+              value={expForm.description}
+              onChange={(e) =>
+                setExpForm({ ...expForm, description: e.target.value })
+              }
+            />
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="secondary" onClick={() => setExpOpen(false)}>
                 Batal
               </Button>
-              <Button type="submit">Simpan pengeluaran</Button>
+              <Button type="submit">
+                {editingExpense ? 'Simpan perubahan' : 'Simpan pengeluaran'}
+              </Button>
             </div>
           </form>
         </DialogContent>
       </Dialog>
+
+      <Dialog
+        open={Boolean(proofPreview)}
+        onOpenChange={(open) => {
+          if (!open) setProofPreview(null);
+        }}
+      >
+        <DialogContent className="max-w-lg p-5">
+          <DialogHeader>
+            <DialogTitle>
+              Bukti Pembayaran {proofPreview?.code} (
+              {proofPreview ? formatIDR(proofPreview.amount) : ''})
+            </DialogTitle>
+          </DialogHeader>
+          {proofPreview ? (
+            <div className="mt-3 overflow-hidden rounded-lg border border-[#E2DDD1] bg-[#F7F5EF] p-2 dark:border-[#243438] dark:bg-[#121C1F]">
+              <img
+                src={proofPreview.url}
+                alt={`Bukti pembayaran ${proofPreview.code}`}
+                className="mx-auto max-h-[70vh] w-auto rounded object-contain"
+              />
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
+      <RentalReceiptModal
+        open={Boolean(receiptModalData)}
+        onClose={() => setReceiptModalData(null)}
+        receipt={receiptModalData}
+      />
     </div>
   );
 }

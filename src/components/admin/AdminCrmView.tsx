@@ -1,12 +1,15 @@
 import * as React from 'react';
-import { MessageSquare, Plus, Search, Shield, Users } from 'lucide-react';
+import { Edit3, MessageSquare, Plus, Search, Shield, Users } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { apiFetch } from '../../lib/api.ts';
 import {
   formatDateID,
   formatIDR,
   getBookingStatusPresentation,
+  getComplaintPriorityLabel,
+  getComplaintStatusPresentation,
   getRentalStatusPresentation,
+  toWhatsAppUrl,
 } from '../../lib/utils.ts';
 import { isAuthorizedAdminEmail } from '../../types/bumb.ts';
 import { Button } from '../ui/button.tsx';
@@ -15,8 +18,10 @@ import { type FeedbackModalState } from '../ui/feedback-modal.tsx';
 import { Input, Textarea } from '../ui/input.tsx';
 
 export function AdminCrmView({
+  externalSearch,
   onFeedback,
 }: {
+  externalSearch?: string;
   onFeedback: (fb: FeedbackModalState) => void;
 }) {
   const { appUser } = useAuth();
@@ -27,19 +32,33 @@ export function AdminCrmView({
   const [complaints, setComplaints] = React.useState<any[]>([]);
   const [systemUsers, setSystemUsers] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(true);
-  const [search, setSearch] = React.useState('');
+  const [search, setSearch] = React.useState(externalSearch || '');
+
+  React.useEffect(() => {
+    if (externalSearch !== undefined) {
+      setSearch(externalSearch);
+    }
+  }, [externalSearch]);
 
   // Customer detail modal
   const [detail, setDetail] = React.useState<any>(null);
 
-  // Add customer modal
+  // Add / Edit customer modal
   const [addOpen, setAddOpen] = React.useState(false);
+  const [editingCustomer, setEditingCustomer] = React.useState<any | null>(null);
   const [newCust, setNewCust] = React.useState({
     fullName: '',
     phone: '',
     email: '',
     organizationName: '',
     address: '',
+  });
+
+  // Complaint follow-up modal
+  const [editingComplaint, setEditingComplaint] = React.useState<any | null>(null);
+  const [complaintEditForm, setComplaintEditForm] = React.useState({
+    status: 'IN_PROGRESS',
+    resolutionNotes: '',
   });
 
   const loadAll = React.useCallback(async () => {
@@ -82,14 +101,46 @@ export function AdminCrmView({
     }
   };
 
+  const openAddCustomer = () => {
+    setEditingCustomer(null);
+    setNewCust({
+      fullName: '',
+      phone: '',
+      email: '',
+      organizationName: '',
+      address: '',
+    });
+    setAddOpen(true);
+  };
+
+  const openEditCustomer = (c: any) => {
+    setEditingCustomer(c);
+    setNewCust({
+      fullName: c.fullName || '',
+      phone: c.phone || '',
+      email: c.email || '',
+      organizationName: c.organizationName || '',
+      address: c.address || '',
+    });
+    setAddOpen(true);
+  };
+
   const submitAddCustomer = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await apiFetch('/api/admin/customers', {
-        method: 'POST',
-        body: JSON.stringify(newCust),
-      });
+      if (editingCustomer) {
+        await apiFetch(`/api/admin/customers/${editingCustomer.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(newCust),
+        });
+      } else {
+        await apiFetch('/api/admin/customers', {
+          method: 'POST',
+          body: JSON.stringify(newCust),
+        });
+      }
       setAddOpen(false);
+      setEditingCustomer(null);
       setNewCust({
         fullName: '',
         phone: '',
@@ -98,18 +149,23 @@ export function AdminCrmView({
         address: '',
       });
       await loadAll();
+      if (detail?.customer?.id === editingCustomer?.id) {
+        await openCustomerDetail(editingCustomer.id);
+      }
       onFeedback({
         open: true,
         kicker: 'CRM / TERSIMPAN',
-        title: 'Pelanggan baru ditambahkan',
-        description: 'Data pelanggan kini tersedia untuk pemilihan transaksi rental.',
+        title: editingCustomer ? 'Data pelanggan diperbarui' : 'Pelanggan baru ditambahkan',
+        description: editingCustomer
+          ? 'Informasi kontak dan profil pelanggan telah diperbarui.'
+          : 'Data pelanggan kini tersedia untuk pemilihan transaksi rental.',
         tone: 'success',
       });
     } catch (err: any) {
       onFeedback({
         open: true,
         kicker: 'CRM / GAGAL',
-        title: 'Gagal menambahkan pelanggan',
+        title: 'Gagal menyimpan pelanggan',
         description: err.message,
         tone: 'error',
       });
@@ -122,12 +178,14 @@ export function AdminCrmView({
         method: 'PATCH',
         body: JSON.stringify({ status, resolutionNotes }),
       });
+      setEditingComplaint(null);
       await loadAll();
+      const statusInfo = getComplaintStatusPresentation(status);
       onFeedback({
         open: true,
         kicker: 'CRM / LAYANAN PELANGGAN',
         title: 'Status keluhan diperbarui',
-        description: `Tiket keluhan kini berstatus ${status}.`,
+        description: `Tiket keluhan kini berstatus ${statusInfo.label}.`,
         tone: 'success',
       });
     } catch (err: any) {
@@ -186,7 +244,7 @@ export function AdminCrmView({
           <h1 className="mt-1 font-display text-3xl font-semibold">Pelanggan</h1>
         </div>
         {tab === 'customers' ? (
-          <Button onClick={() => setAddOpen(true)}>
+          <Button onClick={openAddCustomer}>
             <Plus className="h-4 w-4" />
             Tambah pelanggan
           </Button>
@@ -258,7 +316,7 @@ export function AdminCrmView({
                   <th className="px-5 py-3">Pelanggan</th>
                   <th className="px-5 py-3">Kontak</th>
                   <th className="px-5 py-3">Organisasi</th>
-                  <th className="px-5 py-3 text-right">Total Booking</th>
+                  <th className="px-5 py-3 text-right">Total Penyewaan</th>
                   <th className="px-5 py-3 text-right">Total Belanja</th>
                   <th className="px-5 py-3">Terakhir Sewa</th>
                   <th className="px-5 py-3 text-right">Aksi</th>
@@ -279,7 +337,19 @@ export function AdminCrmView({
                     >
                       <td className="px-5 py-3.5 font-semibold">{c.fullName}</td>
                       <td className="px-5 py-3.5 text-xs">
-                        <p className="font-mono-tabular">{c.phone}</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono-tabular">{c.phone}</span>
+                          {toWhatsAppUrl(c.phone) ? (
+                            <a
+                              href={toWhatsAppUrl(c.phone) ?? undefined}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-semibold text-[#1E5657] hover:underline dark:text-[#7BC0C2]"
+                            >
+                              WA ↗
+                            </a>
+                          ) : null}
+                        </div>
                         {c.email ? (
                           <p className="text-[#6C7B7E] dark:text-[#8B9A9D]">{c.email}</p>
                         ) : null}
@@ -294,14 +364,24 @@ export function AdminCrmView({
                       <td className="px-5 py-3.5 text-xs tabular-nums">
                         {formatDateID(c.lastRentalDate)}
                       </td>
-                      <td className="px-5 py-3.5 text-right">
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => openCustomerDetail(c.id)}
-                        >
-                          Lihat
-                        </Button>
+                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => openEditCustomer(c)}
+                            title="Edit data pelanggan"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => openCustomerDetail(c.id)}
+                          >
+                            Lihat
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -319,54 +399,58 @@ export function AdminCrmView({
             {complaints.length === 0 ? (
               <p className="p-6 text-xs text-[#6C7B7E]">Belum ada keluhan pelanggan.</p>
             ) : (
-              complaints.map((cp) => (
-                <div
-                  key={cp.id}
-                  className="p-5 flex flex-wrap items-start justify-between gap-4"
-                >
-                  <div className="space-y-1 max-w-2xl">
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="font-mono-tabular font-bold">
-                        {cp.complaintCode}
-                      </span>
-                      <span>· {cp.customerName}</span>
-                      <span className="text-[#6C7B7E]">({cp.customerPhone})</span>
-                      <span className="rounded border border-[#D8D3C7] px-1.5 py-0.5 font-semibold">
-                        {cp.priority}
-                      </span>
-                    </div>
-                    <p className="font-semibold text-sm">{cp.subject}</p>
-                    <p className="text-xs text-[#516063] dark:text-[#B8C3C5]">
-                      {cp.description}
-                    </p>
-                    {cp.resolutionNotes ? (
-                      <p className="text-xs text-[#356F70] dark:text-[#7BC0C2]">
-                        Tindak lanjut: {cp.resolutionNotes}
+              complaints.map((cp) => {
+                const cst = getComplaintStatusPresentation(cp.status);
+                return (
+                  <div
+                    key={cp.id}
+                    className="p-5 flex flex-wrap items-start justify-between gap-4"
+                  >
+                    <div className="space-y-1 max-w-2xl">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-mono-tabular font-bold">
+                          {cp.complaintCode}
+                        </span>
+                        <span>· {cp.customerName}</span>
+                        <span className="text-[#6C7B7E]">({cp.customerPhone})</span>
+                        <span className="rounded border border-[#D8D3C7] px-1.5 py-0.5 font-semibold">
+                          Prioritas {getComplaintPriorityLabel(cp.priority)}
+                        </span>
+                        <span
+                          className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${cst.classes}`}
+                        >
+                          {cst.label}
+                        </span>
+                      </div>
+                      <p className="font-semibold text-sm">{cp.subject}</p>
+                      <p className="text-xs text-[#516063] dark:text-[#B8C3C5]">
+                        {cp.description}
                       </p>
-                    ) : null}
+                      {cp.resolutionNotes ? (
+                        <p className="text-xs text-[#356F70] dark:text-[#7BC0C2]">
+                          Tindak lanjut: {cp.resolutionNotes}
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          setEditingComplaint(cp);
+                          setComplaintEditForm({
+                            status: cp.status || 'IN_PROGRESS',
+                            resolutionNotes: cp.resolutionNotes || '',
+                          });
+                        }}
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                        Tindak Lanjut
+                      </Button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <select
-                      value={cp.status}
-                      onChange={(e) =>
-                        updateComplaint(
-                          cp.id,
-                          e.target.value,
-                          e.target.value === 'RESOLVED'
-                            ? 'Diselesaikan oleh tim operasional BUMB RENTAL.'
-                            : cp.resolutionNotes
-                        )
-                      }
-                      className="h-9 rounded-lg border border-[#D8D3C7] bg-white px-2.5 text-xs font-semibold dark:border-[#2C3C40] dark:bg-[#162124]"
-                    >
-                      <option value="OPEN">OPEN</option>
-                      <option value="IN_PROGRESS">IN_PROGRESS</option>
-                      <option value="RESOLVED">RESOLVED</option>
-                      <option value="CLOSED">CLOSED</option>
-                    </select>
-                  </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>
@@ -377,8 +461,9 @@ export function AdminCrmView({
         <div className="space-y-4">
           <div className="rounded-xl border border-[#D8C39E] bg-[#F5ECD8]/65 px-4 py-3 text-xs text-[#6B4E1B] dark:border-[#68522B] dark:bg-[#3A2E19]/60 dark:text-[#EAD8B1]">
             Akses Workspace Admin dikunci khusus untuk{' '}
-            <span className="font-semibold">atikasarisitinur@gmail.com</span> dan{' '}
-            <span className="font-semibold">teaterbuih19802@gmail.com</span>. Semua akun Google lain
+            <span className="font-semibold">atikasarisitinur@gmail.com</span>,{' '}
+            <span className="font-semibold">teaterbuih19802@gmail.com</span>, dan{' '}
+            <span className="font-semibold">aksespaknana@gmail.com</span> (Pak Nana). Semua akun lain
             otomatis berstatus Pelanggan (CUSTOMER).
           </div>
           <div className="rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
@@ -427,14 +512,22 @@ export function AdminCrmView({
         </div>
       )}
 
-      {/* Add Customer Modal */}
-      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+      {/* Add / Edit Customer Modal */}
+      <Dialog
+        open={addOpen}
+        onOpenChange={(open) => {
+          setAddOpen(open);
+          if (!open) setEditingCustomer(null);
+        }}
+      >
         <DialogContent className="max-w-md p-6">
           <DialogHeader>
             <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase">
-              CRM / PELANGGAN BARU
+              CRM / {editingCustomer ? 'UBAH PROFIL PELANGGAN' : 'PELANGGAN BARU'}
             </p>
-            <DialogTitle>Tambah Data Pelanggan</DialogTitle>
+            <DialogTitle>
+              {editingCustomer ? 'Edit Data Pelanggan' : 'Tambah Data Pelanggan'}
+            </DialogTitle>
           </DialogHeader>
           <form onSubmit={submitAddCustomer} className="mt-4 space-y-3.5">
             <Input
@@ -471,7 +564,9 @@ export function AdminCrmView({
               <Button type="button" variant="secondary" onClick={() => setAddOpen(false)}>
                 Batal
               </Button>
-              <Button type="submit">Simpan pelanggan</Button>
+              <Button type="submit">
+                {editingCustomer ? 'Simpan perubahan' : 'Simpan pelanggan'}
+              </Button>
             </div>
           </form>
         </DialogContent>
@@ -494,6 +589,16 @@ export function AdminCrmView({
                   <span className="font-mono-tabular font-semibold">
                     {detail.customer.phone}
                   </span>
+                  {toWhatsAppUrl(detail.customer.phone) ? (
+                    <a
+                      href={toWhatsAppUrl(detail.customer.phone) ?? undefined}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ml-2 font-semibold text-[#1E5657] hover:underline dark:text-[#7BC0C2]"
+                    >
+                      Hubungi via WhatsApp ↗
+                    </a>
+                  ) : null}
                 </div>
                 <div>
                   <span className="text-[#6C7B7E]">Organisasi: </span>
@@ -535,7 +640,7 @@ export function AdminCrmView({
 
               <div>
                 <p className="mb-2 text-xs font-semibold uppercase text-[#6C7B7E]">
-                  Riwayat Booking ({detail.bookings?.length || 0})
+                  Riwayat Penyewaan ({detail.bookings?.length || 0})
                 </p>
                 <div className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
                   {detail.bookings?.map((b: any) => {
@@ -552,6 +657,83 @@ export function AdminCrmView({
                 </div>
               </div>
             </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
+      {/* Complaint Follow-Up Modal */}
+      <Dialog
+        open={Boolean(editingComplaint)}
+        onOpenChange={(open) => {
+          if (!open) setEditingComplaint(null);
+        }}
+      >
+        <DialogContent className="max-w-md p-6">
+          <DialogHeader>
+            <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase">
+              CRM / TINDAK LANJUT KELUHAN
+            </p>
+            <DialogTitle>{editingComplaint?.complaintCode}</DialogTitle>
+          </DialogHeader>
+          {editingComplaint ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                updateComplaint(
+                  editingComplaint.id,
+                  complaintEditForm.status,
+                  complaintEditForm.resolutionNotes.trim() || undefined
+                );
+              }}
+              className="mt-4 space-y-3.5"
+            >
+              <div className="rounded-lg bg-[#F4F2EC] p-3 text-xs dark:bg-[#1D2B2E]">
+                <p className="font-semibold">{editingComplaint.subject}</p>
+                <p className="mt-1 text-[#516063] dark:text-[#B8C3C5]">
+                  {editingComplaint.description}
+                </p>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold">Status Penanganan</label>
+                <select
+                  value={complaintEditForm.status}
+                  onChange={(e) =>
+                    setComplaintEditForm({ ...complaintEditForm, status: e.target.value })
+                  }
+                  className="h-10 w-full rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#162124]"
+                >
+                  <option value="OPEN">Terbuka</option>
+                  <option value="IN_PROGRESS">Sedang Ditangani</option>
+                  <option value="RESOLVED">Terselesaikan</option>
+                  <option value="CLOSED">Ditutup</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold">
+                  Catatan Tindak Lanjut untuk Pelanggan
+                </label>
+                <Textarea
+                  value={complaintEditForm.resolutionNotes}
+                  onChange={(e) =>
+                    setComplaintEditForm({
+                      ...complaintEditForm,
+                      resolutionNotes: e.target.value,
+                    })
+                  }
+                  placeholder="Tulis solusi atau konfirmasi penanganan agar terbaca di halaman Akun Pelanggan..."
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setEditingComplaint(null)}
+                >
+                  Batal
+                </Button>
+                <Button type="submit">Simpan tindak lanjut</Button>
+              </div>
+            </form>
           ) : null}
         </DialogContent>
       </Dialog>

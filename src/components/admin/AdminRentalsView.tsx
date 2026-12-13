@@ -3,18 +3,30 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckSquare,
+  ChevronDown,
+  MessageCircle,
   PackageCheck,
   Plus,
+  Printer,
   Search,
+  Trash2,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api.ts';
 import {
+  addDaysWIB,
+  computeDaysInclusive,
   formatDateID,
   formatIDR,
   getPaymentStatusPresentation,
   getRentalStatusPresentation,
+  getTodayWIB,
+  toWhatsAppUrl,
 } from '../../lib/utils.ts';
 import type { RentalPolicy } from '../../types/bumb.ts';
+import {
+  RentalReceiptModal,
+  type RentalReceiptData,
+} from '../common/RentalReceiptModal.tsx';
 import { Button } from '../ui/button.tsx';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog.tsx';
 import { type FeedbackModalState } from '../ui/feedback-modal.tsx';
@@ -29,11 +41,13 @@ function diffDaysOverdue(expectedReturnDate: string, receivedDate: string): numb
 
 interface AdminRentalsViewProps {
   defaultTab?: 'active' | 'returns' | 'history';
+  externalSearch?: string;
   onFeedback: (fb: FeedbackModalState) => void;
 }
 
 export function AdminRentalsView({
   defaultTab = 'active',
+  externalSearch,
   onFeedback,
 }: AdminRentalsViewProps) {
   const [rentals, setRentals] = React.useState<any[]>([]);
@@ -42,11 +56,17 @@ export function AdminRentalsView({
   const [policy, setPolicy] = React.useState<RentalPolicy | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [tab, setTab] = React.useState<'active' | 'returns' | 'history'>(defaultTab);
-  const [search, setSearch] = React.useState('');
+  const [search, setSearch] = React.useState(externalSearch || '');
 
   React.useEffect(() => {
     setTab(defaultTab);
   }, [defaultTab]);
+
+  React.useEffect(() => {
+    if (externalSearch !== undefined) {
+      setSearch(externalSearch);
+    }
+  }, [externalSearch]);
 
   // Return Inspection View (Figma Page 9)
   const [inspectingRental, setInspectingRental] = React.useState<any | null>(null);
@@ -59,25 +79,30 @@ export function AdminRentalsView({
   });
   const [physicalCondition, setPhysicalCondition] = React.useState('BAIK');
   const [availabilityStatus, setAvailabilityStatus] = React.useState('TERSEDIA');
-  const [receivedDate, setReceivedDate] = React.useState(
-    new Date().toISOString().slice(0, 10)
-  );
+  const [receivedDate, setReceivedDate] = React.useState(getTodayWIB());
   const [lateFee, setLateFee] = React.useState(0);
   const [damageFee, setDamageFee] = React.useState(0);
   const [returnNotes, setReturnNotes] = React.useState('');
   const [savingReturn, setSavingReturn] = React.useState(false);
 
-  // Direct Rental Modal
+  // Receipt modal
+  const [receiptModalData, setReceiptModalData] =
+    React.useState<RentalReceiptData | null>(null);
+
+  // Direct Rental Modal (multi-item searchable cart)
   const [createOpen, setCreateOpen] = React.useState(false);
   const [newRental, setNewRental] = React.useState({
     customerId: '',
-    productId: '',
-    quantity: 1,
-    startDate: new Date().toISOString().slice(0, 10),
-    endDate: new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10),
+    startDate: getTodayWIB(),
+    endDate: addDaysWIB(2),
     handoverImmediately: true,
     notes: '',
   });
+  const [rentalCart, setRentalCart] = React.useState<
+    Array<{ product: any; quantity: number }>
+  >([]);
+  const [pickerOpen, setPickerOpen] = React.useState(false);
+  const [pickerQuery, setPickerQuery] = React.useState('');
   const [creatingRental, setCreatingRental] = React.useState(false);
 
   const loadData = React.useCallback(async () => {
@@ -133,7 +158,7 @@ export function AdminRentalsView({
   };
 
   const openInspection = (rental: any) => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getTodayWIB();
     const lateDays = diffDaysOverdue(rental.expectedReturnDate, today);
     const rate = policy?.lateFeePerDay ?? 25000;
     setInspectingRental(rental);
@@ -192,9 +217,51 @@ export function AdminRentalsView({
     }
   };
 
+  const isProductAvailableForDirectRental = (p: any) => {
+    const avail = p.inventory?.availableQuantity ?? 0;
+    const status = p.inventory?.availabilityStatus;
+    return (
+      p.isActive &&
+      avail > 0 &&
+      status !== 'TIDAK_TERSEDIA' &&
+      status !== 'PERLU_PERAWATAN'
+    );
+  };
+
+  const addProductToRentalCart = (p: any) => {
+    const maxAvail = Math.max(0, p.inventory?.availableQuantity ?? 0);
+    if (!isProductAvailableForDirectRental(p) || maxAvail <= 0) return;
+    setRentalCart((prev) => {
+      const idx = prev.findIndex((item) => item.product.id === p.id);
+      if (idx >= 0) {
+        const next = [...prev];
+        next[idx] = {
+          ...next[idx],
+          quantity: Math.min(maxAvail, next[idx].quantity + 1),
+        };
+        return next;
+      }
+      return [...prev, { product: p, quantity: 1 }];
+    });
+  };
+
+  const updateRentalCartQty = (productId: number, qty: number) => {
+    if (qty <= 0) {
+      setRentalCart((prev) => prev.filter((item) => item.product.id !== productId));
+      return;
+    }
+    setRentalCart((prev) =>
+      prev.map((item) => {
+        if (item.product.id !== productId) return item;
+        const maxAvail = Math.max(1, item.product.inventory?.availableQuantity ?? 1);
+        return { ...item, quantity: Math.min(maxAvail, qty) };
+      })
+    );
+  };
+
   const submitCreateRental = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newRental.customerId || !newRental.productId) return;
+    if (!newRental.customerId || rentalCart.length === 0) return;
     setCreatingRental(true);
     try {
       await apiFetch('/api/admin/rentals', {
@@ -205,15 +272,16 @@ export function AdminRentalsView({
           endDate: newRental.endDate,
           handoverImmediately: newRental.handoverImmediately,
           notes: newRental.notes,
-          items: [
-            {
-              productId: Number(newRental.productId),
-              quantity: Math.max(1, Number(newRental.quantity)),
-            },
-          ],
+          items: rentalCart.map((item) => ({
+            productId: Number(item.product.id),
+            quantity: Math.max(1, Number(item.quantity)),
+          })),
         }),
       });
       setCreateOpen(false);
+      setRentalCart([]);
+      setPickerQuery('');
+      setPickerOpen(false);
       await loadData();
       onFeedback({
         open: true,
@@ -499,7 +567,7 @@ export function AdminRentalsView({
       <div className="flex items-start gap-3 rounded-xl border border-[#C6D6D3] bg-[#DCE7E5]/60 px-4 py-3 text-xs text-[#182326] dark:border-[#2A4244] dark:bg-[#1B2D2E] dark:text-[#F2F0EA]">
         <AlertCircle className="h-4 w-4 shrink-0 text-[#356F70] dark:text-[#7BC0C2]" />
         <span>
-          <span className="font-semibold">Aturan alur status:</span> Booking yang disetujui
+          <span className="font-semibold">Aturan alur status:</span> Penyewaan yang disetujui
           berstatus <span className="font-semibold">Terkonfirmasi</span> dan belum dihitung
           sebagai sewa aktif sampai staf mencatat{' '}
           <span className="font-semibold">serah terima fisik</span>.
@@ -611,28 +679,94 @@ export function AdminRentalsView({
                         </p>
                       </td>
                       <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                        {r.effectiveStatus === 'CONFIRMED' ? (
+                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                           <Button
                             size="sm"
-                            variant="primary"
-                            onClick={() => handleHandover(r)}
+                            variant="outline"
+                            onClick={() =>
+                              setReceiptModalData({
+                                rentalCode: r.rentalCode,
+                                customerName: r.customer?.fullName || 'Pelanggan',
+                                customerPhone: r.customer?.phone || undefined,
+                                organizationName: r.customer?.organizationName || undefined,
+                                startDate: r.startDate,
+                                endDate: r.endDate,
+                                expectedReturnDate: r.expectedReturnDate,
+                                actualReturnDate: r.actualReturnDate,
+                                paymentStatus: r.paymentStatus,
+                                subtotalAmount: r.subtotalAmount ?? r.totalAmount,
+                                lateFee: r.lateFee ?? 0,
+                                damageFee: r.damageFee ?? 0,
+                                additionalCharges: r.additionalCharges ?? 0,
+                                discountAmount: r.discountAmount ?? 0,
+                                totalAmount: r.totalAmount,
+                                paidAmount: r.paidAmount ?? 0,
+                                items: (r.items || []).map((i: any) => ({
+                                  productName: i.productName,
+                                  sku: i.sku,
+                                  quantity: i.quantity,
+                                  dailyRate: i.dailyRate,
+                                  subtotal: i.subtotal,
+                                })),
+                              })
+                            }
                           >
-                            Serah terima fisik
+                            <Printer className="h-3.5 w-3.5" />
+                            Kwitansi
                           </Button>
-                        ) : r.effectiveStatus === 'ONGOING' ||
-                          r.effectiveStatus === 'OVERDUE' ? (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            onClick={() => openInspection(r)}
-                          >
-                            Proses kembali →
-                          </Button>
-                        ) : (
-                          <span className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
-                            Kembali {formatDateID(r.actualReturnDate)}
-                          </span>
-                        )}
+                          {(() => {
+                            if (
+                              r.effectiveStatus !== 'CONFIRMED' &&
+                              r.effectiveStatus !== 'ONGOING' &&
+                              r.effectiveStatus !== 'OVERDUE'
+                            ) {
+                              return null;
+                            }
+                            const remaining = Math.max(0, (r.totalAmount ?? 0) - (r.paidAmount ?? 0));
+                            const msg =
+                              r.effectiveStatus === 'CONFIRMED'
+                                ? `Halo ${r.customer?.fullName || ''}, pengajuan sewa ${r.rentalCode} di BUMB RENTAL sudah siap diambil mulai ${formatDateID(r.startDate)}.${remaining > 0 ? ` Sisa tagihan: ${formatIDR(remaining)}.` : ''} Jangan lupa bawa identitas asli.`
+                                : r.effectiveStatus === 'OVERDUE'
+                                ? `Halo ${r.customer?.fullName || ''}, pengingat pengembalian BUMB RENTAL untuk transaksi ${r.rentalCode} telah melewati batas kembali (${formatDateID(r.expectedReturnDate)}). Mohon segera konfirmasi jadwal pengembalian.${remaining > 0 ? ` Sisa tagihan: ${formatIDR(remaining)}.` : ''}`
+                                : `Halo ${r.customer?.fullName || ''}, pengingat jadwal kembali BUMB RENTAL untuk transaksi ${r.rentalCode} maksimal ${formatDateID(r.expectedReturnDate)}.${remaining > 0 ? ` Sisa tagihan: ${formatIDR(remaining)}.` : ''} Terima kasih.`;
+                            const waHref = toWhatsAppUrl(r.customer?.phone || '', msg);
+                            if (!waHref) return null;
+                            return (
+                              <a
+                                href={waHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Kirim pengingat WhatsApp ke penyewa"
+                                className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#B6D7C9] bg-[#E3EFEA] px-2.5 text-xs font-semibold text-[#1E5643] hover:bg-[#D4E8DF] dark:border-[#295948] dark:bg-[#163128] dark:text-[#9FD8C0]"
+                              >
+                                <MessageCircle className="h-3.5 w-3.5" />
+                                WA
+                              </a>
+                            );
+                          })()}
+                          {r.effectiveStatus === 'CONFIRMED' ? (
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              onClick={() => handleHandover(r)}
+                            >
+                              Serah terima fisik
+                            </Button>
+                          ) : r.effectiveStatus === 'ONGOING' ||
+                            r.effectiveStatus === 'OVERDUE' ? (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => openInspection(r)}
+                            >
+                              Proses kembali →
+                            </Button>
+                          ) : (
+                            <span className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
+                              Kembali {formatDateID(r.actualReturnDate)}
+                            </span>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -643,9 +777,15 @@ export function AdminRentalsView({
         </div>
       </div>
 
-      {/* Create Rental Modal */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-lg p-6">
+      {/* Create Rental Modal (Multi-item Searchable Cart) */}
+      <Dialog
+        open={createOpen}
+        onOpenChange={(open) => {
+          setCreateOpen(open);
+          if (!open) setPickerOpen(false);
+        }}
+      >
+        <DialogContent className="max-w-xl p-6 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
               ERP / TRANSAKSI LANGSUNG
@@ -673,41 +813,139 @@ export function AdminRentalsView({
               </select>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
-              <div className="col-span-2">
-                <label className="mb-1 block text-xs font-semibold">Pilih produk *</label>
-                <select
-                  required
-                  value={newRental.productId}
-                  onChange={(e) =>
-                    setNewRental({ ...newRental, productId: e.target.value })
-                  }
-                  className="h-10 w-full rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#162124]"
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs font-semibold">
+                <span>Perlengkapan yang Disewa *</span>
+                <button
+                  type="button"
+                  onClick={() => setPickerOpen((o) => !o)}
+                  className="text-[#356F70] hover:underline cursor-pointer dark:text-[#7BC0C2]"
                 >
-                  <option value="">-- Pilih produk --</option>
-                  {products
-                    .filter((p) => p.isActive)
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} ({formatIDR(p.dailyRate)}/hari)
-                      </option>
-                    ))}
-                </select>
+                  {pickerOpen ? 'Tutup pilihan' : '+ Tambah barang'}
+                </button>
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold">Jumlah</label>
-                <Input
-                  type="number"
-                  min={1}
-                  value={newRental.quantity}
-                  onChange={(e) =>
-                    setNewRental({
-                      ...newRental,
-                      quantity: Math.max(1, Number(e.target.value)),
-                    })
-                  }
+
+              <button
+                type="button"
+                onClick={() => setPickerOpen((o) => !o)}
+                className="flex h-10 w-full items-center justify-between rounded-lg border border-[#D8D3C7] bg-[#F7F5EF]/60 px-3 text-xs font-medium dark:border-[#2C3C40] dark:bg-[#1C2A2D]"
+              >
+                <span>
+                  Pilih beberapa barang dari inventaris ({products.filter(isProductAvailableForDirectRental).length} siap sewa)
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 transition-transform ${pickerOpen ? 'rotate-180' : ''}`}
                 />
-              </div>
+              </button>
+
+              {pickerOpen ? (
+                <div className="overflow-hidden rounded-lg border border-[#D8D3C7] bg-white shadow-sm dark:border-[#2C3C40] dark:bg-[#152124]">
+                  <div className="border-b border-[#E2DDD1] p-2 dark:border-[#243438]">
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667578]" />
+                      <input
+                        type="text"
+                        value={pickerQuery}
+                        onChange={(e) => setPickerQuery(e.target.value)}
+                        placeholder="Cari nama produk atau SKU..."
+                        className="h-8 w-full rounded border border-[#E2DDD1] bg-[#F7F5EF] pl-8 pr-2.5 text-xs focus:outline-none dark:border-[#243438] dark:bg-[#1C2A2D]"
+                      />
+                    </div>
+                  </div>
+                  <div className="max-h-48 overflow-y-auto divide-y divide-[#E2DDD1] dark:divide-[#243438]">
+                    {products
+                      .filter((p) => {
+                        const q = pickerQuery.trim().toLowerCase();
+                        return (
+                          !q ||
+                          p.name.toLowerCase().includes(q) ||
+                          p.sku.toLowerCase().includes(q)
+                        );
+                      })
+                      .sort(
+                        (a, b) =>
+                          Number(isProductAvailableForDirectRental(b)) -
+                          Number(isProductAvailableForDirectRental(a))
+                      )
+                      .map((p) => {
+                        const ok = isProductAvailableForDirectRental(p);
+                        const avail = p.inventory?.availableQuantity ?? 0;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            disabled={!ok}
+                            onClick={() => addProductToRentalCart(p)}
+                            className={`flex w-full items-center justify-between px-3 py-2 text-left text-xs ${
+                              ok
+                                ? 'hover:bg-[#DCE8E6]/50 cursor-pointer dark:hover:bg-[#1C2A2D]'
+                                : 'opacity-45 cursor-not-allowed'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold">{p.name}</p>
+                              <p className="font-mono-tabular text-[11px] text-[#667578]">
+                                {p.sku} · {formatIDR(p.dailyRate)}/hari
+                              </p>
+                            </div>
+                            <span className="shrink-0 font-mono-tabular text-[11px] font-semibold">
+                              {ok ? `Stok ${avail}` : 'Tidak tersedia'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                  </div>
+                </div>
+              ) : null}
+
+              {rentalCart.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-[#D8D3C7] p-3 text-center text-xs text-[#6C7B7E] dark:border-[#2C3C40]">
+                  Belum ada perlengkapan dipilih.
+                </p>
+              ) : (
+                <ul className="divide-y divide-[#E2DDD1] rounded-lg border border-[#E2DDD1] px-3 dark:divide-[#263539] dark:border-[#263539]">
+                  {rentalCart.map((c) => (
+                    <li
+                      key={c.product.id}
+                      className="flex items-center justify-between gap-2 py-2 text-xs"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold">{c.product.name}</p>
+                        <p className="font-mono-tabular text-[11px] text-[#667578]">
+                          {formatIDR(c.product.dailyRate)}/hari · Maks{' '}
+                          {c.product.inventory?.availableQuantity ?? 0}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => updateRentalCartQty(c.product.id, c.quantity - 1)}
+                          className="h-6 w-6 rounded border border-[#D8D3C7] font-bold cursor-pointer dark:border-[#2C3C40]"
+                        >
+                          -
+                        </button>
+                        <span className="w-5 text-center font-mono-tabular font-semibold">
+                          {c.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => updateRentalCartQty(c.product.id, c.quantity + 1)}
+                          className="h-6 w-6 rounded border border-[#D8D3C7] font-bold cursor-pointer dark:border-[#2C3C40]"
+                        >
+                          +
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateRentalCartQty(c.product.id, 0)}
+                          className="ml-1 text-[#8B2B2B] cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -734,6 +972,30 @@ export function AdminRentalsView({
               </div>
             </div>
 
+            {rentalCart.length > 0 ? (
+              <div className="flex items-center justify-between rounded-lg bg-[#F4F2EC] px-3 py-2 text-xs dark:bg-[#1D2B2E]">
+                <span>
+                  Estimasi {Math.max(1, computeDaysInclusive(newRental.startDate, newRental.endDate))}{' '}
+                  hari ({rentalCart.reduce((s, c) => s + c.quantity, 0)} unit)
+                </span>
+                <span className="font-mono-tabular font-bold text-[#1E5657] dark:text-[#7BC0C2]">
+                  {formatIDR(
+                    rentalCart.reduce(
+                      (s, c) =>
+                        s +
+                        c.product.dailyRate *
+                          c.quantity *
+                          Math.max(
+                            1,
+                            computeDaysInclusive(newRental.startDate, newRental.endDate)
+                          ),
+                      0
+                    )
+                  )}
+                </span>
+              </div>
+            ) : null}
+
             <label className="flex items-center gap-2.5 text-sm">
               <input
                 type="checkbox"
@@ -756,13 +1018,22 @@ export function AdminRentalsView({
               <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
                 Batal
               </Button>
-              <Button type="submit" disabled={creatingRental}>
+              <Button
+                type="submit"
+                disabled={creatingRental || rentalCart.length === 0 || !newRental.customerId}
+              >
                 {creatingRental ? 'Menyimpan...' : 'Simpan transaksi'}
               </Button>
             </div>
           </form>
         </DialogContent>
       </Dialog>
+
+      <RentalReceiptModal
+        open={Boolean(receiptModalData)}
+        onClose={() => setReceiptModalData(null)}
+        receipt={receiptModalData}
+      />
     </div>
   );
 }

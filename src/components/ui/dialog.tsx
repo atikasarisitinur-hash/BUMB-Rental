@@ -12,7 +12,7 @@ export const DialogContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(({ className, children, ...props }, ref) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#182326]/55 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out" />
+    <DialogPrimitive.Overlay className="print-receipt-overlay fixed inset-0 z-50 bg-[#182326]/55 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out" />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
@@ -24,7 +24,7 @@ export const DialogContent = React.forwardRef<
       {children}
       <DialogPrimitive.Close
         aria-label="Tutup dialog"
-        className="absolute right-4 top-4 rounded-md p-1.5 text-[#6C7B7E] transition-colors hover:bg-[#EFECE3] hover:text-[#182326] dark:hover:bg-[#1D2B2E] dark:hover:text-[#F2F0EA]"
+        className="no-print absolute right-4 top-4 rounded-md p-1.5 text-[#6C7B7E] transition-colors hover:bg-[#EFECE3] hover:text-[#182326] dark:hover:bg-[#1D2B2E] dark:hover:text-[#F2F0EA]"
       >
         <X className="h-4 w-4" />
       </DialogPrimitive.Close>
