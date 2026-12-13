@@ -12,9 +12,11 @@ import {
   Copy,
   CreditCard,
   FileText,
+  Heart,
   History,
   IdCard,
   Image as ImageIcon,
+  Layers,
   LogOut,
   MapPin,
   MessageSquarePlus,
@@ -28,12 +30,12 @@ import {
   RefreshCw,
   ScrollText,
   Search,
+  Share2,
   ShieldCheck,
   ShoppingBag,
   Sun,
   Trash2,
   Upload,
-  X,
   XCircle,
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -44,6 +46,7 @@ import { readAndCompressImageFile } from '../../lib/imageUpload.ts';
 import {
   addDaysWIB,
   computeDaysInclusive,
+  computeOverdueDays,
   formatDateID,
   formatIDR,
   getBookingStatusPresentation,
@@ -55,6 +58,7 @@ import {
   getTodayWIB,
   isValidIndonesianPhone,
   normalizeIndonesianPhone,
+  toWhatsAppUrl,
 } from '../../lib/utils.ts';
 import {
   type AvailabilityResultItem,
@@ -97,6 +101,19 @@ interface CustomerPortalProps {
 }
 
 const CART_STORAGE_KEY = 'bumb_rental_cart';
+const FAVORITES_STORAGE_KEY = 'bumb_rental_favorites';
+
+function readStoredFavoriteIds(): number[] {
+  try {
+    const raw = window.localStorage.getItem(FAVORITES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0);
+  } catch {
+    return [];
+  }
+}
 
 function readStoredCartMeta(): {
   items: Array<{ productId: number; quantity: number }>;
@@ -200,6 +217,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
     'default' | 'price-asc' | 'price-desc' | 'stock-desc'
   >('default');
   const [onlyAvailable, setOnlyAvailable] = React.useState(false);
+  const [onlyFavorites, setOnlyFavorites] = React.useState(false);
+  const [favoriteIds, setFavoriteIds] = React.useState<number[]>(() => readStoredFavoriteIds());
 
   const [selectedProductState, setSelectedProductState] = React.useState<CatalogProduct | null>(
     null
@@ -310,7 +329,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
 
   // Riwayat Sewa & Customer Account state
   const [historyFilter, setHistoryFilter] = React.useState<
-    'ALL' | 'PENDING' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
+    'ALL' | 'PENDING' | 'ACTIVE' | 'OVERDUE' | 'COMPLETED' | 'CANCELLED'
   >('ALL');
   const [historySearch, setHistorySearch] = React.useState('');
   const [myData, setMyData] = React.useState<{
@@ -512,6 +531,20 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
     }
   }, [view, appUser, loadMyAccount]);
 
+  React.useEffect(() => {
+    try {
+      window.localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favoriteIds));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [favoriteIds]);
+
+  const toggleFavorite = React.useCallback((productId: number) => {
+    setFavoriteIds((prev) =>
+      prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]
+    );
+  }, []);
+
   const filteredProducts = React.useMemo(() => {
     const filtered = products.filter((p) => {
       const matchCat =
@@ -530,7 +563,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
           avail > 0 &&
           p.inventory?.availabilityStatus !== 'TIDAK_TERSEDIA' &&
           p.inventory?.availabilityStatus !== 'PERLU_PERAWATAN');
-      return matchCat && matchSearch && matchAvail;
+      const matchFav = !onlyFavorites || favoriteIds.includes(p.id);
+      return matchCat && matchSearch && matchAvail && matchFav;
     });
     if (catalogSort === 'price-asc') {
       return [...filtered].sort((a, b) => a.dailyRate - b.dailyRate);
@@ -545,7 +579,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
       );
     }
     return filtered;
-  }, [products, activeCategorySlug, searchQuery, onlyAvailable, catalogSort]);
+  }, [products, activeCategorySlug, searchQuery, onlyAvailable, onlyFavorites, favoriteIds, catalogSort]);
 
   const openProductDetail = (prod: CatalogProduct) => {
     setSelectedProductState(prod);
@@ -747,6 +781,101 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
       status !== 'TIDAK_TERSEDIA' &&
       status !== 'PERLU_PERAWATAN'
     );
+  };
+
+  const curatedBundles = React.useMemo(() => {
+    if (products.length === 0) return [];
+    const findProd = (sku: string, fallbackCatSlug?: string) =>
+      products.find((p) => p.sku === sku && isProductSelectable(p)) ||
+      (fallbackCatSlug
+        ? products.find((p) => p.categorySlug === fallbackCatSlug && isProductSelectable(p))
+        : undefined);
+
+    const specs = [
+      {
+        id: 'paket-pentas-klasik',
+        kicker: 'PAKET PEMENTASAN',
+        title: 'Set Tokoh Klasik & Properti',
+        subtitle: 'Ideal untuk pentas teater sejarah, monolog, maupun drama panggung.',
+        entries: [
+          { prod: findProd('KST-001', 'kostum-teater'), qty: 1 },
+          { prod: findProd('PRP-001', 'properti'), qty: 1 },
+        ],
+      },
+      {
+        id: 'paket-formal-pemotretan',
+        kicker: 'PAKET WISUDA & FOTO',
+        title: 'Setelan Formal & Mantel Karakter',
+        subtitle: 'Cocok untuk wisuda, sesi foto editorial, atau adegan drama modern.',
+        entries: [
+          { prod: findProd('PKF-001', 'pakaian-kasual-formal'), qty: 1 },
+          { prod: findProd('PKF-002'), qty: 1 },
+        ],
+      },
+      {
+        id: 'paket-panggung-cahaya',
+        kicker: 'PAKET TATA PANGGUNG',
+        title: 'Geber Kanvas & Tata Cahaya PAR LED',
+        subtitle: 'Paket backdrop 4×6m dan lampu sorot untuk acara kampus atau pertunjukan.',
+        entries: [
+          { prod: findProd('BGP-001', 'backdrop-geber'), qty: 1 },
+          { prod: findProd('LGT-001', 'lighting'), qty: 2 },
+        ],
+      },
+    ];
+
+    return specs
+      .map((s) => {
+        const validItems = s.entries.filter(
+          (e): e is { prod: CatalogProduct; qty: number } =>
+            Boolean(e.prod) && (e.prod!.inventory?.availableQuantity ?? 0) >= e.qty
+        );
+        if (validItems.length < 2) return null;
+        const dailyTotal = validItems.reduce(
+          (sum, it) => sum + it.prod.dailyRate * it.qty,
+          0
+        );
+        return {
+          id: s.id,
+          kicker: s.kicker,
+          title: s.title,
+          subtitle: s.subtitle,
+          items: validItems,
+          dailyTotal,
+        };
+      })
+      .filter((b): b is NonNullable<typeof b> => Boolean(b));
+  }, [products]);
+
+  const addBundleToCart = (
+    bundleTitle: string,
+    bundleItems: Array<{ prod: CatalogProduct; qty: number }>
+  ) => {
+    setCart((prev) => {
+      const next = [...prev];
+      for (const { prod, qty } of bundleItems) {
+        const maxAvail = Math.max(0, prod.inventory?.availableQuantity ?? 0);
+        if (maxAvail <= 0) continue;
+        const idx = next.findIndex((c) => c.product.id === prod.id);
+        if (idx >= 0) {
+          next[idx] = {
+            ...next[idx],
+            quantity: Math.min(maxAvail, next[idx].quantity + qty),
+          };
+        } else {
+          next.push({ product: prod, quantity: Math.min(maxAvail, qty) });
+        }
+      }
+      return next;
+    });
+    setFeedback({
+      open: true,
+      kicker: 'PAKET ACARA / KERANJANG',
+      title: `${bundleTitle} ditambahkan`,
+      description:
+        'Seluruh perlengkapan dalam paket telah dimasukkan ke Keranjang Sewa. Anda dapat menyesuaikan jumlah atau tanggal sebelum mengajukan.',
+      tone: 'success',
+    });
   };
 
   const dropdownProducts = React.useMemo(() => {
@@ -1513,6 +1642,20 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                     >
                       {onlyAvailable ? '✓ Hanya Tersedia' : 'Hanya Tersedia'}
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setOnlyFavorites((prev) => !prev)}
+                      className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                        onlyFavorites
+                          ? 'border-[#A87B3E] bg-[#F5ECD8] text-[#6B4E1B] dark:border-[#C79B5B] dark:bg-[#3A2E19] dark:text-[#EAD8B1]'
+                          : 'border-[#E2DDD1] bg-white text-[#485659] hover:text-[#131F22] dark:border-[#243438] dark:bg-[#152124] dark:text-[#BCC7C9]'
+                      }`}
+                    >
+                      <Heart
+                        className={`h-3.5 w-3.5 ${onlyFavorites ? 'fill-current' : ''}`}
+                      />
+                      Favorit ({favoriteIds.length})
+                    </button>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E2DDD1] bg-white p-1 dark:border-[#243438] dark:bg-[#152124]">
@@ -1636,6 +1779,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                     onClick={() => {
                       setSearchQuery('');
                       setActiveCategorySlug('semua');
+                      setOnlyAvailable(false);
+                      setOnlyFavorites(false);
                     }}
                   >
                     Atur ulang filter
@@ -1659,17 +1804,44 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                         className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#E2DDD1] bg-white transition-all duration-150 hover:border-[#1E5657]/55 hover:shadow-sm dark:border-[#243438] dark:bg-[#152124] dark:hover:border-[#4BA0A2]/60"
                       >
                         <div>
-                          <button
-                            type="button"
-                            onClick={() => openProductDetail(product)}
-                            className="block w-full text-left cursor-pointer"
-                          >
-                            <ArchiveImage
-                              src={product.imageUrl}
-                              alt={product.name}
-                              kicker={`BUMB · ${product.categoryName.toUpperCase()}`}
-                            />
-                          </button>
+                          <div className="relative">
+                            <button
+                              type="button"
+                              onClick={() => openProductDetail(product)}
+                              className="block w-full text-left cursor-pointer"
+                            >
+                              <ArchiveImage
+                                src={product.imageUrl}
+                                alt={product.name}
+                                kicker={`BUMB · ${product.categoryName.toUpperCase()}`}
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={
+                                favoriteIds.includes(product.id)
+                                  ? `Hapus ${product.name} dari favorit`
+                                  : `Simpan ${product.name} ke favorit`
+                              }
+                              title={
+                                favoriteIds.includes(product.id)
+                                  ? 'Hapus dari favorit'
+                                  : 'Simpan ke favorit'
+                              }
+                              onClick={() => toggleFavorite(product.id)}
+                              className={`absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-sm transition-colors cursor-pointer ${
+                                favoriteIds.includes(product.id)
+                                  ? 'border-[#D8C39E] bg-[#F5ECD8]/95 text-[#A87B3E] dark:border-[#68522B] dark:bg-[#2F2515]/90 dark:text-[#EAD8B1]'
+                                  : 'border-[#E2DDD1]/80 bg-white/85 text-[#485659] hover:text-[#131F22] dark:border-[#243438] dark:bg-[#152124]/85 dark:text-[#BCC7C9]'
+                              }`}
+                            >
+                              <Heart
+                                className={`h-3.5 w-3.5 ${
+                                  favoriteIds.includes(product.id) ? 'fill-current' : ''
+                                }`}
+                              />
+                            </button>
+                          </div>
 
                           <div className="p-4">
                             {/* Zero-pill quiet metadata */}
@@ -1764,6 +1936,98 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                 </div>
               )}
             </section>
+
+            {/* CURATED EVENT BUNDLES */}
+            {curatedBundles.length > 0 && (
+              <section className="space-y-4 border-t border-[#E2DDD1] pt-8 dark:border-[#243438]">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold tracking-[0.12em] text-[#A87B3E] uppercase dark:text-[#D8C39E]">
+                      REKOMENDASI SIAP ACARA
+                    </p>
+                    <h2 className="mt-0.5 font-display text-2xl sm:text-3xl font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                      Paket Padu Padan Perlengkapan
+                    </h2>
+                  </div>
+                  <p className="text-xs text-[#485659] dark:text-[#BCC7C9]">
+                    Tambahkan kombinasi perlengkapan yang sering disewa bersama dalam satu klik.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {curatedBundles.map((bundle) => {
+                    const daysCount = Math.max(1, draftDays);
+                    const estForDates = bundle.dailyTotal * daysCount;
+                    return (
+                      <div
+                        key={bundle.id}
+                        className="flex flex-col justify-between rounded-xl border border-[#E2DDD1] bg-white p-5 space-y-4 dark:border-[#243438] dark:bg-[#152124]"
+                      >
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 font-mono-tabular text-[10px] font-bold tracking-[0.12em] text-[#1E5657] uppercase dark:text-[#7BC0C2]">
+                              <Layers className="h-3.5 w-3.5" />
+                              {bundle.kicker}
+                            </span>
+                            <span className="font-mono-tabular text-xs font-semibold text-[#A87B3E] dark:text-[#D8C39E]">
+                              {formatIDR(bundle.dailyTotal)}/hari
+                            </span>
+                          </div>
+                          <div>
+                            <h3 className="text-base font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                              {bundle.title}
+                            </h3>
+                            <p className="mt-1 text-xs leading-relaxed text-[#485659] dark:text-[#BCC7C9]">
+                              {bundle.subtitle}
+                            </p>
+                          </div>
+                          <ul className="space-y-1.5 border-t border-[#E2DDD1] pt-3 text-xs dark:border-[#243438]">
+                            {bundle.items.map(({ prod, qty }) => (
+                              <li
+                                key={prod.id}
+                                className="flex items-center justify-between gap-2 text-[#131F22] dark:text-[#F2F0EA]"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => openProductDetail(prod)}
+                                  className="truncate text-left hover:text-[#1E5657] hover:underline cursor-pointer dark:hover:text-[#7BC0C2]"
+                                >
+                                  {qty}× {prod.name}
+                                </button>
+                                <span className="font-mono-tabular shrink-0 text-[11px] text-[#667578] dark:text-[#8B9A9D]">
+                                  {formatIDR(prod.dailyRate * qty)}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div className="space-y-2.5 border-t border-[#E2DDD1] pt-3 dark:border-[#243438]">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-[#667578] dark:text-[#8B9A9D]">
+                              Estimasi {daysCount} hari
+                            </span>
+                            <span className="font-mono-tabular font-bold text-[#1E5657] dark:text-[#7BC0C2]">
+                              {formatIDR(estForDates)}
+                            </span>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            className="w-full"
+                            onClick={() => addBundleToCart(bundle.title, bundle.items)}
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            Tambah Paket ke Keranjang
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
 
             {/* TUTORIAL SEWA + STUDIO CONTACT (CONCISE & ACTIONABLE) */}
             <section
@@ -2130,9 +2394,27 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               {/* Right Details + Cek Ketersediaan */}
               <div className="lg:col-span-6 flex flex-col justify-between space-y-6">
                 <div className="space-y-4">
-                  <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
-                    {selectedProduct.categoryName}
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
+                      {selectedProduct.categoryName}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => toggleFavorite(selectedProduct.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                        favoriteIds.includes(selectedProduct.id)
+                          ? 'border-[#D8C39E] bg-[#F5ECD8] text-[#6B4E1B] dark:border-[#68522B] dark:bg-[#3A2E19] dark:text-[#EAD8B1]'
+                          : 'border-[#E2DDD1] bg-white text-[#485659] hover:text-[#131F22] dark:border-[#243438] dark:bg-[#152124] dark:text-[#BCC7C9]'
+                      }`}
+                    >
+                      <Heart
+                        className={`h-3.5 w-3.5 ${
+                          favoriteIds.includes(selectedProduct.id) ? 'fill-current' : ''
+                        }`}
+                      />
+                      {favoriteIds.includes(selectedProduct.id) ? 'Tersimpan' : 'Simpan Favorit'}
+                    </button>
+                  </div>
                   <h1 className="font-display text-3xl font-semibold leading-tight">
                     {selectedProduct.name}
                   </h1>
@@ -2382,6 +2664,81 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                 </div>
               </div>
             </div>
+
+            {/* Complementary Recommendations */}
+            {(() => {
+              const complements = products
+                .filter(
+                  (p) =>
+                    p.id !== selectedProduct.id &&
+                    isProductSelectable(p) &&
+                    p.categoryId !== selectedProduct.categoryId
+                )
+                .slice(0, 4);
+              const fallbackComplements =
+                complements.length > 0
+                  ? complements
+                  : products
+                      .filter((p) => p.id !== selectedProduct.id && isProductSelectable(p))
+                      .slice(0, 4);
+              if (fallbackComplements.length === 0) return null;
+              return (
+                <section className="border-t border-[#E2DDD1] pt-6 space-y-4 dark:border-[#243438]">
+                  <div className="flex flex-wrap items-end justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-semibold tracking-[0.12em] text-[#A87B3E] uppercase dark:text-[#D8C39E]">
+                        PADU PADAN PERLENGKAPAN
+                      </p>
+                      <h2 className="font-display text-2xl font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                        Sering Disewa Bersama Item Ini
+                      </h2>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {fallbackComplements.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex flex-col justify-between overflow-hidden rounded-xl border border-[#E2DDD1] bg-white dark:border-[#243438] dark:bg-[#152124]"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => openProductDetail(item)}
+                          className="block w-full text-left cursor-pointer"
+                        >
+                          <ArchiveImage
+                            src={item.imageUrl}
+                            alt={item.name}
+                            kicker={`BUMB · ${item.categoryName.toUpperCase()}`}
+                          />
+                        </button>
+                        <div className="p-3.5 space-y-2">
+                          <p className="text-[11px] text-[#667578] dark:text-[#8B9A9D]">
+                            {item.categoryName} · {item.inventory?.availableQuantity ?? 0} tersedia
+                          </p>
+                          <h3 className="text-sm font-semibold leading-snug text-[#131F22] dark:text-[#F2F0EA]">
+                            {item.name}
+                          </h3>
+                          <div className="flex items-center justify-between gap-2 pt-1">
+                            <span className="font-mono-tabular text-xs font-semibold text-[#1E5657] dark:text-[#7BC0C2]">
+                              {formatIDR(item.dailyRate)}/hari
+                            </span>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => addToCart(item, 1, false)}
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                              Tambah
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              );
+            })()}
           </div>
         )}
 
@@ -3507,103 +3864,152 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
 
                 {(trackedResult.status === 'APPROVED' ||
                   trackedResult.status === 'CONVERTED') &&
-                  trackedResult.rental && (
-                    <div className="lg:col-span-7 rounded-xl border border-[#E2DDD1] bg-white p-6 space-y-5 dark:border-[#263539] dark:bg-[#162124]">
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2DDD1] pb-4 dark:border-[#263539]">
-                        <div className="flex items-center gap-2.5">
-                          <CreditCard className="h-5 w-5 text-[#356F70] dark:text-[#7BC0C2]" />
-                          <div>
-                            <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
-                              Tagihan &amp; Pembayaran Pasca-Persetujuan
-                            </p>
-                            <h2 className="font-display text-2xl font-semibold">
-                              Transaksi {trackedResult.rental.rentalCode}
-                            </h2>
+                  trackedResult.rental &&
+                  (() => {
+                    const trackerToday = getTodayWIB();
+                    const trackerDeadline =
+                      trackedResult.rental.expectedReturnDate ||
+                      trackedResult.returnDeadline ||
+                      trackedResult.endDate;
+                    const trackerLateRate =
+                      trackedResult.policy?.lateFeePerDay ?? policy?.lateFeePerDay ?? 25000;
+                    const trackerRecordedLate = trackedResult.rental.lateFee ?? 0;
+                    const trackerIsOverdue =
+                      trackedResult.rental.status !== 'COMPLETED' &&
+                      trackedResult.rental.status !== 'CANCELLED' &&
+                      (trackedResult.rental.status === 'OVERDUE' ||
+                        (trackedResult.rental.status === 'ONGOING' &&
+                          Boolean(trackerDeadline) &&
+                          trackerDeadline < trackerToday));
+                    const trackerOverdueDays = trackerIsOverdue
+                      ? computeOverdueDays(trackerDeadline, trackerToday)
+                      : trackerRecordedLate > 0
+                      ? Math.max(
+                          1,
+                          computeOverdueDays(
+                            trackerDeadline,
+                            trackedResult.rental.actualReturnDate || trackerToday
+                          ) || Math.round(trackerRecordedLate / trackerLateRate)
+                        )
+                      : 0;
+                    const trackerAccruedLate =
+                      trackerIsOverdue && trackerRecordedLate === 0
+                        ? trackerOverdueDays * trackerLateRate
+                        : 0;
+                    const trackerEffectiveLate =
+                      trackerRecordedLate > 0 ? trackerRecordedLate : trackerAccruedLate;
+                    const trackerBaseTotal =
+                      trackerRecordedLate > 0
+                        ? Math.max(0, trackedResult.rental.totalAmount - trackerRecordedLate)
+                        : trackedResult.rental.totalAmount;
+                    const totalBill = trackedResult.rental.totalAmount;
+                    const effectiveTotalBill = trackerBaseTotal + trackerEffectiveLate;
+                    const paid = trackedResult.rental.paidAmount;
+                    const remaining = Math.max(0, totalBill - paid);
+                    const effectiveRemaining = Math.max(0, effectiveTotalBill - paid);
+                    const minDpPercent = trackedResult.policy?.minDpPercent ?? 50;
+                    const minDpAmount = Math.round(totalBill * (minDpPercent / 100));
+                    const pendingPayment = (trackedResult.payments || []).find(
+                      (p: any) => p.status === 'PENDING'
+                    );
+
+                    return (
+                      <div className="lg:col-span-7 rounded-xl border border-[#E2DDD1] bg-white p-6 space-y-5 dark:border-[#263539] dark:bg-[#162124]">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2DDD1] pb-4 dark:border-[#263539]">
+                          <div className="flex items-center gap-2.5">
+                            <CreditCard className="h-5 w-5 text-[#356F70] dark:text-[#7BC0C2]" />
+                            <div>
+                              <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
+                                Tagihan &amp; Pembayaran Pasca-Persetujuan
+                              </p>
+                              <h2 className="font-display text-2xl font-semibold">
+                                Transaksi {trackedResult.rental.rentalCode}
+                              </h2>
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                setReceiptModalData({
+                                  bookingCode: trackedResult.bookingCode,
+                                  rentalCode: trackedResult.rental.rentalCode,
+                                  customerName: trackedResult.customerName,
+                                  customerPhone: trackedResult.customerPhone || undefined,
+                                  organizationName: trackedResult.organizationName || undefined,
+                                  startDate: trackedResult.rental.startDate || trackedResult.startDate,
+                                  endDate: trackedResult.rental.endDate || trackedResult.endDate,
+                                  expectedReturnDate:
+                                    trackedResult.rental.expectedReturnDate ||
+                                    trackedResult.returnDeadline,
+                                  actualReturnDate: trackedResult.rental.actualReturnDate,
+                                  paymentStatus: trackedResult.rental.paymentStatus,
+                                  subtotalAmount:
+                                    trackedResult.rental.subtotalAmount ??
+                                    trackerBaseTotal,
+                                  lateFee: trackerEffectiveLate,
+                                  lateDays: trackerOverdueDays,
+                                  lateRatePerDay: trackerLateRate,
+                                  damageFee: trackedResult.rental.damageFee ?? 0,
+                                  additionalCharges:
+                                    trackedResult.rental.additionalCharges ?? 0,
+                                  discountAmount: trackedResult.rental.discountAmount ?? 0,
+                                  estimatedDeposit: trackedResult.estimatedDeposit ?? 0,
+                                  totalAmount: effectiveTotalBill,
+                                  paidAmount: trackedResult.rental.paidAmount,
+                                  items: (trackedResult.items || []).map((it: any) => ({
+                                    productName: it.productName,
+                                    sku: it.sku,
+                                    quantity: it.quantity,
+                                    dailyRate: it.dailyRate,
+                                    subtotal: it.subtotal,
+                                  })),
+                                  payments: trackedResult.payments || [],
+                                })
+                              }
+                            >
+                              <Printer className="h-3.5 w-3.5" />
+                              Cetak Kwitansi
+                            </Button>
+                            {(() => {
+                              const pst = getPaymentStatusPresentation(
+                                trackedResult.rental.paymentStatus
+                              );
+                              return (
+                                <span
+                                  className={`inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-semibold ${pst.classes}`}
+                                >
+                                  {pst.label}
+                                </span>
+                              );
+                            })()}
                           </div>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() =>
-                              setReceiptModalData({
-                                bookingCode: trackedResult.bookingCode,
-                                rentalCode: trackedResult.rental.rentalCode,
-                                customerName: trackedResult.customerName,
-                                customerPhone: trackedResult.customerPhone || undefined,
-                                organizationName: trackedResult.organizationName || undefined,
-                                startDate: trackedResult.rental.startDate || trackedResult.startDate,
-                                endDate: trackedResult.rental.endDate || trackedResult.endDate,
-                                expectedReturnDate:
-                                  trackedResult.rental.expectedReturnDate ||
-                                  trackedResult.returnDeadline,
-                                actualReturnDate: trackedResult.rental.actualReturnDate,
-                                paymentStatus: trackedResult.rental.paymentStatus,
-                                subtotalAmount:
-                                  trackedResult.rental.subtotalAmount ??
-                                  trackedResult.estimatedTotal,
-                                lateFee: trackedResult.rental.lateFee ?? 0,
-                                damageFee: trackedResult.rental.damageFee ?? 0,
-                                additionalCharges:
-                                  trackedResult.rental.additionalCharges ?? 0,
-                                discountAmount: trackedResult.rental.discountAmount ?? 0,
-                                estimatedDeposit: trackedResult.estimatedDeposit ?? 0,
-                                totalAmount: trackedResult.rental.totalAmount,
-                                paidAmount: trackedResult.rental.paidAmount,
-                                items: (trackedResult.items || []).map((it: any) => ({
-                                  productName: it.productName,
-                                  sku: it.sku,
-                                  quantity: it.quantity,
-                                  dailyRate: it.dailyRate,
-                                  subtotal: it.subtotal,
-                                })),
-                                payments: trackedResult.payments || [],
-                              })
-                            }
-                          >
-                            <Printer className="h-3.5 w-3.5" />
-                            Cetak Kwitansi
-                          </Button>
-                          {(() => {
-                            const pst = getPaymentStatusPresentation(
-                              trackedResult.rental.paymentStatus
-                            );
-                            return (
-                              <span
-                                className={`inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-semibold ${pst.classes}`}
-                              >
-                                {pst.label}
-                              </span>
-                            );
-                          })()}
-                        </div>
-                      </div>
 
-                      {(() => {
-                        const totalBill = trackedResult.rental.totalAmount;
-                        const paid = trackedResult.rental.paidAmount;
-                        const remaining = Math.max(0, totalBill - paid);
-                        const minDpPercent = trackedResult.policy?.minDpPercent ?? 50;
-                        const minDpAmount = Math.round(totalBill * (minDpPercent / 100));
-                        const pendingPayment = (trackedResult.payments || []).find(
-                          (p: any) => p.status === 'PENDING'
-                        );
-
-                        return (
-                          <>
+                        <>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-xl border border-[#E2DDD1] bg-[#F4F2EC] p-4 dark:border-[#263539] dark:bg-[#1D2B2E]">
                               <div>
                                 <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
-                                  Total Tagihan
+                                  {trackerEffectiveLate > 0
+                                    ? 'Estimasi Total + Denda'
+                                    : 'Total Tagihan'}
                                 </p>
                                 <p className="mt-0.5 font-mono-tabular text-lg font-bold">
-                                  {formatIDR(totalBill)}
+                                  {formatIDR(effectiveTotalBill)}
                                 </p>
+                                {trackerEffectiveLate > 0 ? (
+                                  <p className="mt-0.5 text-[11px] font-medium text-[#8B2B2B] dark:text-[#F0AAAA]">
+                                    Sewa {formatIDR(trackerBaseTotal)} + Denda{' '}
+                                    {formatIDR(trackerEffectiveLate)} ({trackerOverdueDays} hr ×{' '}
+                                    {formatIDR(trackerLateRate)})
+                                  </p>
+                                ) : null}
                               </div>
                               <div>
                                 <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
-                                  Sudah Diverifikasi
+                                  Sudah Dibayar
                                 </p>
                                 <p className="mt-0.5 font-mono-tabular text-lg font-bold text-[#1E5643] dark:text-[#9FD8C0]">
                                   {formatIDR(paid)}
@@ -3614,10 +4020,24 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                                   Sisa Tagihan
                                 </p>
                                 <p className="mt-0.5 font-mono-tabular text-lg font-bold text-[#9B7542] dark:text-[#D8C6A2]">
-                                  {formatIDR(remaining)}
+                                  {formatIDR(effectiveRemaining)}
                                 </p>
                               </div>
                             </div>
+
+                            {trackerIsOverdue && trackerAccruedLate > 0 ? (
+                              <div className="flex items-start gap-2.5 rounded-xl border border-[#E4BEBE] bg-[#F7E5E5]/70 p-3.5 text-xs text-[#8B2B2B] dark:border-[#693232] dark:bg-[#3A1C1C]/60 dark:text-[#F0AAAA]">
+                                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                                <p className="leading-relaxed">
+                                  Masa pengembalian telah terlewati{' '}
+                                  <strong>{trackerOverdueDays} hari</strong> (batas kembali{' '}
+                                  {formatDateID(trackerDeadline)}). Estimasi denda keterlambatan{' '}
+                                  <strong>{formatIDR(trackerLateRate)}/hari</strong> (
+                                  {formatIDR(trackerAccruedLate)}) akan difinalisasi oleh admin saat
+                                  barang diterima kembali di studio.
+                                </p>
+                              </div>
+                            ) : null}
 
                             {/* Official Transfer, Dynamic QRIS & COD Details */}
                             <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
@@ -4038,6 +4458,16 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                                 </Button>
                               </form>
                               )
+                            ) : trackerIsOverdue && trackerAccruedLate > 0 ? (
+                              <div className="rounded-lg border border-[#E4BEBE] bg-[#F7E5E5] p-3.5 text-xs font-medium text-[#8B2B2B] dark:border-[#693232] dark:bg-[#3A1C1C] dark:text-[#F0AAAA]">
+                                Biaya sewa awal sudah dibayar, namun terdapat estimasi denda
+                                keterlambatan sebesar{' '}
+                                <span className="font-mono-tabular font-bold">
+                                  {formatIDR(trackerAccruedLate)}
+                                </span>{' '}
+                                ({trackerOverdueDays} hari × {formatIDR(trackerLateRate)}/hari).
+                                Segera kembalikan perlengkapan ke studio untuk penyelesaian akhir.
+                              </div>
                             ) : (
                               <div className="rounded-lg border border-[#B6D7C9] bg-[#E3EFEA] p-3.5 text-xs font-medium text-[#1E5643] dark:border-[#295948] dark:bg-[#163128] dark:text-[#9FD8C0]">
                                 Tagihan sewa sudah lunas. Ambil perlengkapan pada{' '}
@@ -4047,11 +4477,10 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                                 dengan membawa kartu identitas asli.
                               </div>
                             )}
-                          </>
-                        );
-                      })()}
-                    </div>
-                  )}
+                        </>
+                      </div>
+                    );
+                  })()}
               </div>
             ) : null}
           </div>
@@ -4111,18 +4540,63 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               const allBookings = myData?.bookings || [];
               const directRentals = (myData?.rentals || []).filter((r) => !r.bookingId);
               const q = historySearch.trim().toLowerCase();
+              const todayWIB = getTodayWIB();
+              const lateRatePerDay = policy?.lateFeePerDay ?? 25000;
 
               const unifiedCards = [
                 ...allBookings.map((b) => {
-                  const rentalStatus = b.rental?.status;
-                  const group =
-                    b.status === 'PENDING'
+                  const rentalStatus = b.rental?.status || null;
+                  const deadline = b.rental?.expectedReturnDate || b.returnDeadline || b.endDate;
+                  const isCancelled =
+                    b.status === 'CANCELLED' ||
+                    b.status === 'REJECTED' ||
+                    rentalStatus === 'CANCELLED';
+                  const isCompleted = rentalStatus === 'COMPLETED';
+                  const isPending = b.status === 'PENDING';
+                  const isOverdue =
+                    !isCompleted &&
+                    !isCancelled &&
+                    !isPending &&
+                    (rentalStatus === 'OVERDUE' ||
+                      ((rentalStatus === 'ONGOING' ||
+                        (!rentalStatus && b.status === 'CONVERTED')) &&
+                        Boolean(deadline) &&
+                        deadline < todayWIB));
+
+                  const group: 'PENDING' | 'ACTIVE' | 'OVERDUE' | 'COMPLETED' | 'CANCELLED' =
+                    isPending
                       ? 'PENDING'
-                      : b.status === 'CANCELLED' || b.status === 'REJECTED' || rentalStatus === 'CANCELLED'
+                      : isCancelled
                       ? 'CANCELLED'
-                      : rentalStatus === 'COMPLETED'
+                      : isCompleted
                       ? 'COMPLETED'
+                      : isOverdue
+                      ? 'OVERDUE'
                       : 'ACTIVE';
+
+                  const rawTotalAmount = b.rental?.totalAmount ?? b.estimatedTotal ?? 0;
+                  const paidAmount = b.rental?.paidAmount ?? 0;
+                  const recordedLateFee = b.rental?.lateFee ?? 0;
+                  const overdueDays = isOverdue
+                    ? computeOverdueDays(deadline, todayWIB)
+                    : recordedLateFee > 0
+                    ? Math.max(
+                        1,
+                        computeOverdueDays(deadline, b.rental?.actualReturnDate || todayWIB) ||
+                          Math.round(recordedLateFee / lateRatePerDay)
+                      )
+                    : 0;
+                  const accruedLateFee =
+                    isOverdue && recordedLateFee === 0 ? overdueDays * lateRatePerDay : 0;
+                  const effectiveLateFee =
+                    recordedLateFee > 0 ? recordedLateFee : accruedLateFee;
+                  const baseTotal =
+                    recordedLateFee > 0
+                      ? Math.max(0, rawTotalAmount - recordedLateFee)
+                      : rawTotalAmount;
+                  const effectiveTotal = baseTotal + effectiveLateFee;
+                  const effectiveRemaining = Math.max(0, effectiveTotal - paidAmount);
+
                   return {
                     key: `B-${b.id}`,
                     bookingCode: b.bookingCode,
@@ -4132,52 +4606,101 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                     customerPhone: b.customerPhone,
                     organizationName: b.organizationName,
                     status: b.status,
-                    rentalStatus: b.rental?.status || null,
+                    rentalStatus,
                     paymentStatus: b.rental?.paymentStatus || null,
                     startDate: b.startDate,
                     endDate: b.endDate,
                     pickupDate: b.pickupDate,
-                    returnDeadline: b.returnDeadline,
-                    totalAmount: b.rental?.totalAmount ?? b.estimatedTotal,
-                    paidAmount: b.rental?.paidAmount ?? 0,
+                    returnDeadline: deadline,
+                    totalAmount: rawTotalAmount,
+                    baseTotal,
+                    overdueDays,
+                    effectiveLateFee,
+                    effectiveTotal,
+                    paidAmount,
+                    effectiveRemaining,
+                    isOverdue,
                     items: b.items || [],
                     payments: b.payments || [],
                     group,
                     canPay:
                       (b.status === 'APPROVED' || b.status === 'CONVERTED') &&
-                      b.rental &&
-                      Math.max(0, b.rental.totalAmount - b.rental.paidAmount) > 0,
+                      Boolean(b.rental) &&
+                      Math.max(0, rawTotalAmount - paidAmount) > 0,
                     canCancel: b.status === 'PENDING',
                   };
                 }),
-                ...directRentals.map((r) => ({
-                  key: `R-${r.id}`,
-                  bookingCode: null,
-                  rentalCode: r.rentalCode,
-                  rentalObj: r,
-                  customerName: r.customerName || appUser?.fullName || 'Pelanggan',
-                  customerPhone: r.customerPhone || appUser?.phone || undefined,
-                  organizationName: r.organizationName || appUser?.organizationName || undefined,
-                  status: r.status,
-                  rentalStatus: r.status,
-                  paymentStatus: r.paymentStatus,
-                  startDate: r.startDate,
-                  endDate: r.endDate,
-                  pickupDate: r.startDate,
-                  returnDeadline: r.expectedReturnDate,
-                  totalAmount: r.totalAmount,
-                  paidAmount: r.paidAmount,
-                  items: r.items || [],
-                  payments: r.payments || [],
-                  group:
-                    r.status === 'COMPLETED'
+                ...directRentals.map((r) => {
+                  const isCancelled = r.status === 'CANCELLED';
+                  const isCompleted = r.status === 'COMPLETED';
+                  const deadline = r.expectedReturnDate || r.endDate;
+                  const isOverdue =
+                    !isCompleted &&
+                    !isCancelled &&
+                    (r.status === 'OVERDUE' ||
+                      (r.status === 'ONGOING' && Boolean(deadline) && deadline < todayWIB));
+                  const group: 'PENDING' | 'ACTIVE' | 'OVERDUE' | 'COMPLETED' | 'CANCELLED' =
+                    isCompleted
                       ? 'COMPLETED'
-                      : r.status === 'CANCELLED'
+                      : isCancelled
                       ? 'CANCELLED'
-                      : 'ACTIVE',
-                  canPay: false,
-                  canCancel: false,
-                })),
+                      : isOverdue
+                      ? 'OVERDUE'
+                      : 'ACTIVE';
+
+                  const rawTotalAmount = r.totalAmount ?? 0;
+                  const paidAmount = r.paidAmount ?? 0;
+                  const recordedLateFee = r.lateFee ?? 0;
+                  const overdueDays = isOverdue
+                    ? computeOverdueDays(deadline, todayWIB)
+                    : recordedLateFee > 0
+                    ? Math.max(
+                        1,
+                        computeOverdueDays(deadline, r.actualReturnDate || todayWIB) ||
+                          Math.round(recordedLateFee / lateRatePerDay)
+                      )
+                    : 0;
+                  const accruedLateFee =
+                    isOverdue && recordedLateFee === 0 ? overdueDays * lateRatePerDay : 0;
+                  const effectiveLateFee =
+                    recordedLateFee > 0 ? recordedLateFee : accruedLateFee;
+                  const baseTotal =
+                    recordedLateFee > 0
+                      ? Math.max(0, rawTotalAmount - recordedLateFee)
+                      : rawTotalAmount;
+                  const effectiveTotal = baseTotal + effectiveLateFee;
+                  const effectiveRemaining = Math.max(0, effectiveTotal - paidAmount);
+
+                  return {
+                    key: `R-${r.id}`,
+                    bookingCode: null,
+                    rentalCode: r.rentalCode,
+                    rentalObj: r,
+                    customerName: r.customerName || appUser?.fullName || 'Pelanggan',
+                    customerPhone: r.customerPhone || appUser?.phone || undefined,
+                    organizationName: r.organizationName || appUser?.organizationName || undefined,
+                    status: r.status,
+                    rentalStatus: r.status,
+                    paymentStatus: r.paymentStatus,
+                    startDate: r.startDate,
+                    endDate: r.endDate,
+                    pickupDate: r.startDate,
+                    returnDeadline: deadline,
+                    totalAmount: rawTotalAmount,
+                    baseTotal,
+                    overdueDays,
+                    effectiveLateFee,
+                    effectiveTotal,
+                    paidAmount,
+                    effectiveRemaining,
+                    isOverdue,
+                    items: r.items || [],
+                    payments: r.payments || [],
+                    group,
+                    canPay: false,
+                    canCancel: false,
+                  };
+                }),
               ];
 
               const filteredCards = unifiedCards.filter((card) => {
@@ -4195,7 +4718,11 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
 
               const countPending = unifiedCards.filter((c) => c.group === 'PENDING').length;
               const countActive = unifiedCards.filter((c) => c.group === 'ACTIVE').length;
+              const countOverdue = unifiedCards.filter((c) => c.group === 'OVERDUE').length;
               const countDone = unifiedCards.filter((c) => c.group === 'COMPLETED').length;
+              const totalOverdueFeeAccrued = unifiedCards
+                .filter((c) => c.group === 'OVERDUE')
+                .reduce((sum, c) => sum + c.effectiveLateFee, 0);
 
               const handleRentAgain = (items: any[]) => {
                 let added = 0;
@@ -4234,9 +4761,9 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               return (
                 <div className="space-y-5">
                   {/* Compact Summary Stats */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="rounded-xl border border-[#E2DDD1] bg-white px-4 py-3.5 dark:border-[#243438] dark:bg-[#152124]">
-                      <p className="text-xs text-[#667578] dark:text-[#8B9A9D]">Total Riwayat</p>
+                      <p className="text-xs text-[#667578] dark:text-[#8B9A9D]">Total Transaksi</p>
                       <p className="mt-1 font-mono-tabular text-2xl font-bold">
                         {unifiedCards.length}
                       </p>
@@ -4249,6 +4776,41 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                         {countPending + countActive}
                       </p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setHistoryFilter('OVERDUE')}
+                      className={`rounded-xl border px-4 py-3.5 text-left transition-colors cursor-pointer ${
+                        countOverdue > 0
+                          ? 'border-[#E4BEBE] bg-[#F7E5E5]/65 hover:bg-[#F7E5E5] dark:border-[#693232] dark:bg-[#3A1C1C]/60 dark:hover:bg-[#3A1C1C]'
+                          : 'border-[#E2DDD1] bg-white hover:bg-[#F7F5EF] dark:border-[#243438] dark:bg-[#152124]'
+                      }`}
+                    >
+                      <p
+                        className={`text-xs ${
+                          countOverdue > 0
+                            ? 'font-semibold text-[#8B2B2B] dark:text-[#F0AAAA]'
+                            : 'text-[#667578] dark:text-[#8B9A9D]'
+                        }`}
+                      >
+                        Lewat Masa Sewa
+                      </p>
+                      <div className="mt-1 flex items-baseline justify-between gap-2">
+                        <p
+                          className={`font-mono-tabular text-2xl font-bold ${
+                            countOverdue > 0
+                              ? 'text-[#8B2B2B] dark:text-[#F0AAAA]'
+                              : 'text-[#131F22] dark:text-[#F2F0EA]'
+                          }`}
+                        >
+                          {countOverdue}
+                        </p>
+                        {totalOverdueFeeAccrued > 0 ? (
+                          <span className="font-mono-tabular text-[11px] font-semibold text-[#8B2B2B] dark:text-[#F0AAAA]">
+                            +{formatIDR(totalOverdueFeeAccrued)} denda
+                          </span>
+                        ) : null}
+                      </div>
+                    </button>
                     <div className="rounded-xl border border-[#E2DDD1] bg-white px-4 py-3.5 dark:border-[#243438] dark:bg-[#152124]">
                       <p className="text-xs text-[#667578] dark:text-[#8B9A9D]">Sewa Selesai</p>
                       <p className="mt-1 font-mono-tabular text-2xl font-bold text-[#1E5643] dark:text-[#9FD8C0]">
@@ -4258,74 +4820,173 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                   </div>
 
                   {/* Filter Tabs + Search */}
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E2DDD1] bg-white p-1 dark:border-[#243438] dark:bg-[#152124]">
                       {[
                         { id: 'ALL', label: 'Semua' },
-                        { id: 'PENDING', label: 'Menunggu' },
-                        { id: 'ACTIVE', label: 'Siap Bayar / Aktif' },
+                        {
+                          id: 'PENDING',
+                          label: countPending > 0 ? `Menunggu (${countPending})` : 'Menunggu',
+                        },
+                        {
+                          id: 'ACTIVE',
+                          label:
+                            countActive > 0
+                              ? `Siap Bayar / Aktif (${countActive})`
+                              : 'Siap Bayar / Aktif',
+                        },
+                        {
+                          id: 'OVERDUE',
+                          label:
+                            countOverdue > 0
+                              ? `Lewat Masa Sewa (${countOverdue})`
+                              : 'Lewat Masa Sewa',
+                        },
                         { id: 'COMPLETED', label: 'Selesai' },
                         { id: 'CANCELLED', label: 'Dibatalkan' },
-                      ].map((t) => (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() =>
-                            setHistoryFilter(
-                              t.id as 'ALL' | 'PENDING' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
-                            )
-                          }
-                          className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                            historyFilter === t.id
-                              ? 'bg-[#1E5657] text-white dark:bg-[#4BA0A2] dark:text-[#0E1618]'
-                              : 'text-[#485659] hover:text-[#131F22] dark:text-[#BCC7C9]'
-                          }`}
-                        >
-                          {t.label}
-                        </button>
-                      ))}
+                      ].map((t) => {
+                        const isSelected = historyFilter === t.id;
+                        const isOverdueTab = t.id === 'OVERDUE';
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() =>
+                              setHistoryFilter(
+                                t.id as
+                                  | 'ALL'
+                                  | 'PENDING'
+                                  | 'ACTIVE'
+                                  | 'OVERDUE'
+                                  | 'COMPLETED'
+                                  | 'CANCELLED'
+                              )
+                            }
+                            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                              isSelected
+                                ? isOverdueTab
+                                  ? 'bg-[#8B2B2B] text-white dark:bg-[#B94A48] dark:text-white'
+                                  : 'bg-[#1E5657] text-white dark:bg-[#4BA0A2] dark:text-[#0E1618]'
+                                : isOverdueTab && countOverdue > 0
+                                ? 'text-[#8B2B2B] hover:bg-[#F7E5E5]/70 dark:text-[#F0AAAA] dark:hover:bg-[#3A1C1C]/60'
+                                : 'text-[#485659] hover:text-[#131F22] dark:text-[#BCC7C9]'
+                            }`}
+                          >
+                            {t.label}
+                          </button>
+                        );
+                      })}
                     </div>
 
-                    <div className="relative w-full md:w-72">
+                    <div className="relative w-full lg:w-72">
                       <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667578]" />
                       <Input
                         value={historySearch}
                         onChange={(e) => setHistorySearch(e.target.value)}
-                        placeholder="Cari kode atau nama barang..."
+                        placeholder="Cari kode booking atau nama barang..."
                         className="pl-9 h-9 text-xs"
                       />
                     </div>
                   </div>
 
+                  {/* Overdue Policy & Helper Banner */}
+                  {(historyFilter === 'OVERDUE' ||
+                    (historyFilter === 'ALL' && countOverdue > 0)) && (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[#E4BEBE] bg-[#F7E5E5]/70 px-4 py-3.5 text-xs text-[#6E1F1F] dark:border-[#693232] dark:bg-[#3A1C1C]/65 dark:text-[#F5C2C2]">
+                      <div className="flex items-start gap-2.5">
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                        <div className="space-y-0.5">
+                          <p className="font-semibold">
+                            Informasi Keterlambatan Pengembalian ({formatIDR(lateRatePerDay)}/hari)
+                          </p>
+                          <p className="leading-relaxed">
+                            Item yang melewati batas waktu pengembalian dikenakan tambahan denda
+                            keterlambatan <strong>{formatIDR(lateRatePerDay)} per hari</strong> dan
+                            otomatis ditambahkan pada total tagihan di bawah hingga barang
+                            dikembalikan ke studio.
+                          </p>
+                        </div>
+                      </div>
+                      {toWhatsAppUrl(
+                        '085848454265',
+                        `Halo Admin BUMB RENTAL, saya ingin mengonfirmasi pengembalian barang sewa atas nama ${appUser?.fullName || 'Pelanggan'}.`
+                      ) ? (
+                        <a
+                          href={
+                            toWhatsAppUrl(
+                              '085848454265',
+                              `Halo Admin BUMB RENTAL, saya ingin mengonfirmasi pengembalian barang sewa atas nama ${appUser?.fullName || 'Pelanggan'}.`
+                            ) || '#'
+                          }
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#D49A9A] bg-white px-3 py-1.5 text-xs font-semibold text-[#8B2B2B] hover:bg-[#FFF5F5] dark:border-[#7B4040] dark:bg-[#1E1313] dark:text-[#F5C2C2]"
+                        >
+                          <Phone className="h-3.5 w-3.5" />
+                          Hubungi Studio (WA)
+                        </a>
+                      ) : null}
+                    </div>
+                  )}
+
                   {/* History List */}
                   {loadingAccount ? (
                     <div className="rounded-xl border border-[#E2DDD1] bg-white p-8 text-center text-xs text-[#667578] dark:border-[#243438] dark:bg-[#152124]">
-                      Memuat riwayat sewa...
+                      Memuat riwayat sewa Anda...
                     </div>
                   ) : filteredCards.length === 0 ? (
                     <div className="rounded-xl border border-[#E2DDD1] bg-white p-10 text-center space-y-3 dark:border-[#243438] dark:bg-[#152124]">
                       <p className="text-sm font-semibold">
-                        Belum ada riwayat sewa pada filter ini
+                        {historyFilter === 'OVERDUE'
+                          ? 'Tidak ada sewa yang lewat masa pengembalian'
+                          : 'Belum ada riwayat sewa pada kategori ini'}
                       </p>
-                      <Button size="sm" onClick={() => setView('HOME')}>
-                        Lihat Katalog Perlengkapan
-                      </Button>
+                      <p className="text-xs text-[#667578] dark:text-[#8B9A9D]">
+                        {historyFilter === 'OVERDUE'
+                          ? 'Semua penyewaan Anda berada dalam jadwal pengembalian yang tepat waktu.'
+                          : 'Pilih perlengkapan dari katalog atau cari dengan kata kunci lain.'}
+                      </p>
+                      {historyFilter === 'OVERDUE' ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => setHistoryFilter('ALL')}
+                        >
+                          Lihat Semua Riwayat
+                        </Button>
+                      ) : (
+                        <Button size="sm" onClick={() => setView('HOME')}>
+                          Lihat Katalog Perlengkapan
+                        </Button>
+                      )}
                     </div>
                   ) : (
                     <div className="space-y-4">
                       {filteredCards.map((card) => {
-                        const mainBadge = card.rentalStatus
+                        const mainBadge = card.isOverdue
+                          ? {
+                              label:
+                                card.overdueDays > 0
+                                  ? `Lewat Masa Sewa (${card.overdueDays} hari)`
+                                  : 'Lewat Masa Sewa',
+                              classes:
+                                'bg-[#F7E5E5] text-[#8B2B2B] border-[#E4BEBE] dark:bg-[#3A1C1C] dark:text-[#F0AAAA] dark:border-[#693232]',
+                            }
+                          : card.rentalStatus
                           ? getRentalStatusPresentation(card.rentalStatus)
                           : getBookingStatusPresentation(card.status);
                         const payBadge = card.paymentStatus
                           ? getPaymentStatusPresentation(card.paymentStatus)
                           : null;
-                        const remaining = Math.max(0, card.totalAmount - card.paidAmount);
 
                         return (
                           <div
                             key={card.key}
-                            className="rounded-xl border border-[#E2DDD1] bg-white p-5 space-y-4 dark:border-[#243438] dark:bg-[#152124]"
+                            className={`rounded-xl border bg-white p-5 space-y-4 dark:bg-[#152124] ${
+                              card.isOverdue
+                                ? 'border-[#E4BEBE] dark:border-[#693232]'
+                                : 'border-[#E2DDD1] dark:border-[#243438]'
+                            }`}
                           >
                             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2DDD1] pb-3 dark:border-[#243438]">
                               <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -4336,13 +4997,27 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                                 ) : null}
                                 {card.rentalCode ? (
                                   <span className="font-mono-tabular text-xs font-semibold text-[#1E5657] dark:text-[#7BC0C2]">
-                                    · {card.rentalCode}
+                                    {card.bookingCode ? `· ${card.rentalCode}` : card.rentalCode}
                                   </span>
                                 ) : null}
                                 <span aria-hidden="true">·</span>
                                 <span className="tabular-nums text-[#667578] dark:text-[#8B9A9D]">
                                   Pakai {formatDateID(card.startDate)} – {formatDateID(card.endDate)}
                                 </span>
+                                {card.returnDeadline && card.group !== 'CANCELLED' ? (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span
+                                      className={`tabular-nums font-medium ${
+                                        card.isOverdue
+                                          ? 'text-[#8B2B2B] dark:text-[#F0AAAA]'
+                                          : 'text-[#667578] dark:text-[#8B9A9D]'
+                                      }`}
+                                    >
+                                      Batas kembali: {formatDateID(card.returnDeadline)}
+                                    </span>
+                                  </>
+                                ) : null}
                               </div>
 
                               <div className="flex flex-wrap items-center gap-2">
@@ -4393,28 +5068,65 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                               </div>
                             ) : null}
 
+                            {/* Overdue / Late Fee Breakdown Highlight */}
+                            {card.effectiveLateFee > 0 ? (
+                              <div className="rounded-lg border border-[#E4BEBE] bg-[#F7E5E5]/55 px-4 py-3 text-xs space-y-1.5 dark:border-[#693232] dark:bg-[#3A1C1C]/45">
+                                <div className="flex flex-wrap items-center justify-between gap-2 text-[#485659] dark:text-[#BCC7C9]">
+                                  <span>Biaya Sewa Awal</span>
+                                  <span className="font-mono-tabular font-medium text-[#131F22] dark:text-[#F2F0EA]">
+                                    {formatIDR(card.baseTotal)}
+                                  </span>
+                                </div>
+                                <div className="flex flex-wrap items-center justify-between gap-2 text-[#8B2B2B] dark:text-[#F0AAAA]">
+                                  <span>
+                                    + Denda Keterlambatan ({card.overdueDays} hari ×{' '}
+                                    {formatIDR(lateRatePerDay)}/hari)
+                                  </span>
+                                  <span className="font-mono-tabular font-semibold">
+                                    +{formatIDR(card.effectiveLateFee)}
+                                  </span>
+                                </div>
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E4BEBE]/80 pt-1.5 font-semibold text-[#131F22] dark:border-[#693232] dark:text-[#F2F0EA]">
+                                  <span>
+                                    {card.isOverdue
+                                      ? 'Total Tagihan (Termasuk Denda Berjalan)'
+                                      : 'Total Tagihan Akhir'}
+                                  </span>
+                                  <span className="font-mono-tabular text-sm font-bold text-[#8B2B2B] dark:text-[#F0AAAA]">
+                                    {formatIDR(card.effectiveTotal)}
+                                  </span>
+                                </div>
+                              </div>
+                            ) : null}
+
                             {/* Footer totals + proofs + quick actions */}
                             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E2DDD1] pt-3 dark:border-[#243438]">
                               <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
                                 <span>
-                                  Total:{' '}
-                                  <strong className="font-mono-tabular font-bold text-[#131F22] dark:text-[#F2F0EA]">
-                                    {formatIDR(card.totalAmount)}
+                                  {card.effectiveLateFee > 0 ? 'Total + Denda:' : 'Total Tagihan:'}{' '}
+                                  <strong
+                                    className={`font-mono-tabular font-bold ${
+                                      card.effectiveLateFee > 0
+                                        ? 'text-[#8B2B2B] dark:text-[#F0AAAA]'
+                                        : 'text-[#131F22] dark:text-[#F2F0EA]'
+                                    }`}
+                                  >
+                                    {formatIDR(card.effectiveTotal)}
                                   </strong>
                                 </span>
                                 {card.paidAmount > 0 ? (
                                   <span className="text-[#1E5643] dark:text-[#9FD8C0]">
-                                    Terbayar:{' '}
+                                    Sudah Dibayar:{' '}
                                     <strong className="font-mono-tabular">
                                       {formatIDR(card.paidAmount)}
                                     </strong>
                                   </span>
                                 ) : null}
-                                {card.rentalCode && remaining > 0 ? (
+                                {card.rentalCode && card.effectiveRemaining > 0 ? (
                                   <span className="text-[#A87B3E] dark:text-[#D8C39E]">
-                                    Sisa:{' '}
+                                    Sisa Tagihan:{' '}
                                     <strong className="font-mono-tabular">
-                                      {formatIDR(remaining)}
+                                      {formatIDR(card.effectiveRemaining)}
                                     </strong>
                                   </span>
                                 ) : null}
@@ -4447,7 +5159,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                                     onClick={() => handleCancelBooking(card.bookingCode)}
                                   >
                                     <XCircle className="h-3.5 w-3.5 text-[#8B2B2B]" />
-                                    Batalkan
+                                    Batalkan Pengajuan
                                   </Button>
                                 ) : null}
                                 {card.items.length > 0 &&
@@ -4481,8 +5193,10 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                                         actualReturnDate: card.rentalObj?.actualReturnDate,
                                         paymentStatus: card.paymentStatus || 'UNPAID',
                                         subtotalAmount:
-                                          card.rentalObj?.subtotalAmount ?? card.totalAmount,
-                                        lateFee: card.rentalObj?.lateFee ?? 0,
+                                          card.rentalObj?.subtotalAmount ?? card.baseTotal,
+                                        lateFee: card.effectiveLateFee,
+                                        lateDays: card.overdueDays,
+                                        lateRatePerDay,
                                         damageFee: card.rentalObj?.damageFee ?? 0,
                                         additionalCharges:
                                           card.rentalObj?.additionalCharges ?? 0,
@@ -4494,7 +5208,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                                           },
                                           0
                                         ),
-                                        totalAmount: card.totalAmount,
+                                        totalAmount: card.effectiveTotal,
                                         paidAmount: card.paidAmount,
                                         items: (card.items || []).map((it: any) => ({
                                           productName: it.productName,
@@ -4508,7 +5222,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                                     }
                                   >
                                     <Printer className="h-3.5 w-3.5" />
-                                    Kwitansi
+                                    Lihat Kwitansi
                                   </Button>
                                 ) : null}
                                 {card.bookingCode ? (
@@ -4522,8 +5236,23 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                                       window.scrollTo({ top: 0, behavior: 'smooth' });
                                     }}
                                   >
-                                    {card.canPay ? 'Bayar / Upload Bukti' : 'Detail'}
+                                    {card.canPay ? 'Bayar / Upload Bukti' : 'Lihat Detail'}
                                   </Button>
+                                ) : card.isOverdue ? (
+                                  <a
+                                    href={
+                                      toWhatsAppUrl(
+                                        '085848454265',
+                                        `Halo Admin BUMB RENTAL, saya ingin mengonfirmasi pengembalian & pelunasan sewa ${card.rentalCode || ''}.`
+                                      ) || '#'
+                                    }
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#8B2B2B] px-3 text-xs font-semibold text-white hover:bg-[#732222]"
+                                  >
+                                    <Phone className="h-3.5 w-3.5" />
+                                    Konfirmasi Pengembalian
+                                  </a>
                                 ) : null}
                               </div>
                             </div>
@@ -5093,23 +5822,11 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
       {/* Interactive Keranjang Sewa Drawer Modal */}
       <Dialog open={cartDrawerOpen} onOpenChange={setCartDrawerOpen}>
         <DialogContent className="max-w-lg p-6 max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <p className="text-xs font-semibold tracking-[0.12em] text-[#1E5657] uppercase dark:text-[#7BC0C2]">
-                  KERANJANG SEWA ({cart.reduce((a, b) => a + b.quantity, 0)} UNIT)
-                </p>
-                <DialogTitle className="mt-0.5">Daftar Perlengkapan Dipilih</DialogTitle>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCartDrawerOpen(false)}
-                aria-label="Tutup keranjang"
-                className="rounded-lg p-1.5 text-[#667578] hover:bg-[#EFECE4] cursor-pointer dark:hover:bg-[#1C2A2D]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+          <DialogHeader className="pr-8">
+            <p className="text-xs font-semibold tracking-[0.12em] text-[#1E5657] uppercase dark:text-[#7BC0C2]">
+              KERANJANG SEWA ({cart.reduce((a, b) => a + b.quantity, 0)} UNIT)
+            </p>
+            <DialogTitle className="mt-0.5">Daftar Perlengkapan Dipilih</DialogTitle>
           </DialogHeader>
 
           <div className="mt-4 space-y-4">
@@ -5273,7 +5990,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-2 pt-1">
                   <Button
                     type="button"
                     size="sm"
@@ -5284,6 +6001,49 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                     }}
                   >
                     Kosongkan
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      const days = Math.max(1, draftDays);
+                      const minDp = Math.ceil(
+                        (draftTotal * (policy?.minDpPercent ?? 50)) / 100
+                      );
+                      const lines = [
+                        '*ESTIMASI SEWA — BUMB RENTAL*',
+                        `Tanggal: ${formatDateID(startDate)} s/d ${formatDateID(endDate)} (${days} hari)`,
+                        '',
+                        ...cart.map(
+                          (c, idx) =>
+                            `${idx + 1}. ${c.product.name} (${c.quantity}×) — ${formatIDR(
+                              c.product.dailyRate * c.quantity * days
+                            )}`
+                        ),
+                        '',
+                        `Total Biaya Sewa: ${formatIDR(draftTotal)}`,
+                        `Estimasi DP (${policy?.minDpPercent ?? 50}%): ${formatIDR(minDp)}`,
+                        draftDeposit > 0
+                          ? `Estimasi Jaminan (Refundable): ${formatIDR(draftDeposit)}`
+                          : null,
+                      ]
+                        .filter((l): l is string => l !== null)
+                        .join('\n');
+                      void handleCopyText(lines, 'cart-estimate');
+                    }}
+                  >
+                    {copiedToken === 'cart-estimate' ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-[#1E5643]" />
+                        Tersalin
+                      </>
+                    ) : (
+                      <>
+                        <Share2 className="h-3.5 w-3.5" />
+                        Salin Estimasi
+                      </>
+                    )}
                   </Button>
                   <Button
                     type="button"

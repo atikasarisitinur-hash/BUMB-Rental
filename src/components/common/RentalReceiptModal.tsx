@@ -39,6 +39,8 @@ export interface RentalReceiptData {
   actualReturnDate?: string | null;
   subtotalAmount: number;
   lateFee?: number;
+  lateDays?: number;
+  lateRatePerDay?: number;
   damageFee?: number;
   additionalCharges?: number;
   discountAmount?: number;
@@ -231,19 +233,24 @@ export function RentalReceiptModal({
                 <span className="font-mono-tabular">{formatIDR(receipt.subtotalAmount)}</span>
               </div>
               {(receipt.lateFee || 0) > 0 ? (
-                <div className="flex justify-between text-[#8B2B2B]">
-                  <span>Denda keterlambatan</span>
-                  <span className="font-mono-tabular">{formatIDR(receipt.lateFee || 0)}</span>
+                <div className="flex justify-between gap-2 text-[#8B2B2B] dark:text-[#F0AAAA]">
+                  <span>
+                    Denda keterlambatan
+                    {(receipt.lateDays || 0) > 0
+                      ? ` (${receipt.lateDays} hr × ${formatIDR(receipt.lateRatePerDay ?? 25000)})`
+                      : ''}
+                  </span>
+                  <span className="font-mono-tabular shrink-0">{formatIDR(receipt.lateFee || 0)}</span>
                 </div>
               ) : null}
               {extraCharges > 0 ? (
-                <div className="flex justify-between text-[#8B2B2B]">
+                <div className="flex justify-between text-[#8B2B2B] dark:text-[#F0AAAA]">
                   <span>Biaya rusak / tambahan</span>
                   <span className="font-mono-tabular">{formatIDR(extraCharges)}</span>
                 </div>
               ) : null}
               {(receipt.discountAmount || 0) > 0 ? (
-                <div className="flex justify-between text-[#1E5643]">
+                <div className="flex justify-between text-[#1E5643] dark:text-[#9FD8C0]">
                   <span>Diskon</span>
                   <span className="font-mono-tabular">
                     -{formatIDR(receipt.discountAmount || 0)}
@@ -255,7 +262,7 @@ export function RentalReceiptModal({
                 <span className="font-mono-tabular">{formatIDR(receipt.totalAmount)}</span>
               </div>
               <div className="flex justify-between text-[#1E5657] dark:text-[#7BC0C2] print:text-[#1E5657]">
-                <span>Sudah dibayar (Tercatat)</span>
+                <span>Sudah dibayar</span>
                 <span className="font-mono-tabular font-semibold">
                   {formatIDR(receipt.paidAmount)}
                 </span>

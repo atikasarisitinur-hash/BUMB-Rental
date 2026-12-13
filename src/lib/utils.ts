@@ -31,6 +31,17 @@ export function computeDaysInclusive(start: string, end: string): number {
   return Math.max(1, Math.round((e - s) / 86400000) + 1);
 }
 
+export function computeOverdueDays(
+  deadlineStr?: string | null,
+  referenceDateStr: string = getTodayWIB()
+): number {
+  if (!deadlineStr) return 0;
+  const dl = new Date(`${deadlineStr.slice(0, 10)}T00:00:00Z`).getTime();
+  const ref = new Date(`${referenceDateStr.slice(0, 10)}T00:00:00Z`).getTime();
+  if (Number.isNaN(dl) || Number.isNaN(ref) || ref <= dl) return 0;
+  return Math.max(0, Math.round((ref - dl) / 86400000));
+}
+
 export function normalizeIndonesianPhone(raw: string): string {
   const cleaned = (raw || '').replace(/[\s\-().]/g, '');
   if (cleaned.startsWith('+62')) {
@@ -106,7 +117,7 @@ export function getRentalStatusPresentation(status: string): StatusPresentation 
   switch (status) {
     case 'CONFIRMED':
       return {
-        label: 'Terkonfirmasi · Belum keluar',
+        label: 'Siap diambil · Belum keluar',
         classes:
           'bg-[#F5ECD8] text-[#6B4E1B] border-[#D8C6A2] dark:bg-[#3A2E19] dark:text-[#EAD8B1] dark:border-[#68522B]',
       };
@@ -118,7 +129,7 @@ export function getRentalStatusPresentation(status: string): StatusPresentation 
       };
     case 'OVERDUE':
       return {
-        label: 'Terlambat',
+        label: 'Lewat masa sewa',
         classes:
           'bg-[#F7E5E5] text-[#8B2B2B] border-[#E4BEBE] dark:bg-[#3A1C1C] dark:text-[#F0AAAA] dark:border-[#693232]',
       };
@@ -140,6 +151,11 @@ export function getRentalStatusPresentation(status: string): StatusPresentation 
 export function getPaymentStatusPresentation(status: string): StatusPresentation {
   switch (status) {
     case 'PAID':
+      return {
+        label: 'Lunas',
+        classes:
+          'bg-[#E3EFEA] text-[#1E5643] border-[#B6D7C9] dark:bg-[#163128] dark:text-[#9FD8C0] dark:border-[#295948]',
+      };
     case 'RECORDED':
       return {
         label: 'Tercatat',
@@ -148,13 +164,13 @@ export function getPaymentStatusPresentation(status: string): StatusPresentation
       };
     case 'PARTIAL':
       return {
-        label: 'Parsial',
+        label: 'Dibayar Sebagian (DP)',
         classes:
           'bg-[#E4EDF4] text-[#295375] border-[#BDD3E5] dark:bg-[#1B2D3D] dark:text-[#9EC6E6] dark:border-[#304E69]',
       };
     case 'PENDING':
       return {
-        label: 'Menunggu',
+        label: 'Menunggu Verifikasi',
         classes:
           'bg-[#F5ECD8] text-[#6B4E1B] border-[#D8C6A2] dark:bg-[#3A2E19] dark:text-[#EAD8B1] dark:border-[#68522B]',
       };
@@ -166,7 +182,7 @@ export function getPaymentStatusPresentation(status: string): StatusPresentation
       };
     default:
       return {
-        label: 'Belum dicatat',
+        label: 'Belum Dibayar',
         classes:
           'bg-[#ECEAE3] text-[#516063] border-[#D6D1C4] dark:bg-[#232D30] dark:text-[#A9B5B7] dark:border-[#39474B]',
       };
