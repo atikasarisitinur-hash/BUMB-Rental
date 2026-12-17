@@ -32,7 +32,9 @@ import {
   Search,
   Share2,
   ShieldCheck,
+  Shirt,
   ShoppingBag,
+  Star,
   Sun,
   Trash2,
   Upload,
@@ -1486,75 +1488,192 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
         {view === 'HOME' && (
           <div className="w-full px-4 py-6 sm:px-6 lg:px-8 xl:px-10 space-y-8">
             {/* STATEMENT HERO BANNER */}
-            <section className="overflow-hidden rounded-xl border border-[#C6D6D3] bg-gradient-to-br from-[#DCE8E6] via-[#E6EEEC] to-[#EFECE4] shadow-xs dark:border-[#2A4244] dark:from-[#172B2D] dark:via-[#152427] dark:to-[#1C2A2D]">
-              <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                <div className="lg:col-span-7 flex flex-col justify-center p-6 sm:p-8 lg:p-10">
-                  <p className="text-xs font-semibold tracking-[0.14em] text-[#1E5657] uppercase dark:text-[#89CBCB]">
-                    BUMB RENTAL · SEMARANG
-                  </p>
-                  <h1 className="mt-2 font-display text-3xl sm:text-4xl lg:text-[44px] font-semibold leading-[1.08] text-[#131F22] text-balance dark:text-[#F2F0EA]">
-                    Sewa busana &amp; perlengkapan acara dengan praktis.
-                  </h1>
-                  <p className="mt-2.5 max-w-2xl text-sm sm:text-base text-[#3D4C4F] dark:text-[#BCC7C9]">
-                    Kostum, pakaian formal &amp; kasual, properti, lighting, dan geber siap pakai untuk berbagai acara.
-                  </p>
+            <section className="relative overflow-hidden rounded-2xl border border-[#E4D5C9] bg-[#F3EAE2] shadow-xs dark:border-[#3A2E29]">
+              {/* Desktop Full-Bleed Visual Layer (cropped cleanly below baked-in top nav) */}
+              <img
+                src="/assets/aistudio/BUMB_Rental__Theatre_Costume_Collection_811566e2.png"
+                alt="BUMB Rental — Model mengenakan Kebaya Merah Muda dan Jaket Denim koleksi Teater BUIH FEB UNDIP"
+                referrerPolicy="no-referrer"
+                className="pointer-events-none hidden lg:block select-none absolute right-0 bottom-0 h-[115.5%] w-full object-cover object-bottom"
+              />
 
-                  {/* Search & CTA */}
-                  <div className="mt-5 flex flex-col sm:flex-row gap-3 max-w-2xl">
-                    <div className="relative flex-1">
-                      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#667578]" />
-                      <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Cari kostum, busana, properti, lighting..."
-                        className="h-11 w-full rounded-lg border border-[#C7D4D1] bg-white pl-10 pr-4 text-sm text-[#131F22] placeholder:text-[#667578] focus:outline-none focus:ring-2 focus:ring-[#1E5657] dark:border-[#324D4F] dark:bg-[#121D1F] dark:text-[#F2F0EA]"
-                      />
+              {/* Seamless Left Cream-Blush Editorial Mask covering baked-in left text */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none hidden lg:block absolute inset-y-0 left-0 w-[48%] bg-gradient-to-r from-[#F3EAE2] from-72% via-[#F3EAE2]/90 via-86% to-transparent"
+              />
+
+              {/* Subtle Bottom-Left Sage Silk Ribbon & Sparkle Vector Accent */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 280 150"
+                className="pointer-events-none hidden lg:block absolute bottom-0 left-0 h-36 w-64 opacity-85"
+                fill="none"
+              >
+                <path
+                  d="M-10 38 C55 62, 118 98, 225 150 L-10 150 Z"
+                  fill="#9CBAB6"
+                  fillOpacity="0.65"
+                />
+                <path
+                  d="M-10 66 C48 92, 110 120, 175 150 L-10 150 Z"
+                  fill="#87A9A4"
+                  fillOpacity="0.5"
+                />
+                <path
+                  d="M12 110 C55 96, 84 114, 108 142"
+                  stroke="#C98D8F"
+                  strokeWidth="1.2"
+                  strokeOpacity="0.7"
+                />
+                <path
+                  d="M36 96 L39 107 L50 110 L39 113 L36 124 L33 113 L22 110 L33 107 Z"
+                  fill="#C98D8F"
+                  fillOpacity="0.85"
+                />
+              </svg>
+
+              {/* Main Interactive Layer */}
+              <div className="relative z-10 flex flex-col justify-between lg:min-h-[500px] lg:h-[clamp(490px,48vw,650px)]">
+                <div className="flex-1 flex flex-col justify-center p-6 sm:p-8 lg:px-12 lg:py-10">
+                  <div className="max-w-lg lg:max-w-[43%] space-y-4">
+                    <div className="flex items-center gap-3">
+                      <p className="text-[11px] font-semibold tracking-[0.22em] text-[#3A2318] uppercase">
+                        RENT &middot; CREATE &middot; PERFORM
+                      </p>
+                      <span className="h-px w-14 bg-[#7B5D4E]/60" aria-hidden="true" />
                     </div>
-                    <Button
-                      size="lg"
-                      onClick={() =>
-                        document
-                          .getElementById('katalog-section')
-                          ?.scrollIntoView({ behavior: 'smooth' })
-                      }
-                    >
-                      Pilih Perlengkapan
-                    </Button>
-                  </div>
 
-                  {/* Quick shortcut actions for users */}
-                  <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-[#485659] dark:text-[#BCC7C9]">
-                    <span className="tabular-nums">
-                      <strong className="font-semibold text-[#131F22] dark:text-[#F2F0EA]">
-                        {products.length}+
-                      </strong>{' '}
-                      koleksi siap sewa
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>DP {policy?.minDpPercent ?? 50}%, Lunas, atau COD</span>
-                    <span aria-hidden="true">·</span>
-                    <button
-                      type="button"
-                      onClick={() => setView('HISTORY')}
-                      className="font-semibold text-[#1E5657] hover:underline cursor-pointer dark:text-[#7BC0C2]"
-                    >
-                      Riwayat sewa →
-                    </button>
+                    <div className="relative inline-block">
+                      <h1 className="font-display text-5xl sm:text-6xl xl:text-[72px] font-bold tracking-[0.02em] leading-[0.88] text-[#3A2318]">
+                        BUMB
+                      </h1>
+                      <span className="block font-display italic font-medium text-5xl sm:text-6xl xl:text-[68px] leading-[0.9] text-[#C98D8F] pl-8 sm:pl-12">
+                        Rental
+                      </span>
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 80 80"
+                        className="pointer-events-none absolute -top-3 -right-9 h-16 w-16 text-[#3A2318]"
+                        fill="none"
+                      >
+                        <path
+                          d="M14 68 C46 58, 60 36, 56 18"
+                          stroke="currentColor"
+                          strokeWidth="1.2"
+                          strokeOpacity="0.65"
+                        />
+                        <path
+                          d="M56 6 L59.5 16.5 L70 20 L59.5 23.5 L56 34 L52.5 23.5 L42 20 L52.5 16.5 Z"
+                          fill="currentColor"
+                        />
+                      </svg>
+                    </div>
+
+                    <p className="max-w-md text-sm sm:text-[15px] leading-relaxed text-[#4E382D]">
+                      Sewa kostum, busana, dan perlengkapan untuk setiap pertunjukan dan kegiatan
+                      kreatifmu.
+                    </p>
+
+                    {/* Primary CTA + Quick Search */}
+                    <div className="pt-1 flex flex-col sm:flex-row sm:items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          document
+                            .getElementById('katalog-section')
+                            ?.scrollIntoView({ behavior: 'smooth' })
+                        }
+                        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#3A2318] px-6 text-sm font-semibold text-[#F7F1EB] shadow-xs transition-colors hover:bg-[#4F3122] cursor-pointer"
+                      >
+                        <span>Jelajahi Koleksi</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </button>
+
+                      <div className="relative flex-1 min-w-[200px]">
+                        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7A6154]" />
+                        <input
+                          type="text"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder="Cari kostum, kebaya, denim..."
+                          className="h-11 w-full rounded-full border border-[#DECFC4] bg-white/90 pl-9 pr-4 text-xs text-[#3A2318] placeholder:text-[#866E60] focus:outline-none focus:ring-2 focus:ring-[#3A2318]/40"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium text-[#5A4236]">
+                      <span className="tabular-nums">
+                        <strong className="font-semibold text-[#3A2318]">{products.length}+</strong>{' '}
+                        koleksi siap sewa
+                      </span>
+                      <span aria-hidden="true">&middot;</span>
+                      <span>DP {policy?.minDpPercent ?? 50}%, Lunas, atau COD</span>
+                      <span aria-hidden="true">&middot;</span>
+                      <button
+                        type="button"
+                        onClick={() => setView('HISTORY')}
+                        className="font-semibold text-[#3A2318] underline decoration-[#C98D8F] underline-offset-4 hover:text-[#7D4648] cursor-pointer"
+                      >
+                        Riwayat sewa &rarr;
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                <div className="lg:col-span-5 relative min-h-[220px] lg:min-h-full border-t lg:border-t-0 lg:border-l border-[#C6D6D3] dark:border-[#2A4244]">
-                  <img
-                    src="/src/assets/images/hero_bumb_studio_1797150484756.jpg"
-                    alt="Koleksi Kostum, Busana, dan Properti Studio BUMB Rental"
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover lg:absolute lg:inset-0"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#131F22]/85 via-[#131F22]/35 to-transparent p-4 text-white">
-                    <p className="text-xs font-medium">
-                      Bersih, terawat, dan diperiksa sebelum serah terima.
+                {/* Desktop Bottom Trust Pill + Teater BUIH Attribution */}
+                <div className="hidden lg:flex items-center justify-center relative px-10 pb-4">
+                  <div className="inline-flex min-w-[520px] items-center justify-center gap-6 rounded-full border border-[#DFD2C7] bg-[#EFE7DF] px-7 py-2.5 text-xs font-medium text-[#3A2318] shadow-xs">
+                    <span className="inline-flex items-center gap-2">
+                      <Shirt className="h-4 w-4 text-[#4E382D]" />
+                      Koleksi Lengkap
+                    </span>
+                    <span className="h-3.5 w-px bg-[#CBB9AC]" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-2">
+                      <ShieldCheck className="h-4 w-4 text-[#4E382D]" />
+                      Proses Mudah
+                    </span>
+                    <span className="h-3.5 w-px bg-[#CBB9AC]" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-2">
+                      <Star className="h-4 w-4 text-[#4E382D]" />
+                      Kualitas Terbaik
+                    </span>
+                  </div>
+
+                  <div className="absolute right-6 bottom-3 rounded-lg bg-[#EEDFD3] px-4 py-2 text-right text-[11px] leading-snug text-[#3A2318]">
+                    <p className="font-medium">Dari Teater BUIH FEB UNDIP</p>
+                    <p className="font-medium inline-flex items-center gap-1.5">
+                      <span>untuk Kamu</span>
+                      <span className="inline-block h-0.5 w-8 rounded-full bg-[#C98D8F]" aria-hidden="true" />
                     </p>
+                  </div>
+                </div>
+
+                {/* Mobile Cropped Showcase of the Real Models */}
+                <div className="lg:hidden">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden border-t border-[#E4D5C9] bg-[#F3EAE2]">
+                    <img
+                      src="/assets/aistudio/BUMB_Rental__Theatre_Costume_Collection_811566e2.png"
+                      alt="Model BUMB Rental mengenakan Kebaya Merah Muda dan Jaket Denim"
+                      referrerPolicy="no-referrer"
+                      className="absolute right-[-2%] top-[-20%] h-[138%] w-[168%] max-w-none object-cover"
+                    />
+                    <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-center gap-3 rounded-full border border-[#DFD2C7] bg-[#EFE7DF]/95 px-4 py-2 text-[11px] font-medium text-[#3A2318] shadow-xs backdrop-blur-md">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Shirt className="h-3.5 w-3.5" />
+                        Koleksi Lengkap
+                      </span>
+                      <span aria-hidden="true">&middot;</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        Proses Mudah
+                      </span>
+                      <span aria-hidden="true">&middot;</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Star className="h-3.5 w-3.5" />
+                        Kualitas Terbaik
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
