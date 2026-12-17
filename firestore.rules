@@ -215,7 +215,7 @@ service cloud.firestore {
 
     function isValidRentalBooking(data) {
       return data.keys().hasAll(['id', 'organizationId', 'bookingCode', 'customerId', 'ownerUid', 'startDate', 'endDate', 'status', 'preferredPaymentPlan', 'estimatedTotal', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'organizationId', 'bookingCode', 'customerId', 'ownerUid', 'userId', 'startDate', 'endDate', 'status', 'purpose', 'preferredPaymentPlan', 'customerNotes', 'adminNotes', 'estimatedTotal', 'reviewedByUid', 'reviewedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'organizationId', 'bookingCode', 'customerId', 'ownerUid', 'userId', 'startDate', 'endDate', 'status', 'purpose', 'preferredPaymentPlan', 'customerNotes', 'adminNotes', 'subtotalAmount', 'discountAmount', 'couponCode', 'estimatedTotal', 'reviewedByUid', 'reviewedAt', 'createdAt', 'updatedAt'])
         && isNum(data.id)
         && isNum(data.organizationId)
         && isReqStr(data.bookingCode, 4, 32) && data.bookingCode.matches('^BR-[A-Z0-9]+$')
@@ -229,6 +229,9 @@ service cloud.firestore {
         && data.preferredPaymentPlan in ['DP', 'FULL', 'COD']
         && isOptStr(data.get('customerNotes', null), 800)
         && isOptStr(data.get('adminNotes', null), 800)
+        && (data.get('subtotalAmount', null) == null || isNonNegNum(data.subtotalAmount))
+        && (data.get('discountAmount', null) == null || isNonNegNum(data.discountAmount))
+        && (data.get('couponCode', null) == null || (data.couponCode is string && data.couponCode.matches('^[A-Z0-9_\\-]{3,32}$')))
         && isNonNegNum(data.estimatedTotal)
         && isOptStr(data.get('reviewedByUid', null), 128);
     }
@@ -265,7 +268,7 @@ service cloud.firestore {
 
     function isValidRentalTransaction(data) {
       return data.keys().hasAll(['id', 'organizationId', 'rentalCode', 'customerId', 'ownerUid', 'startDate', 'endDate', 'expectedReturnDate', 'status', 'subtotalAmount', 'lateFee', 'damageFee', 'additionalCharges', 'discountAmount', 'totalAmount', 'paidAmount', 'paymentStatus', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'organizationId', 'rentalCode', 'bookingId', 'customerId', 'ownerUid', 'startDate', 'endDate', 'handoverDate', 'expectedReturnDate', 'actualReturnDate', 'status', 'handoverNotes', 'returnNotes', 'returnChecklist', 'subtotalAmount', 'lateFee', 'damageFee', 'additionalCharges', 'discountAmount', 'totalAmount', 'paidAmount', 'paymentStatus', 'createdByUid', 'inspectedByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'organizationId', 'rentalCode', 'bookingId', 'customerId', 'ownerUid', 'startDate', 'endDate', 'handoverDate', 'expectedReturnDate', 'actualReturnDate', 'status', 'handoverNotes', 'returnNotes', 'returnChecklist', 'subtotalAmount', 'lateFee', 'damageFee', 'additionalCharges', 'discountAmount', 'couponCode', 'totalAmount', 'paidAmount', 'paymentStatus', 'createdByUid', 'inspectedByUid', 'createdAt', 'updatedAt'])
         && isNum(data.id)
         && isNum(data.organizationId)
         && isReqStr(data.rentalCode, 4, 32) && data.rentalCode.matches('^RN-[A-Z0-9]+$')
@@ -286,6 +289,7 @@ service cloud.firestore {
         && isNonNegNum(data.damageFee)
         && isNonNegNum(data.additionalCharges)
         && isNonNegNum(data.discountAmount)
+        && (data.get('couponCode', null) == null || (data.couponCode is string && data.couponCode.matches('^[A-Z0-9_\\-]{3,32}$')))
         && isNonNegNum(data.totalAmount)
         && isNonNegNum(data.paidAmount)
         && data.paymentStatus in ['UNRECORDED', 'PENDING', 'PARTIAL', 'PAID']
@@ -431,6 +435,28 @@ service cloud.firestore {
         && data.status in ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED']
         && isOptStr(data.get('resolutionNotes', null), 800)
         && isOptStr(data.get('handledByUid', null), 128);
+    }
+
+    function isValidCoupon(data) {
+      return data.keys().hasAll(['id', 'organizationId', 'code', 'title', 'discountType', 'discountValue', 'minSubtotal', 'usedCount', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'organizationId', 'code', 'title', 'description', 'audienceNote', 'discountType', 'discountValue', 'maxDiscountAmount', 'minSubtotal', 'maxUses', 'usedCount', 'validFrom', 'validUntil', 'isActive', 'createdByUid', 'createdAt', 'updatedAt'])
+        && isNum(data.id)
+        && isNum(data.organizationId)
+        && isReqStr(data.code, 3, 32) && data.code.matches('^[A-Z0-9_\\-]+$')
+        && isReqStr(data.title, 1, 120)
+        && isOptStr(data.get('description', null), 500)
+        && isOptStr(data.get('audienceNote', null), 160)
+        && data.discountType in ['PERCENT', 'FIXED']
+        && isNum(data.discountValue) && data.discountValue > 0
+        && (data.discountType != 'PERCENT' || data.discountValue <= 100)
+        && (data.get('maxDiscountAmount', null) == null || isNonNegNum(data.maxDiscountAmount))
+        && isNonNegNum(data.minSubtotal)
+        && (data.get('maxUses', null) == null || (isNum(data.maxUses) && data.maxUses >= 1))
+        && isNonNegNum(data.usedCount)
+        && (data.get('validFrom', null) == null || isDateStr(data.validFrom))
+        && (data.get('validUntil', null) == null || isDateStr(data.validUntil))
+        && data.isActive is bool
+        && isOptStr(data.get('createdByUid', null), 128);
     }
 
     // ==========================================
@@ -857,6 +883,32 @@ service cloud.firestore {
           (isStaffOrAdmin() && existing().status != 'CLOSED' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolutionNotes', 'handledByUid', 'updatedAt']))
         );
       allow delete: if false;
+    }
+
+    // Discount Coupons (lookup by exact code ID, full list/CRUD by Admin)
+    match /coupons/{couponId} {
+      allow get: if isValidId(couponId);
+      allow list: if resource.data.organizationId == 1 && isStaffOrAdmin();
+      allow create: if isVerified() && isValidId(couponId) && isValidCoupon(incoming())
+        && incoming().code == couponId
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerified() && isValidId(couponId) && isValidCoupon(incoming())
+        && incoming().id == existing().id
+        && incoming().organizationId == existing().organizationId
+        && incoming().code == existing().code
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().isActive == true
+            && incoming().usedCount == existing().usedCount + 1
+            && (existing().get('maxUses', null) == null || incoming().usedCount <= existing().maxUses)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['usedCount', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerified() && isValidId(couponId) && isAdmin();
     }
   }
 }

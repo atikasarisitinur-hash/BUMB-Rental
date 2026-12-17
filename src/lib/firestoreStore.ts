@@ -18,6 +18,8 @@ import {
   type AppUser,
   type CatalogCategory,
   type CatalogProduct,
+  type CouponDiscountType,
+  type DiscountCoupon,
   type InventoryStatusSummary,
   isAuthorizedAdminEmail,
   isAuthorizedAdminUser,
@@ -107,6 +109,30 @@ function sanitizeSku(input: string, fallback: string): string {
     .replace(/[^A-Z0-9_-]+/g, '-')
     .replace(/(^-|-$)/g, '');
   return (s || fallback).slice(0, 40);
+}
+
+function sanitizeCouponCode(input: string): string {
+  return String(input || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]+/g, '')
+    .slice(0, 32);
+}
+
+function computeDiscountFromCoupon(
+  coupon: Pick<DiscountCoupon, 'discountType' | 'discountValue' | 'maxDiscountAmount'>,
+  subtotal: number
+): number {
+  const base = Math.max(0, Number(subtotal) || 0);
+  if (base <= 0) return 0;
+  if (coupon.discountType === 'PERCENT') {
+    let raw = Math.round((base * Number(coupon.discountValue || 0)) / 100);
+    if (coupon.maxDiscountAmount != null && Number(coupon.maxDiscountAmount) > 0) {
+      raw = Math.min(raw, Number(coupon.maxDiscountAmount));
+    }
+    return Math.max(0, Math.min(base, raw));
+  }
+  return Math.max(0, Math.min(base, Math.round(Number(coupon.discountValue || 0))));
 }
 
 function sanitizeImageInput(url?: string | null): string | null {
@@ -245,6 +271,45 @@ const DEFAULT_CATEGORIES: CatalogCategory[] = [
     slug: 'properti',
     description: 'Lentera kuningan, koper antik, naskah properti, dan perlengkapan tangan aktor.',
     sortOrder: 5,
+  },
+];
+
+const DEFAULT_COUPONS: Array<Omit<DiscountCoupon, 'createdAt' | 'updatedAt'>> = [
+  {
+    id: 1,
+    organizationId: ORG_ID,
+    code: 'TEATERKAWAN',
+    title: 'Diskon Sesama Komunitas Teater (20%)',
+    description:
+      'Tarif persahabatan khusus sesama sanggar, komunitas teater independen, maupun grup seni pertunjukan.',
+    audienceNote: 'Khusus sesama komunitas teater',
+    discountType: 'PERCENT',
+    discountValue: 20,
+    maxDiscountAmount: null,
+    minSubtotal: 100000,
+    maxUses: null,
+    usedCount: 0,
+    validFrom: null,
+    validUntil: null,
+    isActive: true,
+  },
+  {
+    id: 2,
+    organizationId: ORG_ID,
+    code: 'PENTASKAMPUS',
+    title: 'Promo Pementasan Mahasiswa & Pelajar',
+    description:
+      'Potongan 15% (maksimal Rp 150.000) untuk UKM teater kampus, OSIS, dan produksi drama sekolah.',
+    audienceNote: 'Teater kampus & sekolah',
+    discountType: 'PERCENT',
+    discountValue: 15,
+    maxDiscountAmount: 150000,
+    minSubtotal: 150000,
+    maxUses: null,
+    usedCount: 0,
+    validFrom: null,
+    validUntil: null,
+    isActive: true,
   },
 ];
 
@@ -713,6 +778,22 @@ export async function ensureAdminSeeded(adminUid: string): Promise<void> {
                 })
               );
             }
+          }
+          const existingCouponsSnap = await withOfflineRetry(() =>
+            getDocs(query(collection(db, 'coupons'), limit(1)))
+          );
+          if (existingCouponsSnap.empty) {
+            const couponTs = serverTimestamp();
+            const couponBatch = writeBatch(db);
+            for (const cp of DEFAULT_COUPONS) {
+              couponBatch.set(doc(db, 'coupons', cp.code), {
+                ...cp,
+                createdByUid: adminUid,
+                createdAt: couponTs,
+                updatedAt: couponTs,
+              });
+            }
+            await withOfflineRetry(() => couponBatch.commit());
           }
         } catch {
           // ignore transient sync failure
@@ -1443,6 +1524,15 @@ export async function ensureAdminSeeded(adminUid: string): Promise<void> {
         updatedAt: ts,
       });
 
+      for (const cp of DEFAULT_COUPONS) {
+        batch.set(doc(db, 'coupons', cp.code), {
+          ...cp,
+          createdByUid: adminUid,
+          createdAt: ts,
+          updatedAt: ts,
+        });
+      }
+
       await withOfflineRetry(() => batch.commit());
     } catch (err) {
       adminSeedPromise = null;
@@ -1832,6 +1922,50 @@ async function checkProductsAvailability(params: {
   });
 }
 
+async function evaluateCouponForSubtotal(
+  rawCode: string,
+  subtotal: number
+): Promise<{
+  coupon: DiscountCoupon;
+  discountAmount: number;
+  finalTotal: number;
+}> {
+  const code = sanitizeCouponCode(rawCode);
+  if (code.length < 3) {
+    throw new Error('Kode kupon minimal 3 karakter (huruf/angka).');
+  }
+  const snap = await withOfflineRetry(() => getDoc(doc(db, 'coupons', code)));
+  if (!snap.exists()) {
+    throw new Error(`Kode kupon "${code}" tidak ditemukan.`);
+  }
+  const coupon = normalizeDates(snap.data()) as DiscountCoupon;
+  if (!coupon.isActive) {
+    throw new Error(`Kupon "${code}" sedang nonaktif.`);
+  }
+  const today = todayStr();
+  if (coupon.validFrom && today < coupon.validFrom) {
+    throw new Error(`Kupon "${code}" baru berlaku mulai ${coupon.validFrom}.`);
+  }
+  if (coupon.validUntil && today > coupon.validUntil) {
+    throw new Error(`Kupon "${code}" telah melewati masa berlaku (${coupon.validUntil}).`);
+  }
+  if (coupon.maxUses != null && Number(coupon.usedCount || 0) >= Number(coupon.maxUses)) {
+    throw new Error(`Kuota pemakaian kupon "${code}" sudah habis.`);
+  }
+  const minSub = Math.max(0, Number(coupon.minSubtotal || 0));
+  if (subtotal < minSub) {
+    throw new Error(
+      `Minimal subtotal sewa untuk kupon "${code}" adalah Rp ${minSub.toLocaleString('id-ID')}.`
+    );
+  }
+  const discountAmount = computeDiscountFromCoupon(coupon, subtotal);
+  return {
+    coupon,
+    discountAmount,
+    finalTotal: Math.max(0, subtotal - discountAmount),
+  };
+}
+
 // ==========================================
 // MAIN REQUEST DISPATCHER (/api/* -> FIRESTORE)
 // ==========================================
@@ -2095,6 +2229,205 @@ export async function dispatchApiRequest<T>(
     } as T;
   }
 
+  // ---- COUPONS & DISCOUNTS ----
+  if (path === '/api/coupons/validate' && method === 'POST') {
+    const rawCode = String(body.code || '');
+    const subtotal = Math.max(0, Number(body.subtotal || 0));
+    const result = await evaluateCouponForSubtotal(rawCode, subtotal);
+    return {
+      valid: true,
+      coupon: result.coupon,
+      discountAmount: result.discountAmount,
+      finalTotal: result.finalTotal,
+    } as T;
+  }
+
+  if (path === '/api/admin/coupons' && method === 'GET') {
+    await requireStaffOrAdmin();
+    const list = await listOrgCollection<DiscountCoupon>('coupons', 200);
+    const coupons = [...list].sort((a, b) => {
+      if (Boolean(b.isActive) !== Boolean(a.isActive)) {
+        return Number(Boolean(b.isActive)) - Number(Boolean(a.isActive));
+      }
+      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+    });
+    return { coupons } as T;
+  }
+
+  if (path === '/api/admin/coupons' && method === 'POST') {
+    const admin = await requireAdmin();
+    const code = sanitizeCouponCode(body.code);
+    if (code.length < 3 || code.length > 32) {
+      throw new Error('Kode kupon wajib 3–32 karakter (huruf kapital, angka, - atau _).');
+    }
+    const title = String(body.title || '').trim();
+    if (!title) throw new Error('Nama / judul promo kupon wajib diisi.');
+
+    const discountType: CouponDiscountType =
+      body.discountType === 'FIXED' ? 'FIXED' : 'PERCENT';
+    const discountValue = Number(body.discountValue || 0);
+    if (!Number.isFinite(discountValue) || discountValue <= 0) {
+      throw new Error('Nilai diskon harus lebih besar dari 0.');
+    }
+    if (discountType === 'PERCENT' && discountValue > 100) {
+      throw new Error('Persentase diskon maksimal 100%.');
+    }
+
+    const maxDiscountAmount =
+      body.maxDiscountAmount !== undefined &&
+      body.maxDiscountAmount !== null &&
+      body.maxDiscountAmount !== ''
+        ? Math.max(0, Number(body.maxDiscountAmount))
+        : null;
+    const minSubtotal = Math.max(0, Number(body.minSubtotal || 0));
+    const maxUses =
+      body.maxUses !== undefined && body.maxUses !== null && body.maxUses !== ''
+        ? Math.max(1, Math.round(Number(body.maxUses)))
+        : null;
+    const validFrom = body.validFrom?.trim() || null;
+    const validUntil = body.validUntil?.trim() || null;
+    if (validFrom && validUntil && validUntil < validFrom) {
+      throw new Error('Tanggal berakhir kupon tidak boleh mendahului tanggal mulai.');
+    }
+
+    try {
+      const ref = doc(db, 'coupons', code);
+      const existing = await getDoc(ref);
+      if (existing.exists()) {
+        throw new Error(`Kode kupon "${code}" sudah ada. Gunakan kode lain.`);
+      }
+      const newCoupon = {
+        id: generateId(1),
+        organizationId: ORG_ID,
+        code,
+        title: title.slice(0, 120),
+        description: body.description?.trim().slice(0, 500) || null,
+        audienceNote: body.audienceNote?.trim().slice(0, 160) || null,
+        discountType,
+        discountValue,
+        maxDiscountAmount,
+        minSubtotal,
+        maxUses,
+        usedCount: 0,
+        validFrom,
+        validUntil,
+        isActive: body.isActive !== undefined ? Boolean(body.isActive) : true,
+        createdByUid: admin.uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      await setDoc(ref, newCoupon);
+      const fresh = await getDoc(ref);
+      return { coupon: normalizeDates(fresh.data()!) } as T;
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('sudah ada')) throw err;
+      handleFirestoreError(err, OperationType.CREATE, `coupons/${code}`);
+    }
+  }
+
+  const adminCouponMatch = path.match(/^\/api\/admin\/coupons\/([^/]+)$/);
+  if (adminCouponMatch && method === 'PATCH') {
+    await requireAdmin();
+    const code = sanitizeCouponCode(decodeURIComponent(adminCouponMatch[1]));
+    try {
+      const ref = doc(db, 'coupons', code);
+      const snap = await getDoc(ref);
+      if (!snap.exists()) throw new Error('Kupon tidak ditemukan.');
+      const existing = normalizeDates(snap.data()) as DiscountCoupon;
+
+      const nextType: CouponDiscountType =
+        body.discountType !== undefined
+          ? body.discountType === 'FIXED'
+            ? 'FIXED'
+            : 'PERCENT'
+          : existing.discountType;
+      const nextVal =
+        body.discountValue !== undefined
+          ? Number(body.discountValue)
+          : existing.discountValue;
+      if (!Number.isFinite(nextVal) || nextVal <= 0) {
+        throw new Error('Nilai diskon harus lebih besar dari 0.');
+      }
+      if (nextType === 'PERCENT' && nextVal > 100) {
+        throw new Error('Persentase diskon maksimal 100%.');
+      }
+
+      const nextValidFrom =
+        body.validFrom !== undefined
+          ? body.validFrom?.trim() || null
+          : existing.validFrom ?? null;
+      const nextValidUntil =
+        body.validUntil !== undefined
+          ? body.validUntil?.trim() || null
+          : existing.validUntil ?? null;
+      if (nextValidFrom && nextValidUntil && nextValidUntil < nextValidFrom) {
+        throw new Error('Tanggal berakhir kupon tidak boleh mendahului tanggal mulai.');
+      }
+
+      const updates = {
+        title:
+          body.title !== undefined
+            ? String(body.title).trim().slice(0, 120) || existing.title
+            : existing.title,
+        description:
+          body.description !== undefined
+            ? body.description?.trim().slice(0, 500) || null
+            : existing.description ?? null,
+        audienceNote:
+          body.audienceNote !== undefined
+            ? body.audienceNote?.trim().slice(0, 160) || null
+            : existing.audienceNote ?? null,
+        discountType: nextType,
+        discountValue: nextVal,
+        maxDiscountAmount:
+          body.maxDiscountAmount !== undefined
+            ? body.maxDiscountAmount === null || body.maxDiscountAmount === ''
+              ? null
+              : Math.max(0, Number(body.maxDiscountAmount))
+            : existing.maxDiscountAmount ?? null,
+        minSubtotal:
+          body.minSubtotal !== undefined
+            ? Math.max(0, Number(body.minSubtotal))
+            : existing.minSubtotal ?? 0,
+        maxUses:
+          body.maxUses !== undefined
+            ? body.maxUses === null || body.maxUses === ''
+              ? null
+              : Math.max(1, Math.round(Number(body.maxUses)))
+            : existing.maxUses ?? null,
+        validFrom: nextValidFrom,
+        validUntil: nextValidUntil,
+        isActive:
+          body.isActive !== undefined ? Boolean(body.isActive) : existing.isActive,
+        updatedAt: serverTimestamp(),
+      };
+      await updateDoc(ref, updates);
+      const fresh = await getDoc(ref);
+      return { coupon: normalizeDates(fresh.data()!) } as T;
+    } catch (err) {
+      if (
+        err instanceof Error &&
+        (err.message.includes('Kupon') ||
+          err.message.includes('diskon') ||
+          err.message.includes('Tanggal'))
+      ) {
+        throw err;
+      }
+      handleFirestoreError(err, OperationType.UPDATE, `coupons/${code}`);
+    }
+  }
+
+  if (adminCouponMatch && method === 'DELETE') {
+    await requireAdmin();
+    const code = sanitizeCouponCode(decodeURIComponent(adminCouponMatch[1]));
+    try {
+      await deleteDoc(doc(db, 'coupons', code));
+      return { deleted: true } as T;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `coupons/${code}`);
+    }
+  }
+
   // ---- PUBLIC & ADMIN SOP ----
   if (path === '/api/sop' && method === 'GET') {
     try {
@@ -2172,6 +2505,7 @@ export async function dispatchApiRequest<T>(
       startDate,
       endDate,
       items,
+      couponCode: rawCouponCode,
     } = body;
 
     if (!fullName?.trim() || !phone?.trim()) {
@@ -2183,6 +2517,9 @@ export async function dispatchApiRequest<T>(
     const cleanPhone = normalizeIndonesianPhone(phone);
     if (!startDate || !endDate || !Array.isArray(items) || items.length === 0) {
       throw new Error('Tanggal penyewaan dan minimal 1 item wajib dipilih.');
+    }
+    if (startDate < todayStr()) {
+      throw new Error('Tanggal mulai penyewaan tidak boleh di masa lalu.');
     }
     const days = computeRentalDays(startDate, endDate);
     if (days <= 0) {
@@ -2199,13 +2536,29 @@ export async function dispatchApiRequest<T>(
     }
 
     const { prods } = await loadCatalogEntities();
-    let estimatedTotal = 0;
+    let subtotalAmount = 0;
+    let estimatedDeposit = 0;
+    const receiptItems: Array<{
+      productName: string;
+      sku: string;
+      quantity: number;
+      dailyRate: number;
+      subtotal: number;
+    }> = [];
     const itemRows = items.map((item: { productId: number; quantity: number }) => {
       const prod = prods.find((p) => p.id === Number(item.productId));
       if (!prod) throw new Error('Produk tidak ditemukan.');
       const qty = Math.max(1, Number(item.quantity));
       const subtotal = prod.dailyRate * qty * days;
-      estimatedTotal += subtotal;
+      subtotalAmount += subtotal;
+      estimatedDeposit += (prod.depositAmount || 0) * qty;
+      receiptItems.push({
+        productName: prod.name,
+        sku: prod.sku,
+        quantity: qty,
+        dailyRate: prod.dailyRate,
+        subtotal,
+      });
       return {
         productId: prod.id,
         quantity: qty,
@@ -2213,6 +2566,15 @@ export async function dispatchApiRequest<T>(
         subtotal,
       };
     });
+
+    let appliedCoupon: DiscountCoupon | null = null;
+    let discountAmount = 0;
+    if (rawCouponCode && String(rawCouponCode).trim()) {
+      const evalRes = await evaluateCouponForSubtotal(String(rawCouponCode), subtotalAmount);
+      appliedCoupon = evalRes.coupon;
+      discountAmount = evalRes.discountAmount;
+    }
+    const estimatedTotal = Math.max(0, subtotalAmount - discountAmount);
 
     try {
       const myCusts = await listAllScoped<any>('customers', 'ownerUid', user.uid, 20);
@@ -2275,6 +2637,9 @@ export async function dispatchApiRequest<T>(
         preferredPaymentPlan: plan,
         customerNotes: customerNotes?.trim() || null,
         adminNotes: null,
+        subtotalAmount,
+        discountAmount,
+        couponCode: appliedCoupon?.code ?? null,
         estimatedTotal,
         reviewedByUid: null,
         reviewedAt: null,
@@ -2282,6 +2647,13 @@ export async function dispatchApiRequest<T>(
         updatedAt: ts,
       };
       batch.set(doc(db, 'rentalBookings', String(bookingId)), bookingPayload);
+
+      if (appliedCoupon) {
+        batch.update(doc(db, 'coupons', appliedCoupon.code), {
+          usedCount: (appliedCoupon.usedCount || 0) + 1,
+          updatedAt: ts,
+        });
+      }
 
       itemRows.forEach((row, idx) => {
         const itemId = generateId(10 + idx);
@@ -2320,6 +2692,10 @@ export async function dispatchApiRequest<T>(
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           customerName: fullName.trim(),
+          customerPhone: cleanPhone,
+          organizationName: organizationName?.trim() || null,
+          estimatedDeposit,
+          items: receiptItems,
           days,
         },
       } as T;
@@ -2398,6 +2774,9 @@ export async function dispatchApiRequest<T>(
           returnDeadline,
           purpose: booking.purpose,
           preferredPaymentPlan: booking.preferredPaymentPlan,
+          subtotalAmount: booking.subtotalAmount ?? booking.estimatedTotal,
+          discountAmount: booking.discountAmount ?? 0,
+          couponCode: booking.couponCode ?? null,
           estimatedTotal: booking.estimatedTotal,
           estimatedDeposit,
           adminNotes: booking.adminNotes,
@@ -2412,11 +2791,12 @@ export async function dispatchApiRequest<T>(
                 rentalCode: linkedRental.rentalCode,
                 status: linkedRental.status,
                 paymentStatus: linkedRental.paymentStatus,
-                subtotalAmount: linkedRental.subtotalAmount ?? booking.estimatedTotal,
+                subtotalAmount: linkedRental.subtotalAmount ?? booking.subtotalAmount ?? booking.estimatedTotal,
                 lateFee: linkedRental.lateFee ?? 0,
                 damageFee: linkedRental.damageFee ?? 0,
                 additionalCharges: linkedRental.additionalCharges ?? 0,
                 discountAmount: linkedRental.discountAmount ?? 0,
+                couponCode: linkedRental.couponCode ?? booking.couponCode ?? null,
                 totalAmount: linkedRental.totalAmount,
                 paidAmount: linkedRental.paidAmount,
                 expectedReturnDate: linkedRental.expectedReturnDate,
@@ -3718,6 +4098,11 @@ export async function dispatchApiRequest<T>(
         const rentalId = generateId(15);
         const rentalCode = makeCode('RN');
         const subtotal = bItems.reduce((sum, i) => sum + i.subtotal, 0);
+        const discountAmt = Math.min(
+          subtotal,
+          Math.max(0, Number(booking.discountAmount ?? Math.max(0, subtotal - (booking.estimatedTotal ?? subtotal))))
+        );
+        const netTotal = Math.max(0, subtotal - discountAmt);
 
         const createdRental = {
           id: rentalId,
@@ -3739,8 +4124,9 @@ export async function dispatchApiRequest<T>(
           lateFee: 0,
           damageFee: 0,
           additionalCharges: 0,
-          discountAmount: 0,
-          totalAmount: subtotal,
+          discountAmount: discountAmt,
+          couponCode: booking.couponCode ?? null,
+          totalAmount: netTotal,
           paidAmount: 0,
           paymentStatus: 'UNRECORDED',
           createdByUid: staff.uid,
@@ -4024,7 +4410,16 @@ export async function dispatchApiRequest<T>(
 
   if (path === '/api/admin/rentals' && method === 'POST') {
     const staff = await requireStaffOrAdmin();
-    const { customerId, startDate, endDate, items, handoverImmediately, notes } = body;
+    const {
+      customerId,
+      startDate,
+      endDate,
+      items,
+      handoverImmediately,
+      notes,
+      couponCode: rawCouponCode,
+      manualDiscountAmount,
+    } = body;
     if (!customerId || !startDate || !endDate || !Array.isArray(items) || !items.length) {
       throw new Error('Pelanggan, tanggal sewa, dan item wajib diisi.');
     }
@@ -4058,6 +4453,17 @@ export async function dispatchApiRequest<T>(
       return { productId: prod.id, quantity: qty, dailyRate: prod.dailyRate, subtotal: sub };
     });
 
+    let appliedCoupon: DiscountCoupon | null = null;
+    let discountAmount = 0;
+    if (rawCouponCode && String(rawCouponCode).trim()) {
+      const evalRes = await evaluateCouponForSubtotal(String(rawCouponCode), subtotal);
+      appliedCoupon = evalRes.coupon;
+      discountAmount = evalRes.discountAmount;
+    } else if (Number(manualDiscountAmount) > 0) {
+      discountAmount = Math.min(subtotal, Math.round(Number(manualDiscountAmount)));
+    }
+    const netTotal = Math.max(0, subtotal - discountAmount);
+
     try {
       const batch = writeBatch(db);
       const ts = serverTimestamp();
@@ -4081,8 +4487,9 @@ export async function dispatchApiRequest<T>(
         lateFee: 0,
         damageFee: 0,
         additionalCharges: 0,
-        discountAmount: 0,
-        totalAmount: subtotal,
+        discountAmount,
+        couponCode: appliedCoupon?.code ?? null,
+        totalAmount: netTotal,
         paidAmount: 0,
         paymentStatus: 'UNRECORDED',
         createdByUid: staff.uid,
@@ -4091,6 +4498,13 @@ export async function dispatchApiRequest<T>(
         updatedAt: ts,
       };
       batch.set(doc(db, 'rentalTransactions', String(rentalId)), rentalData);
+
+      if (appliedCoupon) {
+        batch.update(doc(db, 'coupons', appliedCoupon.code), {
+          usedCount: (appliedCoupon.usedCount || 0) + 1,
+          updatedAt: ts,
+        });
+      }
 
       itemData.forEach((d, idx) => {
         const rItemId = generateId(30 + idx);
@@ -4341,7 +4755,10 @@ export async function dispatchApiRequest<T>(
       const lFee = Math.max(0, Number(body.lateFee ?? 0));
       const dFee = Math.max(0, Number(body.damageFee ?? 0));
       const addFee = Math.max(0, Number(body.additionalCharges ?? 0));
-      const updatedTotal = rental.subtotalAmount + lFee + dFee + addFee - rental.discountAmount;
+      const updatedTotal = Math.max(
+        0,
+        rental.subtotalAmount + lFee + dFee + addFee - (rental.discountAmount || 0)
+      );
       const newPayStatus =
         rental.paidAmount >= updatedTotal && updatedTotal > 0
           ? 'PAID'

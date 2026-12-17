@@ -7,6 +7,7 @@ import {
   Image as ImageIcon,
   Plus,
   Printer,
+  RefreshCw,
   Search,
   Trash2,
 } from 'lucide-react';
@@ -342,6 +343,10 @@ export function AdminFinanceView({
           <h1 className="mt-1 font-display text-3xl font-semibold">Keuangan</h1>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={loadData} disabled={loading}>
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            Segarkan
+          </Button>
           {onOpenAnalytics ? (
             <Button variant="outline" onClick={onOpenAnalytics}>
               <BarChart3 className="h-4 w-4" />
@@ -654,6 +659,7 @@ export function AdminFinanceView({
                               damageFee: r.damageFee ?? 0,
                               additionalCharges: r.additionalCharges ?? 0,
                               discountAmount: r.discountAmount ?? 0,
+                              couponCode: r.couponCode || undefined,
                               totalAmount: r.totalAmount,
                               paidAmount: r.paidAmount,
                               items: [],

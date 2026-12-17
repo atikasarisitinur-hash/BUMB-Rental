@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   Inbox,
   MessageSquare,
+  RefreshCw,
   TrendingUp,
   Wallet,
   Wrench,
@@ -28,6 +29,7 @@ export type AdminSection =
   | 'maintenance'
   | 'customers'
   | 'finance'
+  | 'coupons'
   | 'analytics'
   | 'procurement'
   | 'suppliers'
@@ -115,6 +117,10 @@ export function AdminDashboardView({
             {kpis.totalTransactions} transaksi · {kpis.totalProducts} produk aktif ·{' '}
             {kpis.availableUnits} unit siap sewa
           </p>
+          <Button size="sm" variant="outline" onClick={load} disabled={loading}>
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Segarkan
+          </Button>
           <Button size="sm" variant="secondary" onClick={() => onNavigate('finance')}>
             <Wallet className="h-3.5 w-3.5" />
             Keuangan &amp; Kas

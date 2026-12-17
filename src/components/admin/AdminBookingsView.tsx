@@ -4,18 +4,22 @@ import {
   ArrowLeft,
   CheckCircle2,
   CreditCard,
+  Download,
   Image as ImageIcon,
   Printer,
+  RefreshCw,
   Search,
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { apiFetch } from '../../lib/api.ts';
 import {
+  downloadCsv,
   formatDateID,
   formatIDR,
   getBookingStatusPresentation,
   getPaymentStatusPresentation,
+  getTodayWIB,
   toWhatsAppUrl,
 } from '../../lib/utils.ts';
 import {
@@ -204,6 +208,38 @@ export function AdminBookingsView({
     });
   }, [bookings, statusFilter, search]);
 
+  const handleExportCsv = () => {
+    const headers = [
+      'Kode Booking',
+      'Pelanggan',
+      'No HP',
+      'Organisasi',
+      'Perlengkapan',
+      'Tanggal Mulai',
+      'Tanggal Selesai',
+      'Kupon',
+      'Diskon (IDR)',
+      'Estimasi Total (IDR)',
+      'Rencana Bayar',
+      'Status',
+    ];
+    const rows = filtered.map((b) => [
+      b.bookingCode,
+      b.customer?.fullName || '',
+      b.customer?.phone || '',
+      b.customer?.organizationName || '',
+      (b.items || []).map((i: any) => `${i.productName} (x${i.quantity})`).join('; '),
+      b.startDate,
+      b.endDate,
+      b.couponCode || '',
+      b.discountAmount || 0,
+      b.estimatedTotal || 0,
+      b.preferredPaymentPlan || 'DP',
+      getBookingStatusPresentation(b.status).label,
+    ]);
+    downloadCsv(`pengajuan-sewa-bumb-${getTodayWIB()}.csv`, headers, rows);
+  };
+
   // PAGE 17 — DETAIL BOOKING VIEW
   if (selectedId && detail) {
     const b = detail.booking;
@@ -266,11 +302,16 @@ export function AdminBookingsView({
                     actualReturnDate: detail.linkedRental.actualReturnDate,
                     paymentStatus: detail.linkedRental.paymentStatus,
                     subtotalAmount:
-                      detail.linkedRental.subtotalAmount ?? b.estimatedTotal,
+                      detail.linkedRental.subtotalAmount ??
+                      b.subtotalAmount ??
+                      b.estimatedTotal,
                     lateFee: detail.linkedRental.lateFee ?? 0,
                     damageFee: detail.linkedRental.damageFee ?? 0,
                     additionalCharges: detail.linkedRental.additionalCharges ?? 0,
-                    discountAmount: detail.linkedRental.discountAmount ?? 0,
+                    discountAmount:
+                      detail.linkedRental.discountAmount ?? b.discountAmount ?? 0,
+                    couponCode:
+                      detail.linkedRental.couponCode ?? b.couponCode ?? undefined,
                     totalAmount: detail.linkedRental.totalAmount,
                     paidAmount: detail.linkedRental.paidAmount,
                     items: (b.items || []).map((it: any) => ({
@@ -368,6 +409,12 @@ export function AdminBookingsView({
                     ? 'Bayar Penuh'
                     : 'DP'}
                 </p>
+                {(b.discountAmount || 0) > 0 ? (
+                  <p className="mt-1 font-mono-tabular text-[11px] font-semibold text-[#1D5C43] dark:text-[#9BE0C2]">
+                    Kupon {b.couponCode || 'Diskon'}: -{formatIDR(b.discountAmount)} (dari{' '}
+                    {formatIDR(b.subtotalAmount ?? b.estimatedTotal + b.discountAmount)})
+                  </p>
+                ) : null}
               </div>
 
               <div className="space-y-2.5">
@@ -633,6 +680,21 @@ export function AdminBookingsView({
             CRM / Kotak Masuk Permintaan
           </p>
           <h1 className="mt-1 font-display text-3xl font-semibold">Pengajuan penyewaan masuk</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={loadBookings} disabled={loading}>
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Segarkan
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportCsv}
+            disabled={filtered.length === 0}
+          >
+            <Download className="h-3.5 w-3.5" />
+            Ekspor CSV
+          </Button>
         </div>
       </div>
 

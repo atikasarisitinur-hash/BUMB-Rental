@@ -135,3 +135,26 @@ export interface RentalPolicy {
   rulesJson: SopRule[];
   updatedAt?: string;
 }
+
+export type CouponDiscountType = 'PERCENT' | 'FIXED';
+
+export interface DiscountCoupon {
+  id: number;
+  organizationId?: number;
+  code: string;
+  title: string;
+  description?: string | null;
+  audienceNote?: string | null;
+  discountType: CouponDiscountType;
+  discountValue: number;
+  maxDiscountAmount?: number | null;
+  minSubtotal: number;
+  maxUses?: number | null;
+  usedCount: number;
+  validFrom?: string | null;
+  validUntil?: string | null;
+  isActive: boolean;
+  createdByUid?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}

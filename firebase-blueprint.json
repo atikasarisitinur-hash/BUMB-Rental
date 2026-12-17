@@ -199,6 +199,9 @@
         "preferredPaymentPlan": { "type": "string", "enum": ["DP", "FULL", "COD"] },
         "customerNotes": { "type": "string", "maxLength": 800 },
         "adminNotes": { "type": "string", "maxLength": 800 },
+        "subtotalAmount": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "couponCode": { "type": "string", "maxLength": 32 },
         "estimatedTotal": { "type": "number" },
         "reviewedByUid": { "type": "string", "maxLength": 128 },
         "reviewedAt": { "type": "string", "format": "date-time" },
@@ -270,6 +273,7 @@
         "damageFee": { "type": "number" },
         "additionalCharges": { "type": "number" },
         "discountAmount": { "type": "number" },
+        "couponCode": { "type": "string", "maxLength": 32 },
         "totalAmount": { "type": "number" },
         "paidAmount": { "type": "number" },
         "paymentStatus": { "type": "string", "enum": ["UNRECORDED", "PENDING", "PARTIAL", "PAID"] },
@@ -461,6 +465,32 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "organizationId", "complaintCode", "customerId", "ownerUid", "subject", "description", "priority", "status", "createdAt", "updatedAt"]
+    },
+    "Coupon": {
+      "title": "Coupon",
+      "description": "Discount coupon codes for fellow theater communities and promotions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "organizationId": { "type": "number" },
+        "code": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "audienceNote": { "type": "string", "maxLength": 160 },
+        "discountType": { "type": "string", "enum": ["PERCENT", "FIXED"] },
+        "discountValue": { "type": "number" },
+        "maxDiscountAmount": { "type": "number" },
+        "minSubtotal": { "type": "number" },
+        "maxUses": { "type": "number" },
+        "usedCount": { "type": "number" },
+        "validFrom": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "validUntil": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "isActive": { "type": "boolean" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "code", "title", "discountType", "discountValue", "minSubtotal", "usedCount", "isActive", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -555,6 +585,10 @@
     "/complaints/{complaintId}": {
       "schema": { "$ref": "#/entities/Complaint" },
       "description": "Customer complaint tickets restricted to owner or staff/admin."
+    },
+    "/coupons/{couponId}": {
+      "schema": { "$ref": "#/entities/Coupon" },
+      "description": "Discount coupon codes keyed by uppercase code."
     }
   }
 }

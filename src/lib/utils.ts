@@ -174,6 +174,12 @@ export function getPaymentStatusPresentation(status: string): StatusPresentation
         classes:
           'bg-[#FAF0F6] text-[#7D4265] border-[#E7C6D9] dark:bg-[#2F1F30] dark:text-[#ECC2DA] dark:border-[#5D3754]',
       };
+    case 'PENDING_BOOKING':
+      return {
+        label: 'Menunggu Persetujuan',
+        classes:
+          'bg-[#FAF0F6] text-[#7D4265] border-[#E7C6D9] dark:bg-[#2F1F30] dark:text-[#ECC2DA] dark:border-[#5D3754]',
+      };
     case 'VOIDED':
       return {
         label: 'Dibatalkan',
@@ -303,11 +309,13 @@ export function downloadCsv(
   rows: Array<Array<string | number | null | undefined>>
 ): void {
   const escapeCell = (val: string | number | null | undefined) => {
-    const str = val === null || val === undefined ? '' : String(val);
-    if (/[",\n\r]/.test(str)) {
-      return `"${str.replace(/"/g, '""')}"`;
+    const rawStr = val === null || val === undefined ? '' : String(val);
+    const safeStr =
+      typeof val !== 'number' && /^[=+\-@\t\r]/.test(rawStr) ? `'${rawStr}` : rawStr;
+    if (/[",\n\r]/.test(safeStr)) {
+      return `"${safeStr.replace(/"/g, '""')}"`;
     }
-    return str;
+    return safeStr;
   };
   const csvBody = [
     headers.map(escapeCell).join(','),

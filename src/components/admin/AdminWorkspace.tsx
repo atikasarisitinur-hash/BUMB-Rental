@@ -13,6 +13,7 @@ import {
   ScrollText,
   Search,
   Sun,
+  TicketPercent,
   Truck,
   Users,
   Wallet,
@@ -27,6 +28,7 @@ import { AuthPanel } from '../auth/AuthPanel.tsx';
 import { Button } from '../ui/button.tsx';
 import { FeedbackModal, type FeedbackModalState } from '../ui/feedback-modal.tsx';
 import { AdminBookingsView } from './AdminBookingsView.tsx';
+import { AdminCouponsView } from './AdminCouponsView.tsx';
 import { AdminCrmView } from './AdminCrmView.tsx';
 import { AdminDashboardView, type AdminSection } from './AdminDashboardView.tsx';
 import { AdminFinanceView } from './AdminFinanceView.tsx';
@@ -44,6 +46,7 @@ const VALID_ADMIN_SECTIONS: AdminSection[] = [
   'maintenance',
   'customers',
   'finance',
+  'coupons',
   'analytics',
   'procurement',
   'suppliers',
@@ -182,7 +185,10 @@ export function AdminWorkspace({
     },
     {
       group: 'FINANCE',
-      items: [{ key: 'finance', label: 'Keuangan & Kas', icon: Wallet }],
+      items: [
+        { key: 'finance', label: 'Keuangan & Kas', icon: Wallet },
+        { key: 'coupons', label: 'Kupon & Diskon', icon: TicketPercent },
+      ],
     },
     {
       group: 'ASSET MANAGEMENT',
@@ -217,6 +223,7 @@ export function AdminWorkspace({
     maintenance: 'Perawatan',
     customers: 'Pelanggan',
     finance: 'Keuangan & Kas',
+    coupons: 'Kupon & Diskon',
     analytics: 'Dashboard & Analitik',
     procurement: 'Pengadaan',
     suppliers: 'Pemasok',
@@ -473,6 +480,12 @@ export function AdminWorkspace({
               externalSearch={globalSearch}
               onFeedback={setFeedback}
               onOpenAnalytics={() => navigate('analytics')}
+            />
+          )}
+          {section === 'coupons' && (
+            <AdminCouponsView
+              externalSearch={globalSearch}
+              onFeedback={setFeedback}
             />
           )}
           {section === 'procurement' && (

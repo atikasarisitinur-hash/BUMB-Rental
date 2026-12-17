@@ -296,6 +296,36 @@ export function AuthPanel({
               </Button>
             )
           ) : null}
+          {displayedError.includes('Authorized Domains') ||
+          displayedError.includes('auth/unauthorized-domain') ? (
+            <div className="space-y-1.5 pt-1">
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                className="w-full"
+                onClick={() => {
+                  setShowEmailForm(true);
+                  setError(null);
+                  clearAuthError();
+                }}
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                Gunakan Email &amp; Kata Sandi
+              </Button>
+              {inIframe ? (
+                <a
+                  href={typeof window !== 'undefined' ? window.location.href : '#'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#DCD6EC] bg-white px-3 py-2 text-xs font-semibold text-[#1D1F30] hover:bg-[#F6F2FC] dark:border-[#323654] dark:bg-[#212438] dark:text-[#F4F2FA]"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  Buka di Tab Baru
+                </a>
+              ) : null}
+            </div>
+          ) : null}
           {customerRoleBlocked && onFallbackToCustomer ? (
             <Button
               type="button"

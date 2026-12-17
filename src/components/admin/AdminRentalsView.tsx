@@ -4,10 +4,12 @@ import {
   ArrowLeft,
   CheckSquare,
   ChevronDown,
+  Download,
   MessageCircle,
   PackageCheck,
   Plus,
   Printer,
+  RefreshCw,
   Search,
   Trash2,
 } from 'lucide-react';
@@ -15,6 +17,7 @@ import { apiFetch } from '../../lib/api.ts';
 import {
   addDaysWIB,
   computeDaysInclusive,
+  downloadCsv,
   formatDateID,
   formatIDR,
   getPaymentStatusPresentation,
@@ -22,7 +25,7 @@ import {
   getTodayWIB,
   toWhatsAppUrl,
 } from '../../lib/utils.ts';
-import type { RentalPolicy } from '../../types/bumb.ts';
+import type { DiscountCoupon, RentalPolicy } from '../../types/bumb.ts';
 import {
   RentalReceiptModal,
   type RentalReceiptData,
@@ -54,6 +57,7 @@ export function AdminRentalsView({
   const [customers, setCustomers] = React.useState<any[]>([]);
   const [products, setProducts] = React.useState<any[]>([]);
   const [policy, setPolicy] = React.useState<RentalPolicy | null>(null);
+  const [coupons, setCoupons] = React.useState<DiscountCoupon[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [tab, setTab] = React.useState<'active' | 'returns' | 'history'>(defaultTab);
   const [search, setSearch] = React.useState(externalSearch || '');
@@ -97,6 +101,8 @@ export function AdminRentalsView({
     endDate: addDaysWIB(2),
     handoverImmediately: true,
     notes: '',
+    couponCode: '',
+    manualDiscountAmount: '',
   });
   const [rentalCart, setRentalCart] = React.useState<
     Array<{ product: any; quantity: number }>
@@ -108,16 +114,18 @@ export function AdminRentalsView({
   const loadData = React.useCallback(async () => {
     setLoading(true);
     try {
-      const [rRes, cRes, pRes, sRes] = await Promise.all([
+      const [rRes, cRes, pRes, sRes, cpRes] = await Promise.all([
         apiFetch<{ rentals: any[] }>('/api/admin/rentals'),
         apiFetch<{ customers: any[] }>('/api/admin/customers'),
         apiFetch<{ products: any[] }>('/api/admin/products'),
         apiFetch<{ policy: RentalPolicy | null }>('/api/sop').catch(() => ({ policy: null })),
+        apiFetch<{ coupons: DiscountCoupon[] }>('/api/admin/coupons').catch(() => ({ coupons: [] })),
       ]);
       setRentals(rRes.rentals);
       setCustomers(cRes.customers);
       setProducts(pRes.products);
       if (sRes.policy) setPolicy(sRes.policy);
+      setCoupons(cpRes.coupons || []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -272,6 +280,11 @@ export function AdminRentalsView({
           endDate: newRental.endDate,
           handoverImmediately: newRental.handoverImmediately,
           notes: newRental.notes,
+          couponCode: newRental.couponCode.trim() || undefined,
+          manualDiscountAmount:
+            !newRental.couponCode.trim() && Number(newRental.manualDiscountAmount) > 0
+              ? Number(newRental.manualDiscountAmount)
+              : undefined,
           items: rentalCart.map((item) => ({
             productId: Number(item.product.id),
             quantity: Math.max(1, Number(item.quantity)),
@@ -280,6 +293,15 @@ export function AdminRentalsView({
       });
       setCreateOpen(false);
       setRentalCart([]);
+      setNewRental({
+        customerId: '',
+        startDate: getTodayWIB(),
+        endDate: addDaysWIB(2),
+        handoverImmediately: true,
+        notes: '',
+        couponCode: '',
+        manualDiscountAmount: '',
+      });
       setPickerQuery('');
       setPickerOpen(false);
       await loadData();
@@ -546,6 +568,40 @@ export function AdminRentalsView({
     return r.effectiveStatus === 'COMPLETED' || r.effectiveStatus === 'CANCELLED';
   });
 
+  const handleExportCsv = () => {
+    const headers = [
+      'Kode Rental',
+      'Pelanggan',
+      'No HP',
+      'Organisasi',
+      'Perlengkapan',
+      'Tanggal Mulai',
+      'Batas Kembali',
+      'Kembali Aktual',
+      'Status Rental',
+      'Status Bayar',
+      'Total Tagihan (IDR)',
+      'Terbayar (IDR)',
+      'Sisa Tagihan (IDR)',
+    ];
+    const rows = filtered.map((r) => [
+      r.rentalCode,
+      r.customer?.fullName || '',
+      r.customer?.phone || '',
+      r.customer?.organizationName || '',
+      (r.items || []).map((i: any) => `${i.productName} (x${i.quantity})`).join('; '),
+      r.startDate,
+      r.expectedReturnDate,
+      r.actualReturnDate || '',
+      getRentalStatusPresentation(r.effectiveStatus).label,
+      getPaymentStatusPresentation(r.paymentStatus).label,
+      r.totalAmount || 0,
+      r.paidAmount || 0,
+      Math.max(0, (r.totalAmount || 0) - (r.paidAmount || 0)),
+    ]);
+    downloadCsv(`transaksi-rental-bumb-${getTodayWIB()}.csv`, headers, rows);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -557,10 +613,25 @@ export function AdminRentalsView({
             {tab === 'returns' ? 'Jadwal & Pemeriksaan Kembali' : 'Rental aktif & riwayat'}
           </h1>
         </div>
-        <Button onClick={() => setCreateOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Transaksi Sewa Baru
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={loadData} disabled={loading}>
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Segarkan
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportCsv}
+            disabled={filtered.length === 0}
+          >
+            <Download className="h-3.5 w-3.5" />
+            Ekspor CSV
+          </Button>
+          <Button onClick={() => setCreateOpen(true)}>
+            <Plus className="h-4 w-4" />
+            Transaksi Sewa Baru
+          </Button>
+        </div>
       </div>
 
       {/* Explicit Business Rule Banner */}
@@ -659,7 +730,13 @@ export function AdminRentalsView({
                         {formatDateID(r.expectedReturnDate)}
                       </td>
                       <td className="px-5 py-3.5 text-right font-mono-tabular font-semibold whitespace-nowrap">
-                        {formatIDR(r.totalAmount)}
+                        <p>{formatIDR(r.totalAmount)}</p>
+                        {(r.discountAmount || 0) > 0 ? (
+                          <p className="text-[11px] font-medium text-[#1D5C43] dark:text-[#9BE0C2]">
+                            {r.couponCode ? `Kupon ${r.couponCode}` : 'Diskon'}: -
+                            {formatIDR(r.discountAmount)}
+                          </p>
+                        ) : null}
                       </td>
                       <td className="px-5 py-3.5">
                         <div className="flex flex-wrap gap-1.5">
@@ -699,6 +776,7 @@ export function AdminRentalsView({
                                 damageFee: r.damageFee ?? 0,
                                 additionalCharges: r.additionalCharges ?? 0,
                                 discountAmount: r.discountAmount ?? 0,
+                                couponCode: r.couponCode || undefined,
                                 totalAmount: r.totalAmount,
                                 paidAmount: r.paidAmount ?? 0,
                                 items: (r.items || []).map((i: any) => ({
@@ -972,29 +1050,126 @@ export function AdminRentalsView({
               </div>
             </div>
 
-            {rentalCart.length > 0 ? (
-              <div className="flex items-center justify-between rounded-lg bg-[#F6F2FC] px-3 py-2 text-xs dark:bg-[#212438]">
-                <span>
-                  Estimasi {Math.max(1, computeDaysInclusive(newRental.startDate, newRental.endDate))}{' '}
-                  hari ({rentalCart.reduce((s, c) => s + c.quantity, 0)} unit)
-                </span>
-                <span className="font-mono-tabular font-bold text-[#4A497A] dark:text-[#B9B4F4]">
-                  {formatIDR(
-                    rentalCart.reduce(
-                      (s, c) =>
-                        s +
-                        c.product.dailyRate *
-                          c.quantity *
-                          Math.max(
-                            1,
-                            computeDaysInclusive(newRental.startDate, newRental.endDate)
-                          ),
-                      0
-                    )
-                  )}
-                </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold">
+                  Kupon Komunitas / Promo
+                </label>
+                <select
+                  value={newRental.couponCode}
+                  onChange={(e) =>
+                    setNewRental({
+                      ...newRental,
+                      couponCode: e.target.value,
+                      manualDiscountAmount: e.target.value ? '' : newRental.manualDiscountAmount,
+                    })
+                  }
+                  className="h-10 w-full rounded-lg border border-[#DCD6EC] bg-white px-3 text-xs dark:border-[#323654] dark:bg-[#181A2A]"
+                >
+                  <option value="">-- Tanpa kupon --</option>
+                  {coupons
+                    .filter((c) => c.isActive)
+                    .map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.code} (
+                        {c.discountType === 'PERCENT'
+                          ? `${c.discountValue}%`
+                          : formatIDR(c.discountValue)}
+                        )
+                      </option>
+                    ))}
+                </select>
               </div>
-            ) : null}
+              <div>
+                <label className="mb-1 block text-xs font-semibold">
+                  Atau Diskon Khusus (Rp)
+                </label>
+                <Input
+                  type="number"
+                  min={0}
+                  disabled={Boolean(newRental.couponCode)}
+                  placeholder="cth: 50000"
+                  value={newRental.manualDiscountAmount}
+                  onChange={(e) =>
+                    setNewRental({ ...newRental, manualDiscountAmount: e.target.value })
+                  }
+                  className="font-mono-tabular text-xs"
+                />
+              </div>
+            </div>
+
+            {rentalCart.length > 0
+              ? (() => {
+                  const days = Math.max(
+                    1,
+                    computeDaysInclusive(newRental.startDate, newRental.endDate)
+                  );
+                  const subtotal = rentalCart.reduce(
+                    (s, c) => s + c.product.dailyRate * c.quantity * days,
+                    0
+                  );
+                  const selectedCoupon = newRental.couponCode
+                    ? coupons.find((c) => c.code === newRental.couponCode)
+                    : null;
+                  let discount = 0;
+                  let couponWarning: string | null = null;
+                  if (selectedCoupon) {
+                    if (subtotal < (selectedCoupon.minSubtotal || 0)) {
+                      couponWarning = `Minimal subtotal untuk ${selectedCoupon.code} adalah ${formatIDR(
+                        selectedCoupon.minSubtotal
+                      )}.`;
+                    } else if (selectedCoupon.discountType === 'PERCENT') {
+                      const raw = Math.round(
+                        (subtotal * selectedCoupon.discountValue) / 100
+                      );
+                      discount =
+                        selectedCoupon.maxDiscountAmount && selectedCoupon.maxDiscountAmount > 0
+                          ? Math.min(subtotal, raw, selectedCoupon.maxDiscountAmount)
+                          : Math.min(subtotal, raw);
+                    } else {
+                      discount = Math.min(subtotal, Math.round(selectedCoupon.discountValue));
+                    }
+                  } else if (Number(newRental.manualDiscountAmount) > 0) {
+                    discount = Math.min(subtotal, Math.round(Number(newRental.manualDiscountAmount)));
+                  }
+                  const finalTotal = Math.max(0, subtotal - discount);
+
+                  return (
+                    <div className="rounded-lg bg-[#F6F2FC] px-3.5 py-2.5 text-xs space-y-1 dark:bg-[#212438]">
+                      <div className="flex items-center justify-between">
+                        <span>
+                          Subtotal {days} hari ({rentalCart.reduce((s, c) => s + c.quantity, 0)}{' '}
+                          unit)
+                        </span>
+                        <span className="font-mono-tabular font-semibold">
+                          {formatIDR(subtotal)}
+                        </span>
+                      </div>
+                      {discount > 0 ? (
+                        <div className="flex items-center justify-between text-[#1D5C43] dark:text-[#9BE0C2]">
+                          <span>
+                            Potongan {selectedCoupon ? `(${selectedCoupon.code})` : 'Khusus'}
+                          </span>
+                          <span className="font-mono-tabular font-semibold">
+                            -{formatIDR(discount)}
+                          </span>
+                        </div>
+                      ) : null}
+                      {couponWarning ? (
+                        <p className="text-[11px] font-medium text-[#8B2B2B] dark:text-[#F0AAAA]">
+                          {couponWarning}
+                        </p>
+                      ) : null}
+                      <div className="flex items-center justify-between border-t border-[#E5DFF2] pt-1 text-sm font-bold dark:border-[#2D3049]">
+                        <span>Total Akhir</span>
+                        <span className="font-mono-tabular text-[#4A497A] dark:text-[#B9B4F4]">
+                          {formatIDR(finalTotal)}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()
+              : null}
 
             <label className="flex items-center gap-2.5 text-sm">
               <input

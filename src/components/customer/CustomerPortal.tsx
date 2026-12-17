@@ -11,6 +11,7 @@ import {
   Clock,
   Copy,
   CreditCard,
+  ExternalLink,
   FileText,
   Heart,
   History,
@@ -19,6 +20,7 @@ import {
   Layers,
   LogOut,
   MapPin,
+  MessageCircle,
   MessageSquarePlus,
   Minus,
   Moon,
@@ -34,8 +36,10 @@ import {
   ShieldCheck,
   ShoppingBag,
   Sun,
+  TicketPercent,
   Trash2,
   Upload,
+  X,
   XCircle,
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -65,6 +69,7 @@ import {
   type BookingDraftItem,
   type CatalogProduct,
   type Category,
+  type DiscountCoupon,
   isAuthorizedAdminUser,
   type RentalPolicy,
 } from '../../types/bumb.ts';
@@ -287,6 +292,13 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
   const [formErrors, setFormErrors] = React.useState<Record<string, string>>({});
   const [submittingBooking, setSubmittingBooking] = React.useState(false);
 
+  // Coupon / Discount state
+  const [couponInput, setCouponInput] = React.useState('');
+  const [appliedCoupon, setAppliedCoupon] = React.useState<DiscountCoupon | null>(null);
+  const [couponDiscount, setCouponDiscount] = React.useState(0);
+  const [couponError, setCouponError] = React.useState<string | null>(null);
+  const [validatingCoupon, setValidatingCoupon] = React.useState(false);
+
   // SOP Policy state
   const [policy, setPolicy] = React.useState<RentalPolicy | null>(null);
 
@@ -299,10 +311,23 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
   const [confirmedBooking, setConfirmedBooking] = React.useState<{
     bookingCode: string;
     customerName: string;
+    customerPhone?: string;
+    organizationName?: string | null;
     startDate: string;
     endDate: string;
+    subtotalAmount?: number;
+    discountAmount?: number;
+    couponCode?: string | null;
+    estimatedDeposit?: number;
     estimatedTotal: number;
     days: number;
+    items?: Array<{
+      productName: string;
+      sku?: string | null;
+      quantity: number;
+      dailyRate: number;
+      subtotal: number;
+    }>;
   } | null>(null);
 
   // Tracker & Post-approval Payment state
@@ -590,6 +615,29 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleStartDateChange = (nextStart: string) => {
+    if (!nextStart) return;
+    const clampedStart = nextStart < todayStr ? todayStr : nextStart;
+    setStartDate(clampedStart);
+    if (endDate < clampedStart) {
+      setEndDate(clampedStart);
+    }
+    setFormAvailNotice(null);
+    setAvailResult(null);
+    setAvailError(null);
+    setFormErrors((prev) => (prev.dates ? { ...prev, dates: '' } : prev));
+  };
+
+  const handleEndDateChange = (nextEnd: string) => {
+    if (!nextEnd) return;
+    const clampedEnd = nextEnd < startDate ? startDate : nextEnd;
+    setEndDate(clampedEnd);
+    setFormAvailNotice(null);
+    setAvailResult(null);
+    setAvailError(null);
+    setFormErrors((prev) => (prev.dates ? { ...prev, dates: '' } : prev));
+  };
+
   const handleCheckAvailability = async (
     itemsToCheck: Array<{ productId: number; quantity: number }>
   ) => {
@@ -714,13 +762,19 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
   };
 
   const addToCart = (prod: CatalogProduct, qty = 1, goToForm = false) => {
-    const maxAvail = Math.max(0, prod.inventory?.availableQuantity ?? 0);
+    const baseAvail = Math.max(0, prod.inventory?.availableQuantity ?? 0);
+    const dateChecked = catalogAvailRangeKey === `${startDate}__${endDate}`;
+    const dateAvail = dateChecked ? catalogAvailMap[prod.id]?.availableForDates : undefined;
+    const maxAvail = dateAvail !== undefined ? Math.min(baseAvail, Math.max(0, dateAvail)) : baseAvail;
     if (!isProductSelectable(prod) || maxAvail <= 0) {
       setFeedback({
         open: true,
         kicker: 'KATALOG / STOK TIDAK TERSEDIA',
-        title: 'Barang sedang tidak tersedia',
-        description: `${prod.name} saat ini tidak memiliki stok siap sewa atau sedang dalam perawatan.`,
+        title: dateAvail !== undefined ? 'Stok penuh pada tanggal ini' : 'Barang sedang tidak tersedia',
+        description:
+          dateAvail !== undefined
+            ? `${prod.name} sudah terpakai untuk jadwal ${formatDateID(startDate)} – ${formatDateID(endDate)}.`
+            : `${prod.name} saat ini tidak memiliki stok siap sewa atau sedang dalam perawatan.`,
         tone: 'error',
       });
       return;
@@ -733,12 +787,16 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
         open: true,
         kicker: 'KATALOG / BATAS STOK',
         title: 'Jumlah mencapai batas stok tersedia',
-        description: `${prod.name} saat ini hanya tersedia ${maxAvail} unit.`,
+        description:
+          dateAvail !== undefined
+            ? `${prod.name} hanya memiliki ${maxAvail} unit bebas bentrok pada tanggal pilihan Anda.`
+            : `${prod.name} saat ini hanya tersedia ${maxAvail} unit.`,
         tone: 'info',
       });
       return;
     }
 
+    setFormAvailNotice(null);
     setCart((prev) => {
       const idx = prev.findIndex((c) => c.product.id === prod.id);
       if (idx >= 0) {
@@ -763,6 +821,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
   };
 
   const updateCartQty = (productId: number, qty: number) => {
+    setFormAvailNotice(null);
     if (qty <= 0) {
       setCart((prev) => prev.filter((i) => i.product.id !== productId));
       return;
@@ -851,6 +910,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
     bundleTitle: string,
     bundleItems: Array<{ prod: CatalogProduct; qty: number }>
   ) => {
+    setFormAvailNotice(null);
     setCart((prev) => {
       const next = [...prev];
       for (const { prod, qty } of bundleItems) {
@@ -915,8 +975,11 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
     } else if (cart.some((c) => !isProductSelectable(c.product))) {
       errs.items = 'Terdapat barang yang tidak tersedia pada daftar sewa. Hapus item tersebut terlebih dahulu.';
     }
-    if (computeDaysInclusive(startDate, endDate) <= 0)
+    if (startDate < todayStr) {
+      errs.dates = 'Tanggal mulai sewa tidak boleh di masa lalu.';
+    } else if (computeDaysInclusive(startDate, endDate) <= 0) {
       errs.dates = 'Tanggal kembali harus sama atau setelah tanggal mulai.';
+    }
     if (!agreedSop)
       errs.sop = 'Mohon centang persetujuan SOP & Regulasi penyewaan terlebih dahulu.';
 
@@ -936,6 +999,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
           purpose: purpose.trim() || undefined,
           preferredPaymentPlan,
           customerNotes: customerNotes.trim() || undefined,
+          couponCode: appliedCoupon?.code || undefined,
           startDate,
           endDate,
           items: cart.map((c) => ({
@@ -949,6 +1013,10 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
       setConfirmedBooking(data.booking);
       setCart([]);
       setAgreedSop(false);
+      setCouponInput('');
+      setAppliedCoupon(null);
+      setCouponDiscount(0);
+      setCouponError(null);
       await refreshUser();
       setView('BOOKING_SUCCESS');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1297,6 +1365,81 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
     (sum, c) => sum + (c.product.depositAmount || 0) * c.quantity,
     0
   );
+  const draftNetTotal = Math.max(0, draftTotal - couponDiscount);
+
+  React.useEffect(() => {
+    if (!appliedCoupon) return;
+    if (cart.length === 0 || draftTotal <= 0) {
+      setAppliedCoupon(null);
+      setCouponDiscount(0);
+      setCouponError(null);
+      return;
+    }
+    const minSub = Math.max(0, Number(appliedCoupon.minSubtotal || 0));
+    if (draftTotal < minSub) {
+      setCouponError(
+        `Kupon ${appliedCoupon.code} dilepas karena subtotal di bawah minimal ${formatIDR(minSub)}.`
+      );
+      setAppliedCoupon(null);
+      setCouponDiscount(0);
+      return;
+    }
+    let nextDisc = 0;
+    if (appliedCoupon.discountType === 'PERCENT') {
+      const raw = Math.round((draftTotal * appliedCoupon.discountValue) / 100);
+      nextDisc =
+        appliedCoupon.maxDiscountAmount && appliedCoupon.maxDiscountAmount > 0
+          ? Math.min(draftTotal, raw, appliedCoupon.maxDiscountAmount)
+          : Math.min(draftTotal, raw);
+    } else {
+      nextDisc = Math.min(draftTotal, Math.round(appliedCoupon.discountValue));
+    }
+    setCouponDiscount(nextDisc);
+  }, [appliedCoupon, cart.length, draftTotal]);
+
+  const handleApplyCoupon = async (codeOverride?: unknown) => {
+    const rawCode = typeof codeOverride === 'string' ? codeOverride : couponInput;
+    const code = rawCode.trim().toUpperCase();
+    if (typeof codeOverride === 'string') {
+      setCouponInput(code);
+    }
+    if (!code) {
+      setCouponError('Masukkan kode kupon terlebih dahulu.');
+      return;
+    }
+    if (cart.length === 0 || draftTotal <= 0) {
+      setCouponError('Pilih minimal 1 perlengkapan sebelum memasang kupon.');
+      return;
+    }
+    setValidatingCoupon(true);
+    setCouponError(null);
+    try {
+      const res = await apiFetch<{
+        valid: boolean;
+        coupon: DiscountCoupon;
+        discountAmount: number;
+        finalTotal: number;
+      }>('/api/coupons/validate', {
+        method: 'POST',
+        body: JSON.stringify({ code, subtotal: draftTotal }),
+      });
+      setAppliedCoupon(res.coupon);
+      setCouponDiscount(res.discountAmount);
+      setCouponInput(res.coupon.code);
+    } catch (err: any) {
+      setAppliedCoupon(null);
+      setCouponDiscount(0);
+      setCouponError(err?.message || 'Kode kupon tidak valid.');
+    } finally {
+      setValidatingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponDiscount(0);
+    setCouponError(null);
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#FDF2F7] via-[#F4F6FD] to-[#EFFBF4] text-[#1D1F30] dark:bg-none dark:bg-[#11121D] dark:text-[#F4F2FA]">
@@ -1726,11 +1869,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                       type="date"
                       aria-label="Tanggal mulai acara"
                       value={startDate}
-                      onChange={(e) => {
-                        const nextStart = e.target.value;
-                        setStartDate(nextStart);
-                        if (endDate < nextStart) setEndDate(nextStart);
-                      }}
+                      min={todayStr}
+                      onChange={(e) => handleStartDateChange(e.target.value)}
                       className="h-8 rounded-md border border-[#DFD8EE] bg-[#F8F5FC] px-2 text-xs font-medium text-[#1D1F30] dark:border-[#323654] dark:bg-[#212438] dark:text-[#F4F2FA]"
                     />
                     <span className="text-[#6C6B84]">s/d</span>
@@ -1739,7 +1879,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                       aria-label="Tanggal selesai acara"
                       value={endDate}
                       min={startDate}
-                      onChange={(e) => setEndDate(e.target.value)}
+                      onChange={(e) => handleEndDateChange(e.target.value)}
                       className="h-8 rounded-md border border-[#DFD8EE] bg-[#F8F5FC] px-2 text-xs font-medium text-[#1D1F30] dark:border-[#323654] dark:bg-[#212438] dark:text-[#F4F2FA]"
                     />
                   </div>
@@ -2217,11 +2357,26 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                       BUMB RENTAL Studio
                     </h3>
                   </div>
-                  <div className="space-y-2 text-sm text-[#4D4C66] dark:text-[#C2C0D6]">
+                  <div className="space-y-2.5 text-sm text-[#4D4C66] dark:text-[#C2C0D6]">
                     <p className="flex items-start gap-2.5">
                       <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#4A497A] dark:text-[#B9B4F4]" />
                       <span>
-                        Gedung PKM FEB UNDIP, Tembalang, Semarang
+                        Gedung PKM FEB UNDIP, Tembalang, Semarang ·{' '}
+                        <a
+                          href="https://maps.google.com/?q=Gedung+PKM+FEB+UNDIP+Tembalang+Semarang"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-medium text-[#4A497A] hover:underline dark:text-[#B9B4F4]"
+                        >
+                          Buka di Google Maps
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </span>
+                    </p>
+                    <p className="flex items-start gap-2.5">
+                      <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#4A497A] dark:text-[#B9B4F4]" />
+                      <span>
+                        Senin–Sabtu, 09.00–17.00 WIB (pengambilan &amp; pengembalian sesuai jadwal)
                       </span>
                     </p>
                     <p className="flex items-center gap-2.5">
@@ -2533,7 +2688,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                       <Input
                         type="date"
                         value={startDate}
-                        onChange={(e) => setStartDate(e.target.value)}
+                        min={todayStr}
+                        onChange={(e) => handleStartDateChange(e.target.value)}
                       />
                     </div>
                     <div>
@@ -2544,7 +2700,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                         type="date"
                         value={endDate}
                         min={startDate}
-                        onChange={(e) => setEndDate(e.target.value)}
+                        onChange={(e) => handleEndDateChange(e.target.value)}
                       />
                     </div>
                     <div>
@@ -2562,6 +2718,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                             selectedProduct.inventory?.availableQuantity ?? 1
                           );
                           setDetailQty(Math.min(maxStock, Math.max(1, Number(e.target.value))));
+                          setAvailResult(null);
+                          setAvailError(null);
                         }}
                       />
                     </div>
@@ -2672,10 +2830,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                             <button
                               key={day.date}
                               type="button"
-                              onClick={() => {
-                                setStartDate(day.date);
-                                if (endDate < day.date) setEndDate(day.date);
-                              }}
+                              onClick={() => handleStartDateChange(day.date)}
                               title={`${formatDateID(day.date)}: ${day.availableQty} dari ${day.usableStock} unit bebas`}
                               className={`rounded-lg border px-2 py-1.5 text-center transition-colors cursor-pointer ${
                                 isSelected
@@ -3064,7 +3219,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                       <Input
                         type="date"
                         value={startDate}
-                        onChange={(e) => setStartDate(e.target.value)}
+                        min={todayStr}
+                        onChange={(e) => handleStartDateChange(e.target.value)}
                       />
                     </div>
                     <div>
@@ -3075,7 +3231,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                         type="date"
                         value={endDate}
                         min={startDate}
-                        onChange={(e) => setEndDate(e.target.value)}
+                        onChange={(e) => handleEndDateChange(e.target.value)}
                       />
                     </div>
                   </div>
@@ -3288,6 +3444,97 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                     ) : null}
                   </div>
 
+                  {/* Coupon / Partner Discount Code */}
+                  <div className="border-t border-[#E5DFF2] pt-3.5 space-y-2 dark:border-[#2D3049]">
+                    <label
+                      htmlFor="booking-coupon-input"
+                      className="flex items-center gap-1.5 text-xs font-semibold text-[#4D4C66] dark:text-[#C2C0D6]"
+                    >
+                      <TicketPercent className="h-3.5 w-3.5 text-[#4A497A] dark:text-[#B9B4F4]" />
+                      Kode Kupon / Diskon Sesama Teater
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        id="booking-coupon-input"
+                        value={couponInput}
+                        disabled={Boolean(appliedCoupon)}
+                        onChange={(e) => {
+                          setCouponInput(
+                            e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '')
+                          );
+                          if (couponError) setCouponError(null);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            if (!appliedCoupon) void handleApplyCoupon();
+                          }
+                        }}
+                        placeholder="Masukkan kode kupon (cth: TEATERKAWAN)"
+                        className="h-9 text-xs font-mono-tabular uppercase"
+                      />
+                      {appliedCoupon ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          onClick={handleRemoveCoupon}
+                          className="shrink-0"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                          Hapus
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          disabled={validatingCoupon || !couponInput.trim()}
+                          onClick={handleApplyCoupon}
+                          className="shrink-0"
+                        >
+                          {validatingCoupon ? 'Cek...' : 'Pakai'}
+                        </Button>
+                      )}
+                    </div>
+
+                    {appliedCoupon ? (
+                      <div className="rounded-lg border border-[#BBE2CE] bg-[#E6F6EE]/80 px-3 py-2 text-xs text-[#1D5C43] dark:border-[#2B5C49] dark:bg-[#173228]/80 dark:text-[#9BE0C2]">
+                        <p className="font-semibold">
+                          Kupon {appliedCoupon.code} diterapkan — Hemat {formatIDR(couponDiscount)}
+                        </p>
+                        <p className="mt-0.5 text-[11px] opacity-90">
+                          {appliedCoupon.title}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-[#6C6B84] dark:text-[#9190AB]">
+                        Kupon komunitas teater:{' '}
+                        <button
+                          type="button"
+                          onClick={() => void handleApplyCoupon('TEATERKAWAN')}
+                          className="font-mono-tabular font-semibold text-[#4A497A] hover:underline cursor-pointer dark:text-[#B9B4F4]"
+                        >
+                          TEATERKAWAN
+                        </button>
+                        {' · '}
+                        <button
+                          type="button"
+                          onClick={() => void handleApplyCoupon('PENTASKAMPUS')}
+                          className="font-mono-tabular font-semibold text-[#4A497A] hover:underline cursor-pointer dark:text-[#B9B4F4]"
+                        >
+                          PENTASKAMPUS
+                        </button>
+                      </p>
+                    )}
+
+                    {couponError ? (
+                      <p className="text-xs font-medium text-[#8B2B2B] dark:text-[#F0AAAA]">
+                        {couponError}
+                      </p>
+                    ) : null}
+                  </div>
+
                   <div className="border-t border-[#E5DFF2] pt-3 space-y-1.5 text-sm dark:border-[#2D3049]">
                     <div className="flex justify-between text-[#4D4C66] dark:text-[#C2C0D6]">
                       <span>Durasi sewa</span>
@@ -3295,6 +3542,20 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                         {Math.max(1, draftDays)} hari
                       </span>
                     </div>
+                    {couponDiscount > 0 ? (
+                      <>
+                        <div className="flex justify-between text-xs text-[#6C6B84] dark:text-[#9190AB]">
+                          <span>Subtotal sewa awal</span>
+                          <span className="font-mono-tabular">{formatIDR(draftTotal)}</span>
+                        </div>
+                        <div className="flex justify-between text-xs font-semibold text-[#1D5C43] dark:text-[#9BE0C2]">
+                          <span>Diskon kupon ({appliedCoupon?.code})</span>
+                          <span className="font-mono-tabular">
+                            -{formatIDR(couponDiscount)}
+                          </span>
+                        </div>
+                      </>
+                    ) : null}
                     {draftDeposit > 0 ? (
                       <div className="flex justify-between text-xs text-[#66457F] dark:text-[#DFBCEF]">
                         <span>Estimasi Deposit Jaminan (dikembalikan saat kembali utuh)</span>
@@ -3303,10 +3564,10 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                         </span>
                       </div>
                     ) : null}
-                    <div className="flex justify-between text-base font-bold">
+                    <div className="flex justify-between text-base font-bold pt-1">
                       <span>Estimasi Total Biaya</span>
                       <span className="font-mono-tabular text-[#4A497A] dark:text-[#B9B4F4]">
-                        {formatIDR(draftTotal)}
+                        {formatIDR(draftNetTotal)}
                       </span>
                     </div>
                   </div>
@@ -3414,7 +3675,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                   </span>
                 </div>
 
-                <div className="flex flex-wrap gap-3 border-t border-[#E5DFF2] pt-5 dark:border-[#2D3049]">
+                <div className="flex flex-wrap gap-2.5 border-t border-[#E5DFF2] pt-5 dark:border-[#2D3049]">
                   <Button
                     variant="primary"
                     onClick={() => {
@@ -3425,6 +3686,67 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                   >
                     Lacak &amp; Bayar
                   </Button>
+                  {(() => {
+                    const waSummaryLines = [
+                      `Halo Tim BUMB RENTAL, saya baru saja mengajukan penyewaan dengan kode *${confirmedBooking.bookingCode}*.`,
+                      `Nama: ${confirmedBooking.customerName}`,
+                      `Jadwal: ${formatDateID(confirmedBooking.startDate)} – ${formatDateID(confirmedBooking.endDate)} (${confirmedBooking.days} hari)`,
+                      ...(confirmedBooking.items?.length
+                        ? [
+                            'Perlengkapan:',
+                            ...confirmedBooking.items.map(
+                              (it) => `- ${it.productName} (${it.quantity}×)`
+                            ),
+                          ]
+                        : []),
+                      confirmedBooking.discountAmount && confirmedBooking.discountAmount > 0
+                        ? `Diskon kupon ${confirmedBooking.couponCode || ''}: -${formatIDR(confirmedBooking.discountAmount)}`
+                        : null,
+                      `Estimasi total: ${formatIDR(confirmedBooking.estimatedTotal ?? 0)}`,
+                    ]
+                      .filter((line): line is string => Boolean(line))
+                      .join('\n');
+                    const waUrl = toWhatsAppUrl('085848454265', waSummaryLines);
+                    if (!waUrl) return null;
+                    return (
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#BBE2CE] bg-[#E6F6EE] px-4 text-sm font-semibold text-[#1D5C43] transition-colors hover:bg-[#D5EFE2] dark:border-[#2B5C49] dark:bg-[#173228] dark:text-[#9BE0C2]"
+                      >
+                        <MessageCircle className="h-4 w-4" />
+                        Kirim ke WhatsApp Studio
+                      </a>
+                    );
+                  })()}
+                  {confirmedBooking.items && confirmedBooking.items.length > 0 ? (
+                    <Button
+                      variant="outline"
+                      onClick={() =>
+                        setReceiptModalData({
+                          bookingCode: confirmedBooking.bookingCode,
+                          customerName: confirmedBooking.customerName,
+                          customerPhone: confirmedBooking.customerPhone || undefined,
+                          organizationName: confirmedBooking.organizationName || undefined,
+                          startDate: confirmedBooking.startDate,
+                          endDate: confirmedBooking.endDate,
+                          subtotalAmount:
+                            confirmedBooking.subtotalAmount ?? confirmedBooking.estimatedTotal,
+                          discountAmount: confirmedBooking.discountAmount ?? 0,
+                          couponCode: confirmedBooking.couponCode ?? undefined,
+                          estimatedDeposit: confirmedBooking.estimatedDeposit ?? 0,
+                          totalAmount: confirmedBooking.estimatedTotal ?? 0,
+                          paidAmount: 0,
+                          paymentStatus: 'PENDING_BOOKING',
+                          items: confirmedBooking.items || [],
+                        })
+                      }
+                    >
+                      <Printer className="h-4 w-4" />
+                      Ringkasan PDF
+                    </Button>
+                  ) : null}
                   <Button
                     variant="secondary"
                     onClick={() => {
@@ -3477,6 +3799,12 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                   <p className="font-mono-tabular text-lg font-bold text-[#4A497A] dark:text-[#B9B4F4]">
                     {formatIDR(confirmedBooking.estimatedTotal ?? 0)}
                   </p>
+                  {(confirmedBooking.discountAmount || 0) > 0 ? (
+                    <p className="font-mono-tabular text-[11px] font-semibold text-[#1D5C43] dark:text-[#9BE0C2]">
+                      Termasuk diskon kupon {confirmedBooking.couponCode}: -
+                      {formatIDR(confirmedBooking.discountAmount || 0)}
+                    </p>
+                  ) : null}
                   <p className="text-[#6C6B84] dark:text-[#9190AB]">
                     Jadwal: {formatDateID(confirmedBooking.startDate)} – {formatDateID(confirmedBooking.endDate)}
                   </p>
@@ -3843,6 +4171,14 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                           trackedResult.rental?.totalAmount ?? trackedResult.estimatedTotal
                         )}
                       </p>
+                      {(trackedResult.rental?.discountAmount ?? trackedResult.discountAmount ?? 0) > 0 ? (
+                        <p className="mt-0.5 font-mono-tabular text-[11px] font-semibold text-[#1D5C43] dark:text-[#9BE0C2]">
+                          Kupon {trackedResult.rental?.couponCode || trackedResult.couponCode || 'Diskon'}: -
+                          {formatIDR(
+                            trackedResult.rental?.discountAmount ?? trackedResult.discountAmount
+                          )}
+                        </p>
+                      ) : null}
                     </div>
                     <div>
                       <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
@@ -3993,6 +4329,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                                   paymentStatus: trackedResult.rental.paymentStatus,
                                   subtotalAmount:
                                     trackedResult.rental.subtotalAmount ??
+                                    trackedResult.subtotalAmount ??
                                     trackerBaseTotal,
                                   lateFee: trackerEffectiveLate,
                                   lateDays: trackerOverdueDays,
@@ -4000,7 +4337,14 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                                   damageFee: trackedResult.rental.damageFee ?? 0,
                                   additionalCharges:
                                     trackedResult.rental.additionalCharges ?? 0,
-                                  discountAmount: trackedResult.rental.discountAmount ?? 0,
+                                  discountAmount:
+                                    trackedResult.rental.discountAmount ??
+                                    trackedResult.discountAmount ??
+                                    0,
+                                  couponCode:
+                                    trackedResult.rental.couponCode ??
+                                    trackedResult.couponCode ??
+                                    undefined,
                                   estimatedDeposit: trackedResult.estimatedDeposit ?? 0,
                                   totalAmount: effectiveTotalBill,
                                   paidAmount: trackedResult.rental.paidAmount,
@@ -4664,6 +5008,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                     effectiveTotal,
                     paidAmount,
                     effectiveRemaining,
+                    discountAmount: b.rental?.discountAmount ?? b.discountAmount ?? 0,
+                    couponCode: b.rental?.couponCode ?? b.couponCode ?? null,
                     isOverdue,
                     items: b.items || [],
                     payments: b.payments || [],
@@ -4738,6 +5084,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                     effectiveTotal,
                     paidAmount,
                     effectiveRemaining,
+                    discountAmount: r.discountAmount ?? 0,
+                    couponCode: r.couponCode ?? null,
                     isOverdue,
                     items: r.items || [],
                     payments: r.payments || [],
@@ -5160,6 +5508,14 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                                     {formatIDR(card.effectiveTotal)}
                                   </strong>
                                 </span>
+                                {(card.discountAmount || 0) > 0 ? (
+                                  <span className="text-[#1D5C43] dark:text-[#9BE0C2]">
+                                    Kupon {card.couponCode || 'Diskon'}:{' '}
+                                    <strong className="font-mono-tabular">
+                                      -{formatIDR(card.discountAmount)}
+                                    </strong>
+                                  </span>
+                                ) : null}
                                 {card.paidAmount > 0 ? (
                                   <span className="text-[#1D5C43] dark:text-[#9BE0C2]">
                                     Sudah Dibayar:{' '}
@@ -5246,7 +5602,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                                         damageFee: card.rentalObj?.damageFee ?? 0,
                                         additionalCharges:
                                           card.rentalObj?.additionalCharges ?? 0,
-                                        discountAmount: card.rentalObj?.discountAmount ?? 0,
+                                        discountAmount: card.discountAmount ?? 0,
+                                        couponCode: card.couponCode || undefined,
                                         estimatedDeposit: (card.items || []).reduce(
                                           (sum: number, it: any) => {
                                             const prod = products.find((p) => p.id === it.productId);
@@ -5646,7 +6003,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                   {cart.reduce((a, b) => a + b.quantity, 0)} unit dipilih ({cart.length} jenis)
                 </p>
                 <p className="text-[11px] text-[#C2C0D6] font-mono-tabular">
-                  Estimasi {Math.max(1, draftDays)} hari: {formatIDR(draftTotal)}
+                  Estimasi {Math.max(1, draftDays)} hari: {formatIDR(draftNetTotal)}
+                  {couponDiscount > 0 ? ` (hemat ${formatIDR(couponDiscount)})` : ''}
                 </p>
               </div>
             </div>
@@ -5884,11 +6242,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                 <Input
                   type="date"
                   value={startDate}
-                  onChange={(e) => {
-                    const nextStart = e.target.value;
-                    setStartDate(nextStart);
-                    if (endDate < nextStart) setEndDate(nextStart);
-                  }}
+                  min={todayStr}
+                  onChange={(e) => handleStartDateChange(e.target.value)}
                 />
               </div>
               <div>
@@ -5899,7 +6254,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                   type="date"
                   value={endDate}
                   min={startDate}
-                  onChange={(e) => setEndDate(e.target.value)}
+                  onChange={(e) => handleEndDateChange(e.target.value)}
                 />
               </div>
             </div>
@@ -6014,6 +6369,90 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                   ) : null}
                 </div>
 
+                {/* Coupon / Discount Code in Cart Drawer */}
+                <div className="rounded-lg border border-[#E5DFF2] bg-white p-3 space-y-2 dark:border-[#2D3049] dark:bg-[#181A2A]">
+                  <label
+                    htmlFor="drawer-coupon-input"
+                    className="flex items-center gap-1.5 text-[11px] font-semibold text-[#4D4C66] dark:text-[#C2C0D6]"
+                  >
+                    <TicketPercent className="h-3.5 w-3.5 text-[#4A497A] dark:text-[#B9B4F4]" />
+                    Kupon Komunitas / Diskon Sesama Teater
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="drawer-coupon-input"
+                      value={couponInput}
+                      disabled={Boolean(appliedCoupon)}
+                      onChange={(e) => {
+                        setCouponInput(
+                          e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '')
+                        );
+                        if (couponError) setCouponError(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          if (!appliedCoupon) void handleApplyCoupon();
+                        }
+                      }}
+                      placeholder="Masukkan kode kupon"
+                      className="h-8 text-xs font-mono-tabular uppercase"
+                    />
+                    {appliedCoupon ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={handleRemoveCoupon}
+                        className="shrink-0"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        Hapus
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        disabled={validatingCoupon || !couponInput.trim()}
+                        onClick={() => void handleApplyCoupon()}
+                        className="shrink-0"
+                      >
+                        {validatingCoupon ? 'Cek...' : 'Pakai'}
+                      </Button>
+                    )}
+                  </div>
+                  {appliedCoupon ? (
+                    <p className="text-[11px] font-semibold text-[#1D5C43] dark:text-[#9BE0C2]">
+                      ✓ {appliedCoupon.code} diterapkan (-{formatIDR(couponDiscount)})
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-[#6C6B84] dark:text-[#9190AB]">
+                      Coba:{' '}
+                      <button
+                        type="button"
+                        onClick={() => void handleApplyCoupon('TEATERKAWAN')}
+                        className="font-mono-tabular font-semibold text-[#4A497A] hover:underline cursor-pointer dark:text-[#B9B4F4]"
+                      >
+                        TEATERKAWAN
+                      </button>
+                      {' · '}
+                      <button
+                        type="button"
+                        onClick={() => void handleApplyCoupon('PENTASKAMPUS')}
+                        className="font-mono-tabular font-semibold text-[#4A497A] hover:underline cursor-pointer dark:text-[#B9B4F4]"
+                      >
+                        PENTASKAMPUS
+                      </button>
+                    </p>
+                  )}
+                  {couponError ? (
+                    <p className="text-[11px] font-medium text-[#8B2B2B] dark:text-[#F0AAAA]">
+                      {couponError}
+                    </p>
+                  ) : null}
+                </div>
+
                 <div className="rounded-lg border border-[#E5DFF2] bg-[#F8F5FC] p-3.5 space-y-1.5 text-xs dark:border-[#2D3049] dark:bg-[#212438]">
                   <div className="flex justify-between text-[#4D4C66] dark:text-[#C2C0D6]">
                     <span>Durasi sewa</span>
@@ -6021,6 +6460,20 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                       {Math.max(1, draftDays)} hari
                     </span>
                   </div>
+                  {couponDiscount > 0 ? (
+                    <>
+                      <div className="flex justify-between text-[#6C6B84] dark:text-[#9190AB]">
+                        <span>Subtotal sewa awal</span>
+                        <span className="font-mono-tabular">{formatIDR(draftTotal)}</span>
+                      </div>
+                      <div className="flex justify-between text-[#1D5C43] dark:text-[#9BE0C2]">
+                        <span>Diskon kupon ({appliedCoupon?.code})</span>
+                        <span className="font-mono-tabular font-semibold">
+                          -{formatIDR(couponDiscount)}
+                        </span>
+                      </div>
+                    </>
+                  ) : null}
                   {draftDeposit > 0 ? (
                     <div className="flex justify-between text-[#66457F] dark:text-[#DFBCEF]">
                       <span>Estimasi jaminan (refundable)</span>
@@ -6032,7 +6485,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                   <div className="flex justify-between text-sm font-bold pt-1 border-t border-[#E5DFF2] dark:border-[#2D3049]">
                     <span>Estimasi Total Biaya</span>
                     <span className="font-mono-tabular text-[#4A497A] dark:text-[#B9B4F4]">
-                      {formatIDR(draftTotal)}
+                      {formatIDR(draftNetTotal)}
                     </span>
                   </div>
                 </div>
@@ -6056,7 +6509,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                     onClick={() => {
                       const days = Math.max(1, draftDays);
                       const minDp = Math.ceil(
-                        (draftTotal * (policy?.minDpPercent ?? 50)) / 100
+                        (draftNetTotal * (policy?.minDpPercent ?? 50)) / 100
                       );
                       const lines = [
                         '*ESTIMASI SEWA — BUMB RENTAL*',
@@ -6069,7 +6522,13 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                             )}`
                         ),
                         '',
-                        `Total Biaya Sewa: ${formatIDR(draftTotal)}`,
+                        couponDiscount > 0
+                          ? `Subtotal Awal: ${formatIDR(draftTotal)}`
+                          : null,
+                        couponDiscount > 0
+                          ? `Diskon Kupon (${appliedCoupon?.code}): -${formatIDR(couponDiscount)}`
+                          : null,
+                        `Total Biaya Sewa: ${formatIDR(draftNetTotal)}`,
                         `Estimasi DP (${policy?.minDpPercent ?? 50}%): ${formatIDR(minDp)}`,
                         draftDeposit > 0
                           ? `Estimasi Jaminan (Refundable): ${formatIDR(draftDeposit)}`

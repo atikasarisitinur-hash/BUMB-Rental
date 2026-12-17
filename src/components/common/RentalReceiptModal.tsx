@@ -44,6 +44,7 @@ export interface RentalReceiptData {
   damageFee?: number;
   additionalCharges?: number;
   discountAmount?: number;
+  couponCode?: string | null;
   estimatedDeposit?: number;
   totalAmount: number;
   paidAmount: number;
@@ -250,9 +251,11 @@ export function RentalReceiptModal({
                 </div>
               ) : null}
               {(receipt.discountAmount || 0) > 0 ? (
-                <div className="flex justify-between text-[#1E5643] dark:text-[#9FD8C0]">
-                  <span>Diskon</span>
-                  <span className="font-mono-tabular">
+                <div className="flex justify-between gap-2 text-[#1E5643] dark:text-[#9FD8C0]">
+                  <span>
+                    Diskon{receipt.couponCode ? ` (${receipt.couponCode})` : ''}
+                  </span>
+                  <span className="font-mono-tabular shrink-0">
                     -{formatIDR(receipt.discountAmount || 0)}
                   </span>
                 </div>
