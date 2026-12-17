@@ -26,23 +26,35 @@ import { Input, Textarea } from '../ui/input.tsx';
 const IMAGE_PRESETS = [
   {
     label: 'Kostum Bangsawan',
-    url: '/src/assets/images/kostum_bangsawan_teater_1796568572887.jpg',
+    url: '/src/assets/images/kostum_bangsawan_studio_1797492041184.jpg',
+  },
+  {
+    label: 'Beskap Demang & Batik',
+    url: '/src/assets/images/beskap_demang_studio_1797491489039.jpg',
   },
   {
     label: 'Setelan Formal & Kasual',
-    url: '/src/assets/images/setelan_formal_kasual_1796568572722.jpg',
+    url: '/src/assets/images/busana_blazer_studio_1797492042053.jpg',
   },
   {
-    label: 'Geber / Backdrop Panggung',
-    url: '/src/assets/images/backdrop_geber_panggung_1796568573302.jpg',
+    label: 'Mantel Panjang & Syal',
+    url: '/src/assets/images/mantel_detektif_studio_1797491490469.jpg',
+  },
+  {
+    label: 'Geber Panggung Hitam',
+    url: '/src/assets/images/geber_hitam_studio_1797491489785.jpg',
   },
   {
     label: 'Lampu Panggung PAR LED',
-    url: '/src/assets/images/lampu_par_panggung_1796568571749.jpg',
+    url: '/src/assets/images/lampu_par_studio_1797492044701.jpg',
   },
   {
     label: 'Properti Lentera & Koper',
-    url: '/src/assets/images/properti_panggung_arsip_1796568592378.jpg',
+    url: '/src/assets/images/properti_lentera_studio_1797491491390.jpg',
+  },
+  {
+    label: 'Meja Tulis & Kursi Lipat',
+    url: '/src/assets/images/meja_kursi_studio_1797491489170.jpg',
   },
 ];
 
@@ -395,7 +407,7 @@ export function AdminInventoryProductsView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
+          <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
             ERP / Manajemen Aset &amp; Produk
           </p>
           <h1 className="mt-1 font-display text-3xl font-semibold">Inventaris</h1>
@@ -414,7 +426,7 @@ export function AdminInventoryProductsView({
         ) : null}
       </div>
 
-      {/* 4 KPI Cards — Figma Page 14 */}
+      {/* 4 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: 'Total item', value: summary.totalUnits },
@@ -427,9 +439,9 @@ export function AdminInventoryProductsView({
         ].map((kpi) => (
           <div
             key={kpi.label}
-            className="rounded-xl border border-[#E2DDD1] bg-white p-5 dark:border-[#263539] dark:bg-[#162124]"
+            className="rounded-xl border border-[#E5DFF2] bg-white/95 p-5 dark:border-[#2D3049] dark:bg-[#181A2A]"
           >
-            <p className="text-xs font-medium text-[#6C7B7E] dark:text-[#8B9A9D]">
+            <p className="text-xs font-medium text-[#6C6B84] dark:text-[#9190AB]">
               {kpi.label}
             </p>
             <p className="mt-2 font-mono-tabular text-2xl font-bold">{kpi.value}</p>
@@ -438,7 +450,7 @@ export function AdminInventoryProductsView({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E2DDD1] bg-white p-1 dark:border-[#263539] dark:bg-[#162124]">
+        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E5DFF2] bg-white/95 p-1 dark:border-[#2D3049] dark:bg-[#181A2A]">
           {[
             { key: 'inventory', label: 'Daftar aset (Inventaris)' },
             { key: 'products', label: 'Katalog produk' },
@@ -451,8 +463,8 @@ export function AdminInventoryProductsView({
               onClick={() => setTab(t.key as any)}
               className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 tab === t.key
-                  ? 'bg-[#356F70] text-white dark:bg-[#4A8E90]'
-                  : 'text-[#516063] hover:text-[#182326] dark:text-[#B8C3C5] dark:hover:text-[#F2F0EA]'
+                  ? 'bg-[#4A497A] text-white dark:bg-[#8E89E6] dark:text-[#11121D]'
+                  : 'text-[#4D4C66] hover:text-[#1D1F30] dark:text-[#C2C0D6] dark:hover:text-[#F4F2FA]'
               }`}
             >
               {t.label}
@@ -463,10 +475,9 @@ export function AdminInventoryProductsView({
 
       {tab === 'inventory' && (
         <>
-          {/* Filters matching Figma Page 14 */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <div className="relative lg:col-span-2">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C7B7E]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C6B84] dark:text-[#9190AB]" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -477,7 +488,7 @@ export function AdminInventoryProductsView({
             <select
               value={catFilter}
               onChange={(e) => setCatFilter(e.target.value)}
-              className="h-10 rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#162124]"
+              className="h-10 rounded-lg border border-[#DCD6EC] bg-white px-3 text-sm dark:border-[#323654] dark:bg-[#181A2A]"
             >
               <option value="ALL">Semua Kategori</option>
               {invData?.categories?.map((c: any) => (
@@ -489,7 +500,7 @@ export function AdminInventoryProductsView({
             <select
               value={condFilter}
               onChange={(e) => setCondFilter(e.target.value)}
-              className="h-10 rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#162124]"
+              className="h-10 rounded-lg border border-[#DCD6EC] bg-white px-3 text-sm dark:border-[#323654] dark:bg-[#181A2A]"
             >
               <option value="ALL">Semua Kondisi</option>
               <option value="BAIK">Baik</option>
@@ -499,7 +510,7 @@ export function AdminInventoryProductsView({
             <select
               value={availFilter}
               onChange={(e) => setAvailFilter(e.target.value)}
-              className="h-10 rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#162124]"
+              className="h-10 rounded-lg border border-[#DCD6EC] bg-white px-3 text-sm dark:border-[#323654] dark:bg-[#181A2A]"
             >
               <option value="ALL">Semua Ketersediaan</option>
               <option value="TERSEDIA">Tersedia</option>
@@ -509,10 +520,10 @@ export function AdminInventoryProductsView({
             </select>
           </div>
 
-          <div className="rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
+          <div className="rounded-xl border border-[#E5DFF2] bg-white/95 overflow-hidden dark:border-[#2D3049] dark:bg-[#181A2A]">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#E2DDD1] bg-[#F4F2EC]/60 text-xs font-semibold text-[#516063] dark:border-[#263539] dark:bg-[#1D2B2E] dark:text-[#B8C3C5]">
+                <thead className="border-b border-[#E5DFF2] bg-[#F6F2FC]/80 text-xs font-semibold text-[#4D4C66] dark:border-[#2D3049] dark:bg-[#212438] dark:text-[#C2C0D6]">
                   <tr>
                     <th className="px-5 py-3">Aset</th>
                     <th className="px-5 py-3">Nama &amp; Kategori</th>
@@ -523,7 +534,7 @@ export function AdminInventoryProductsView({
                     <th className="px-5 py-3 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+                <tbody className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
                   {loading ? (
                     <tr>
                       <td colSpan={7} className="px-5 py-8 text-center text-xs">
@@ -534,7 +545,7 @@ export function AdminInventoryProductsView({
                     assets.map((a: any) => (
                       <tr
                         key={a.id}
-                        className="hover:bg-[#F4F2EC]/50 dark:hover:bg-[#1D2B2E]/60"
+                        className="hover:bg-[#F6F2FC]/60 dark:hover:bg-[#212438]/60"
                       >
                         <td className="px-5 py-3.5 font-mono-tabular font-semibold whitespace-nowrap">
                           {a.assetCode}
@@ -545,14 +556,14 @@ export function AdminInventoryProductsView({
                             {a.isLowStock ? (
                               <span
                                 title="Stok menipis"
-                                className="inline-flex items-center gap-1 rounded border border-[#D8C6A2] bg-[#F5ECD8] px-1.5 py-0.5 text-[10px] font-semibold text-[#6B4E1B]"
+                                className="inline-flex items-center gap-1 rounded border border-[#DFBCEF] bg-[#FAF0F6] px-1.5 py-0.5 text-[10px] font-semibold text-[#66457F] dark:border-[#4B3969] dark:bg-[#281E3B] dark:text-[#DFBCEF]"
                               >
                                 <AlertTriangle className="h-3 w-3" />
                                 Menipis
                               </span>
                             ) : null}
                           </div>
-                          <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
+                          <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
                             {a.sku} · {a.categoryName}
                           </p>
                         </td>
@@ -588,10 +599,10 @@ export function AdminInventoryProductsView({
       )}
 
       {tab === 'products' && (
-        <div className="rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
+        <div className="rounded-xl border border-[#E5DFF2] bg-white/95 overflow-hidden dark:border-[#2D3049] dark:bg-[#181A2A]">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E2DDD1] bg-[#F4F2EC]/60 text-xs font-semibold text-[#516063] dark:border-[#263539] dark:bg-[#1D2B2E] dark:text-[#B8C3C5]">
+              <thead className="border-b border-[#E5DFF2] bg-[#F6F2FC]/80 text-xs font-semibold text-[#4D4C66] dark:border-[#2D3049] dark:bg-[#212438] dark:text-[#C2C0D6]">
                 <tr>
                   <th className="px-5 py-3">SKU</th>
                   <th className="px-5 py-3">Nama Produk</th>
@@ -601,9 +612,9 @@ export function AdminInventoryProductsView({
                   <th className="px-5 py-3 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+              <tbody className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
                 {(prodData?.products || []).map((p: any) => (
-                  <tr key={p.id}>
+                  <tr key={p.id} className="hover:bg-[#F6F2FC]/50 dark:hover:bg-[#212438]/50">
                     <td className="px-5 py-3.5 font-mono-tabular font-semibold">
                       {p.sku}
                     </td>
@@ -637,7 +648,7 @@ export function AdminInventoryProductsView({
                           ) : null}
                         </>
                       ) : (
-                        <span className="text-xs text-[#6C7B7E]">Hanya Admin</span>
+                        <span className="text-xs text-[#6C6B84] dark:text-[#9190AB]">Hanya Admin</span>
                       )}
                     </td>
                   </tr>
@@ -649,10 +660,10 @@ export function AdminInventoryProductsView({
       )}
 
       {tab === 'categories' && (
-        <div className="rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
+        <div className="rounded-xl border border-[#E5DFF2] bg-white/95 overflow-hidden dark:border-[#2D3049] dark:bg-[#181A2A]">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E2DDD1] bg-[#F4F2EC]/60 text-xs font-semibold text-[#516063] dark:border-[#263539] dark:bg-[#1D2B2E] dark:text-[#B8C3C5]">
+              <thead className="border-b border-[#E5DFF2] bg-[#F6F2FC]/80 text-xs font-semibold text-[#4D4C66] dark:border-[#2D3049] dark:bg-[#212438] dark:text-[#C2C0D6]">
                 <tr>
                   <th className="px-5 py-3">Urutan</th>
                   <th className="px-5 py-3">Nama Kategori</th>
@@ -662,17 +673,17 @@ export function AdminInventoryProductsView({
                   <th className="px-5 py-3 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+              <tbody className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
                 {catData.map((c: any) => (
-                  <tr key={c.id} className="hover:bg-[#F4F2EC]/50 dark:hover:bg-[#1D2B2E]/60">
+                  <tr key={c.id} className="hover:bg-[#F6F2FC]/60 dark:hover:bg-[#212438]/60">
                     <td className="px-5 py-3.5 font-mono-tabular text-xs font-semibold">
                       #{c.sortOrder}
                     </td>
                     <td className="px-5 py-3.5 font-semibold">{c.name}</td>
-                    <td className="px-5 py-3.5 font-mono-tabular text-xs text-[#6C7B7E]">
+                    <td className="px-5 py-3.5 font-mono-tabular text-xs text-[#6C6B84] dark:text-[#9190AB]">
                       {c.slug}
                     </td>
-                    <td className="px-5 py-3.5 text-xs text-[#516063] dark:text-[#B8C3C5]">
+                    <td className="px-5 py-3.5 text-xs text-[#4D4C66] dark:text-[#C2C0D6]">
                       {c.description || '-'}
                     </td>
                     <td className="px-5 py-3.5 text-right font-mono-tabular font-semibold">
@@ -704,7 +715,7 @@ export function AdminInventoryProductsView({
                           </Button>
                         </>
                       ) : (
-                        <span className="text-xs text-[#6C7B7E]">Hanya Admin</span>
+                        <span className="text-xs text-[#6C6B84] dark:text-[#9190AB]">Hanya Admin</span>
                       )}
                     </td>
                   </tr>
@@ -716,10 +727,10 @@ export function AdminInventoryProductsView({
       )}
 
       {tab === 'movements' && (
-        <div className="rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
+        <div className="rounded-xl border border-[#E5DFF2] bg-white/95 overflow-hidden dark:border-[#2D3049] dark:bg-[#181A2A]">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E2DDD1] bg-[#F4F2EC]/60 text-xs font-semibold text-[#516063] dark:border-[#263539] dark:bg-[#1D2B2E] dark:text-[#B8C3C5]">
+              <thead className="border-b border-[#E5DFF2] bg-[#F6F2FC]/80 text-xs font-semibold text-[#4D4C66] dark:border-[#2D3049] dark:bg-[#212438] dark:text-[#C2C0D6]">
                 <tr>
                   <th className="px-5 py-3">Tipe</th>
                   <th className="px-5 py-3">Produk</th>
@@ -728,7 +739,7 @@ export function AdminInventoryProductsView({
                   <th className="px-5 py-3">Catatan</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+              <tbody className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
                 {(invData?.movements || []).map((m: any) => (
                   <tr key={m.id}>
                     <td className="px-5 py-3 font-mono-tabular text-xs font-semibold">
@@ -736,7 +747,7 @@ export function AdminInventoryProductsView({
                     </td>
                     <td className="px-5 py-3">
                       {m.productName}{' '}
-                      <span className="font-mono-tabular text-xs text-[#6C7B7E]">
+                      <span className="font-mono-tabular text-xs text-[#6C6B84] dark:text-[#9190AB]">
                         ({m.sku})
                       </span>
                     </td>
@@ -746,7 +757,7 @@ export function AdminInventoryProductsView({
                     <td className="px-5 py-3 font-mono-tabular text-xs">
                       {m.referenceCode || '-'}
                     </td>
-                    <td className="px-5 py-3 text-xs text-[#516063] dark:text-[#B8C3C5]">
+                    <td className="px-5 py-3 text-xs text-[#4D4C66] dark:text-[#C2C0D6]">
                       {m.notes || '-'}
                     </td>
                   </tr>
@@ -761,7 +772,7 @@ export function AdminInventoryProductsView({
       <Dialog open={Boolean(adjustAsset)} onOpenChange={(o) => !o && setAdjustAsset(null)}>
         <DialogContent className="max-w-md p-6">
           <DialogHeader>
-            <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase">
+            <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
               INVENTARIS / PENYESUAIAN
             </p>
             <DialogTitle>{adjustAsset?.productName}</DialogTitle>
@@ -801,7 +812,7 @@ export function AdminInventoryProductsView({
                   onChange={(e) =>
                     setAdjustForm({ ...adjustForm, physicalCondition: e.target.value })
                   }
-                  className="h-10 w-full rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#162124]"
+                  className="h-10 w-full rounded-lg border border-[#DCD6EC] bg-white px-3 text-sm dark:border-[#323654] dark:bg-[#181A2A]"
                 >
                   <option value="BAIK">Baik</option>
                   <option value="PERLU_PERBAIKAN">Perlu perbaikan</option>
@@ -815,7 +826,7 @@ export function AdminInventoryProductsView({
                   onChange={(e) =>
                     setAdjustForm({ ...adjustForm, availabilityStatus: e.target.value })
                   }
-                  className="h-10 w-full rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#162124]"
+                  className="h-10 w-full rounded-lg border border-[#DCD6EC] bg-white px-3 text-sm dark:border-[#323654] dark:bg-[#181A2A]"
                 >
                   <option value="TERSEDIA">Tersedia</option>
                   <option value="SEDANG_DISEWA">Sedang disewa</option>
@@ -856,7 +867,7 @@ export function AdminInventoryProductsView({
       <Dialog open={prodModalOpen} onOpenChange={setProdModalOpen}>
         <DialogContent className="max-w-lg p-6">
           <DialogHeader>
-            <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase">
+            <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
               KATALOG PRODUK
             </p>
             <DialogTitle>
@@ -891,7 +902,7 @@ export function AdminInventoryProductsView({
                   onChange={(e) =>
                     setProdForm({ ...prodForm, categoryId: e.target.value })
                   }
-                  className="h-10 w-full rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#152124]"
+                  className="h-10 w-full rounded-lg border border-[#DCD6EC] bg-white px-3 text-sm dark:border-[#323654] dark:bg-[#181A2A]"
                 >
                   {(prodData?.categories || []).map((c: any) => (
                     <option key={c.id} value={c.id}>
@@ -915,7 +926,7 @@ export function AdminInventoryProductsView({
                       setProdForm({ ...prodForm, imageUrl: e.target.value });
                     }
                   }}
-                  className="h-10 w-full rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#152124]"
+                  className="h-10 w-full rounded-lg border border-[#DCD6EC] bg-white px-3 text-sm dark:border-[#323654] dark:bg-[#181A2A]"
                 >
                   <option value="">-- Kustom / Unggahan --</option>
                   {IMAGE_PRESETS.map((img) => (
@@ -928,14 +939,14 @@ export function AdminInventoryProductsView({
             </div>
 
             {/* Custom Photo Upload + Preview */}
-            <div className="flex items-center gap-3 rounded-lg border border-[#E2DDD1] bg-[#F7F5EF]/60 p-3 dark:border-[#243438] dark:bg-[#1C2A2D]">
+            <div className="flex items-center gap-3 rounded-lg border border-[#E5DFF2] bg-[#F8F5FC]/80 p-3 dark:border-[#2D3049] dark:bg-[#212438]">
               <img
                 src={prodForm.imageUrl || IMAGE_PRESETS[0].url}
                 alt="Preview produk"
-                className="h-14 w-16 shrink-0 rounded border border-[#E2DDD1] object-cover dark:border-[#243438]"
+                className="h-14 w-16 shrink-0 rounded border border-[#E5DFF2] object-cover dark:border-[#2D3049]"
               />
               <div className="flex-1 space-y-1.5 min-w-0">
-                <label className="inline-flex items-center gap-1.5 rounded-md border border-[#1E5657]/40 bg-white px-2.5 py-1 text-xs font-semibold text-[#1E5657] hover:bg-[#DCE8E6]/50 cursor-pointer dark:bg-[#152124] dark:text-[#7BC0C2]">
+                <label className="inline-flex items-center gap-1.5 rounded-md border border-[#4A497A]/40 bg-white px-2.5 py-1 text-xs font-semibold text-[#4A497A] hover:bg-[#EFE8FB]/60 cursor-pointer dark:border-[#8E89E6]/40 dark:bg-[#181A2A] dark:text-[#B9B4F4]">
                   <Upload className="h-3.5 w-3.5" />
                   <span>{uploadingImage ? 'Memproses...' : 'Unggah Foto Produk'}</span>
                   <input
@@ -1035,7 +1046,7 @@ export function AdminInventoryProductsView({
       <Dialog open={catModalOpen} onOpenChange={setCatModalOpen}>
         <DialogContent className="max-w-md p-6">
           <DialogHeader>
-            <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase">
+            <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
               KATEGORI KATALOG
             </p>
             <DialogTitle>

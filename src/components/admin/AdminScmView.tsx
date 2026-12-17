@@ -305,7 +305,7 @@ export function AdminScmView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
+          <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
             SCM / Rantai Pasok &amp; Pemeliharaan Aset
           </p>
           <h1 className="mt-1 font-display text-3xl font-semibold">
@@ -324,7 +324,7 @@ export function AdminScmView({
         ) : null}
       </div>
 
-      <div className="flex items-center gap-1 w-fit rounded-lg border border-[#E2DDD1] bg-white p-1 dark:border-[#263539] dark:bg-[#162124]">
+      <div className="flex items-center gap-1 w-fit rounded-lg border border-[#E5DFF2] bg-white/95 p-1 backdrop-blur-sm dark:border-[#2D3049] dark:bg-[#181A2A]">
         {[
           { key: 'procurement', label: 'Permintaan pengadaan & terima barang' },
           { key: 'suppliers', label: 'Pemasok' },
@@ -336,8 +336,8 @@ export function AdminScmView({
             onClick={() => setTab(t.key as any)}
             className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               tab === t.key
-                ? 'bg-[#356F70] text-white dark:bg-[#4A8E90]'
-                : 'text-[#516063] hover:text-[#182326] dark:text-[#B8C3C5] dark:hover:text-[#F2F0EA]'
+                ? 'bg-[#4A497A] text-white dark:bg-[#8E89E6] dark:text-[#11121D]'
+                : 'text-[#4D4C66] hover:text-[#1D1F30] dark:text-[#C2C0D6] dark:hover:text-[#F4F2FA]'
             }`}
           >
             {t.label}
@@ -349,7 +349,7 @@ export function AdminScmView({
         <div className="space-y-6">
           {/* Low stock alerts linked directly to Procurement */}
           {procData?.lowStockProducts?.length > 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D8C6A2] bg-[#F5ECD8] px-5 py-3.5 text-xs text-[#6B4E1B] dark:border-[#68522B] dark:bg-[#3A2E19] dark:text-[#EAD8B1]">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DFBCEF] bg-[#FAF0F6]/90 px-5 py-3.5 text-xs text-[#66457F] dark:border-[#4B3969] dark:bg-[#281E3B]/80 dark:text-[#DFBCEF]">
               <div className="flex items-center gap-2.5">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
                 <span>
@@ -380,13 +380,13 @@ export function AdminScmView({
           ) : null}
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Left: Form Permintaan Pengadaan (Figma Page 11) */}
+            {/* Left: Form Permintaan Pengadaan */}
             <form
               onSubmit={submitProcurement}
-              className="lg:col-span-5 rounded-xl border border-[#E2DDD1] bg-white p-5 space-y-4 dark:border-[#263539] dark:bg-[#162124]"
+              className="lg:col-span-5 rounded-xl border border-[#E5DFF2] bg-white/95 p-5 space-y-4 dark:border-[#2D3049] dark:bg-[#181A2A]"
             >
               <div className="flex items-center gap-2">
-                <PackagePlus className="h-4 w-4 text-[#356F70] dark:text-[#7BC0C2]" />
+                <PackagePlus className="h-4 w-4 text-[#4A497A] dark:text-[#B9B4F4]" />
                 <h2 className="text-base font-semibold">Permintaan pengadaan baru</h2>
               </div>
 
@@ -398,7 +398,7 @@ export function AdminScmView({
                     onChange={(e) =>
                       setPoForm({ ...poForm, requestType: e.target.value })
                     }
-                    className="h-10 w-full rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#162124]"
+                    className="h-10 w-full rounded-lg border border-[#DCD6EC] bg-white px-3 text-sm dark:border-[#323654] dark:bg-[#181A2A]"
                   >
                     <option value="PURCHASE">Pembelian (PO)</option>
                     <option value="DONATION">Hibah / Donasi</option>
@@ -411,7 +411,7 @@ export function AdminScmView({
                     onChange={(e) =>
                       setPoForm({ ...poForm, supplierId: e.target.value })
                     }
-                    className="h-10 w-full rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#162124]"
+                    className="h-10 w-full rounded-lg border border-[#DCD6EC] bg-white px-3 text-sm dark:border-[#323654] dark:bg-[#181A2A]"
                   >
                     <option value="">Internal / Hibah</option>
                     {suppliers.map((s) => (
@@ -437,7 +437,7 @@ export function AdminScmView({
                       itemName: p ? p.name : poForm.itemName,
                     });
                   }}
-                  className="h-10 w-full rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#162124]"
+                  className="h-10 w-full rounded-lg border border-[#DCD6EC] bg-white px-3 text-sm dark:border-[#323654] dark:bg-[#181A2A]"
                 >
                   <option value="">-- Item baru / non-katalog --</option>
                   {products.map((p) => (
@@ -498,15 +498,15 @@ export function AdminScmView({
             </form>
 
             {/* Right: Daftar Pengadaan & Penerimaan Barang */}
-            <div className="lg:col-span-7 rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
-              <div className="border-b border-[#E2DDD1] px-5 py-4 dark:border-[#263539]">
+            <div className="lg:col-span-7 rounded-xl border border-[#E5DFF2] bg-white/95 overflow-hidden dark:border-[#2D3049] dark:bg-[#181A2A]">
+              <div className="border-b border-[#E5DFF2] px-5 py-4 dark:border-[#2D3049]">
                 <h2 className="text-base font-semibold">
                   Daftar pengadaan &amp; penerimaan barang
                 </h2>
               </div>
-              <div className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+              <div className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
                 {loading ? (
-                  <p className="p-6 text-xs text-[#6C7B7E]">Memuat pengadaan...</p>
+                  <p className="p-6 text-xs text-[#6C6B84] dark:text-[#9190AB]">Memuat pengadaan...</p>
                 ) : (
                   (procData?.orders || []).map((po: any) => (
                     <div key={po.id} className="p-5 space-y-3">
@@ -516,18 +516,18 @@ export function AdminScmView({
                             <span className="font-mono-tabular text-sm font-bold">
                               {po.poCode}
                             </span>
-                            <span className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
+                            <span className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
                               · {po.requestType} · {po.supplierName}
                             </span>
                           </div>
                           <p className="mt-0.5 font-semibold">{po.title}</p>
                         </div>
-                        <span className="rounded-md border border-[#D8D3C7] bg-[#F4F2EC] px-2.5 py-0.5 text-xs font-semibold dark:border-[#2C3C40] dark:bg-[#1D2B2E]">
+                        <span className="rounded-md border border-[#DCD6EC] bg-[#F8F5FC] px-2.5 py-0.5 text-xs font-semibold dark:border-[#323654] dark:bg-[#212438]">
                           {po.status}
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#516063] dark:text-[#B8C3C5]">
+                      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#4D4C66] dark:text-[#C2C0D6]">
                         <span>
                           Item: {po.items?.map((i: any) => `${i.itemName} (×${i.quantity})`).join(', ')}
                         </span>
@@ -566,7 +566,7 @@ export function AdminScmView({
                           </Button>
                         </div>
                       ) : po.receipts?.length > 0 ? (
-                        <p className="text-xs text-[#356F70] dark:text-[#7BC0C2]">
+                        <p className="text-xs text-[#1D5C43] dark:text-[#9BE0C2]">
                           Diterima: {po.receipts[0].receiptCode} pada{' '}
                           {formatDateID(po.receipts[0].receivedDate)}
                         </p>
@@ -581,10 +581,10 @@ export function AdminScmView({
       )}
 
       {tab === 'suppliers' && (
-        <div className="rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
+        <div className="rounded-xl border border-[#E5DFF2] bg-white/95 overflow-hidden dark:border-[#2D3049] dark:bg-[#181A2A]">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E2DDD1] bg-[#F4F2EC]/60 text-xs font-semibold text-[#516063] dark:border-[#263539] dark:bg-[#1D2B2E] dark:text-[#B8C3C5]">
+              <thead className="border-b border-[#E5DFF2] bg-[#F6F2FC]/80 text-xs font-semibold text-[#4D4C66] dark:border-[#2D3049] dark:bg-[#212438] dark:text-[#C2C0D6]">
                 <tr>
                   <th className="px-5 py-3">Pemasok</th>
                   <th className="px-5 py-3">Kontak</th>
@@ -593,18 +593,18 @@ export function AdminScmView({
                   <th className="px-5 py-3 text-right">Total Nilai Pengadaan</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+              <tbody className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
                 {suppliers.map((s) => (
-                  <tr key={s.id}>
+                  <tr key={s.id} className="hover:bg-[#F8F5FC]/70 dark:hover:bg-[#212438]/60">
                     <td className="px-5 py-3.5">
                       <p className="font-semibold">{s.name}</p>
-                      <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
+                      <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
                         {s.address}
                       </p>
                     </td>
                     <td className="px-5 py-3.5 text-xs">
                       <p className="font-medium">{s.contactPerson || '-'}</p>
-                      <p className="font-mono-tabular text-[#6C7B7E]">{s.phone}</p>
+                      <p className="font-mono-tabular text-[#6C6B84] dark:text-[#9190AB]">{s.phone}</p>
                     </td>
                     <td className="px-5 py-3.5 text-xs">{s.suppliedCategories || '-'}</td>
                     <td className="px-5 py-3.5 text-right font-mono-tabular">
@@ -625,10 +625,10 @@ export function AdminScmView({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <form
             onSubmit={submitMaintenance}
-            className="lg:col-span-5 rounded-xl border border-[#E2DDD1] bg-white p-5 space-y-4 dark:border-[#263539] dark:bg-[#162124]"
+            className="lg:col-span-5 rounded-xl border border-[#E5DFF2] bg-white/95 p-5 space-y-4 dark:border-[#2D3049] dark:bg-[#181A2A]"
           >
             <div className="flex items-center gap-2">
-              <Wrench className="h-4 w-4 text-[#9B7542]" />
+              <Wrench className="h-4 w-4 text-[#7A639B] dark:text-[#DFBCEF]" />
               <h2 className="text-base font-semibold">Catat perawatan aset</h2>
             </div>
             <div>
@@ -639,7 +639,7 @@ export function AdminScmView({
                 onChange={(e) =>
                   setMntForm({ ...mntForm, productId: e.target.value })
                 }
-                className="h-10 w-full rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#162124]"
+                className="h-10 w-full rounded-lg border border-[#DCD6EC] bg-white px-3 text-sm dark:border-[#323654] dark:bg-[#181A2A]"
               >
                 <option value="">-- Pilih aset --</option>
                 {products.map((p) => (
@@ -686,11 +686,11 @@ export function AdminScmView({
             </Button>
           </form>
 
-          <div className="lg:col-span-7 rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
-            <div className="border-b border-[#E2DDD1] px-5 py-4 dark:border-[#263539]">
+          <div className="lg:col-span-7 rounded-xl border border-[#E5DFF2] bg-white/95 overflow-hidden dark:border-[#2D3049] dark:bg-[#181A2A]">
+            <div className="border-b border-[#E5DFF2] px-5 py-4 dark:border-[#2D3049]">
               <h2 className="text-base font-semibold">Riwayat &amp; antrean perawatan</h2>
             </div>
-            <div className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+            <div className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
               {maintenance.map((m) => (
                 <div key={m.id} className="p-5 flex flex-wrap items-center justify-between gap-4">
                   <div className="space-y-1">
@@ -698,12 +698,12 @@ export function AdminScmView({
                       <span className="font-mono-tabular text-xs font-bold">
                         {m.maintenanceCode}
                       </span>
-                      <span className="text-xs text-[#6C7B7E]">
+                      <span className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
                         · {m.assetCode} · {formatDateID(m.reportedDate)}
                       </span>
                     </div>
                     <p className="font-semibold text-sm">{m.productName}</p>
-                    <p className="text-xs text-[#516063] dark:text-[#B8C3C5]">
+                    <p className="text-xs text-[#4D4C66] dark:text-[#C2C0D6]">
                       {m.issueDescription}
                     </p>
                   </div>
@@ -721,7 +721,7 @@ export function AdminScmView({
                         Selesai
                       </Button>
                     ) : (
-                      <span className="text-xs font-semibold text-[#356F70] dark:text-[#7BC0C2]">
+                      <span className="text-xs font-semibold text-[#1D5C43] dark:text-[#9BE0C2]">
                         Selesai
                       </span>
                     )}
@@ -737,7 +737,7 @@ export function AdminScmView({
       <Dialog open={supOpen} onOpenChange={setSupOpen}>
         <DialogContent className="max-w-md p-6">
           <DialogHeader>
-            <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase">
+            <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
               SCM / PEMASOK BARU
             </p>
             <DialogTitle>Tambah Pemasok</DialogTitle>

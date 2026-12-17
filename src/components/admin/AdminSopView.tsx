@@ -180,7 +180,7 @@ export function AdminSopView({
 
   if (loading) {
     return (
-      <div className="rounded-xl border border-[#E2DDD1] bg-white p-8 text-xs text-[#667578] dark:border-[#243438] dark:bg-[#152124]">
+      <div className="rounded-xl border border-[#E5DFF2] bg-white/95 p-8 text-xs text-[#6C6B84] dark:border-[#2D3049] dark:bg-[#181A2A] dark:text-[#9190AB]">
         Memuat konfigurasi SOP, Pembayaran &amp; QRIS...
       </div>
     );
@@ -190,19 +190,19 @@ export function AdminSopView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold tracking-[0.12em] text-[#1E5657] uppercase dark:text-[#7BC0C2]">
+          <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
             Tata Kelola / Kebijakan &amp; Metode Pembayaran
           </p>
           <h1 className="mt-1 font-display text-3xl font-semibold">
             SOP, Regulasi &amp; Pengaturan QRIS
           </h1>
-          <p className="mt-1 text-xs text-[#485659] dark:text-[#BCC7C9]">
+          <p className="mt-1 text-xs text-[#4D4C66] dark:text-[#C2C0D6]">
             Aturan jadwal, denda, rekening transfer, gambar QRIS, dan kebijakan COD yang
             disimpan di sini otomatis tampil secara real-time di halaman bayar pelanggan.
           </p>
         </div>
         {!isAdmin ? (
-          <span className="rounded-md border border-[#D8C39E] bg-[#F5ECD8] px-3 py-1 text-xs font-semibold text-[#6B4E1B]">
+          <span className="rounded-md border border-[#DFBCEF] bg-[#FAF0F6] px-3 py-1 text-xs font-semibold text-[#66457F] dark:border-[#4B3969] dark:bg-[#281E3B] dark:text-[#DFBCEF]">
             Mode Baca (Perubahan khusus Admin)
           </span>
         ) : null}
@@ -211,8 +211,8 @@ export function AdminSopView({
       <form onSubmit={handleSave} className="space-y-6">
         {/* General Info & Schedule Rules */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-6 rounded-xl border border-[#E2DDD1] bg-white p-6 space-y-4 dark:border-[#243438] dark:bg-[#152124]">
-            <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.1em] text-[#1E5657] uppercase dark:text-[#7BC0C2]">
+          <div className="lg:col-span-6 rounded-xl border border-[#E5DFF2] bg-white/95 p-6 space-y-4 dark:border-[#2D3049] dark:bg-[#181A2A]">
+            <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.1em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
               <ScrollText className="h-4 w-4" />
               <span>Identitas &amp; Jadwal SOP</span>
             </div>
@@ -264,13 +264,13 @@ export function AdminSopView({
               </div>
             </div>
 
-            <label className="flex items-center gap-2.5 rounded-lg border border-[#E2DDD1] p-3 text-xs font-medium dark:border-[#243438]">
+            <label className="flex items-center gap-2.5 rounded-lg border border-[#E5DFF2] p-3 text-xs font-medium dark:border-[#2D3049]">
               <input
                 type="checkbox"
                 disabled={!isAdmin}
                 checked={identityCardRequired}
                 onChange={(e) => setIdentityCardRequired(e.target.checked)}
-                className="h-4 w-4 accent-[#1E5657]"
+                className="h-4 w-4 accent-[#4A497A] dark:accent-[#8E89E6]"
               />
               <span>Wajib menunjukkan / menitipkan kartu identitas asli (KTP/SIM/KTM)</span>
             </label>
@@ -287,8 +287,8 @@ export function AdminSopView({
             </div>
           </div>
 
-          <div className="lg:col-span-6 rounded-xl border border-[#E2DDD1] bg-white p-6 space-y-4 dark:border-[#243438] dark:bg-[#152124]">
-            <p className="text-xs font-semibold tracking-[0.1em] text-[#A87B3E] uppercase dark:text-[#D8C39E]">
+          <div className="lg:col-span-6 rounded-xl border border-[#E5DFF2] bg-white/95 p-6 space-y-4 dark:border-[#2D3049] dark:bg-[#181A2A]">
+            <p className="text-xs font-semibold tracking-[0.1em] text-[#7A639B] uppercase dark:text-[#DFBCEF]">
               Ketentuan DP, Denda &amp; Kerusakan
             </p>
 
@@ -358,13 +358,13 @@ export function AdminSopView({
         </div>
 
         {/* Dedicated Dynamic QRIS, Bank & COD Settings */}
-        <div className="rounded-xl border border-[#C6D6D3] bg-white p-6 space-y-5 dark:border-[#2A4244] dark:bg-[#152124]">
+        <div className="rounded-xl border border-[#D5CCF0] bg-white/95 p-6 space-y-5 dark:border-[#3C4063] dark:bg-[#181A2A]">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-[#1E5657] uppercase dark:text-[#7BC0C2]">
+            <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
               <QrCode className="h-4 w-4" />
               <span>Pengaturan Metode Bayar: Transfer, QRIS &amp; COD</span>
             </div>
-            <span className="text-xs text-[#667578] dark:text-[#8B9A9D]">
+            <span className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
               Dapat diubah Admin sewaktu-waktu
             </span>
           </div>
@@ -400,9 +400,9 @@ export function AdminSopView({
                     Unggah File QRIS (PNG/JPG/WEBP)
                   </label>
                   <label
-                    className={`flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-[#1E5657]/50 bg-[#F7F5EF] px-3 text-xs font-semibold text-[#1E5657] transition-colors dark:border-[#4BA0A2]/50 dark:bg-[#1C2A2D] dark:text-[#7BC0C2] ${
+                    className={`flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-[#4A497A]/50 bg-[#F8F5FC] px-3 text-xs font-semibold text-[#4A497A] transition-colors dark:border-[#8E89E6]/50 dark:bg-[#212438] dark:text-[#B9B4F4] ${
                       isAdmin
-                        ? 'cursor-pointer hover:bg-[#DCE8E6]/60'
+                        ? 'cursor-pointer hover:bg-[#EFE8FB]'
                         : 'opacity-50 cursor-not-allowed'
                     }`}
                   >
@@ -446,14 +446,14 @@ export function AdminSopView({
                 />
               </div>
 
-              <div className="space-y-2.5 border-t border-[#E2DDD1] pt-3 dark:border-[#243438]">
+              <div className="space-y-2.5 border-t border-[#E5DFF2] pt-3 dark:border-[#2D3049]">
                 <label className="flex items-center gap-2.5 text-xs font-semibold cursor-pointer">
                   <input
                     type="checkbox"
                     disabled={!isAdmin}
                     checked={codEnabled}
                     onChange={(e) => setCodEnabled(e.target.checked)}
-                    className="h-4 w-4 accent-[#1E5657]"
+                    className="h-4 w-4 accent-[#4A497A] dark:accent-[#8E89E6]"
                   />
                   <span>Aktifkan opsi pembayaran COD (Tunai di Lokasi saat Ambil)</span>
                 </label>
@@ -467,13 +467,13 @@ export function AdminSopView({
             </div>
 
             {/* Live QRIS Customer Preview */}
-            <div className="lg:col-span-5 rounded-xl border border-[#E2DDD1] bg-[#F7F5EF] p-5 text-center space-y-3 dark:border-[#243438] dark:bg-[#1C2A2D]">
-              <p className="text-[11px] font-semibold tracking-[0.12em] text-[#A87B3E] uppercase dark:text-[#D8C39E]">
+            <div className="lg:col-span-5 rounded-xl border border-[#E5DFF2] bg-gradient-to-br from-[#FDF2F7] via-[#F4F6FD] to-[#EFFBF4] p-5 text-center space-y-3 dark:border-[#2D3049] dark:bg-none dark:bg-[#212438]">
+              <p className="text-[11px] font-semibold tracking-[0.12em] text-[#7A639B] uppercase dark:text-[#DFBCEF]">
                 Preview Tampilan Pelanggan
               </p>
               <p className="text-sm font-semibold">{qrisLabel || 'QRIS BUMB RENTAL Studio'}</p>
               {qrisImageUrl ? (
-                <div className="mx-auto max-w-[230px] overflow-hidden rounded-lg border border-[#E2DDD1] bg-white p-2.5 shadow-xs dark:border-[#243438]">
+                <div className="mx-auto max-w-[230px] overflow-hidden rounded-lg border border-[#E5DFF2] bg-white p-2.5 shadow-xs dark:border-[#2D3049]">
                   <img
                     src={qrisImageUrl}
                     alt={qrisLabel || 'QRIS BUMB RENTAL'}
@@ -481,12 +481,12 @@ export function AdminSopView({
                   />
                 </div>
               ) : (
-                <div className="mx-auto flex aspect-square max-w-[210px] flex-col items-center justify-center rounded-lg border border-dashed border-[#D8D3C7] bg-white/80 p-4 text-xs text-[#667578] dark:border-[#2E3F43] dark:bg-[#152124] dark:text-[#8B9A9D]">
+                <div className="mx-auto flex aspect-square max-w-[210px] flex-col items-center justify-center rounded-lg border border-dashed border-[#DCD6EC] bg-white/80 p-4 text-xs text-[#6C6B84] dark:border-[#3C4063] dark:bg-[#181A2A] dark:text-[#9190AB]">
                   <QrCode className="mb-2 h-8 w-8 opacity-50" />
                   <span>Belum ada gambar QRIS diunggah.</span>
                 </div>
               )}
-              <p className="text-[11px] text-[#485659] dark:text-[#BCC7C9]">
+              <p className="text-[11px] text-[#4D4C66] dark:text-[#C2C0D6]">
                 {bankAccountInfo}
               </p>
             </div>
@@ -494,11 +494,11 @@ export function AdminSopView({
         </div>
 
         {/* Dynamic Clauses */}
-        <div className="rounded-xl border border-[#E2DDD1] bg-white p-6 space-y-4 dark:border-[#243438] dark:bg-[#152124]">
+        <div className="rounded-xl border border-[#E5DFF2] bg-white/95 p-6 space-y-4 dark:border-[#2D3049] dark:bg-[#181A2A]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold">Klausul Peraturan Terstruktur</h2>
-              <p className="text-xs text-[#667578] dark:text-[#8B9A9D]">
+              <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
                 Tambahkan atau sesuaikan pasal peraturan yang tampil di halaman SOP pelanggan.
               </p>
             </div>
@@ -514,7 +514,7 @@ export function AdminSopView({
             {rulesJson.map((rule, idx) => (
               <div
                 key={rule.id}
-                className="grid grid-cols-1 md:grid-cols-12 gap-3 rounded-lg border border-[#E2DDD1] bg-[#F7F5EF]/55 p-4 dark:border-[#243438] dark:bg-[#1C2A2D]"
+                className="grid grid-cols-1 md:grid-cols-12 gap-3 rounded-lg border border-[#E5DFF2] bg-[#F8F5FC]/70 p-4 dark:border-[#2D3049] dark:bg-[#212438]"
               >
                 <div className="md:col-span-2">
                   <label className="mb-1 block text-[11px] font-semibold">Kode</label>
@@ -551,7 +551,7 @@ export function AdminSopView({
                       onClick={() => removeClause(idx)}
                       aria-label="Hapus klausul"
                     >
-                      <Trash2 className="h-4 w-4 text-[#8B2B2B]" />
+                      <Trash2 className="h-4 w-4 text-[#8B2B2B] dark:text-[#F0AAAA]" />
                     </Button>
                   ) : null}
                 </div>

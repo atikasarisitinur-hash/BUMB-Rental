@@ -336,7 +336,7 @@ export function AdminFinanceView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
+          <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
             ERP / Keuangan &amp; Pembayaran
           </p>
           <h1 className="mt-1 font-display text-3xl font-semibold">Keuangan</h1>
@@ -378,34 +378,34 @@ export function AdminFinanceView({
         </div>
       </div>
 
-      {/* 4 KPI Cards — Figma Page 13 */}
+      {/* 4 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-[#E2DDD1] bg-white p-5 dark:border-[#263539] dark:bg-[#162124]">
-          <p className="text-xs font-medium text-[#6C7B7E] dark:text-[#8B9A9D]">
+        <div className="rounded-xl border border-[#E5DFF2] bg-white/95 p-5 dark:border-[#2D3049] dark:bg-[#181A2A]">
+          <p className="text-xs font-medium text-[#6C6B84] dark:text-[#9190AB]">
             Pendapatan tercatat
           </p>
-          <p className="mt-2 font-mono-tabular text-2xl font-bold text-[#356F70] dark:text-[#7BC0C2]">
+          <p className="mt-2 font-mono-tabular text-2xl font-bold text-[#4A497A] dark:text-[#B9B4F4]">
             {formatIDR(summary.recordedRevenue)}
           </p>
         </div>
-        <div className="rounded-xl border border-[#E2DDD1] bg-white p-5 dark:border-[#263539] dark:bg-[#162124]">
-          <p className="text-xs font-medium text-[#6C7B7E] dark:text-[#8B9A9D]">
+        <div className="rounded-xl border border-[#E5DFF2] bg-white/95 p-5 dark:border-[#2D3049] dark:bg-[#181A2A]">
+          <p className="text-xs font-medium text-[#6C6B84] dark:text-[#9190AB]">
             Menunggu verifikasi
           </p>
-          <p className="mt-2 font-mono-tabular text-2xl font-bold text-[#9B7542] dark:text-[#D8C6A2]">
+          <p className="mt-2 font-mono-tabular text-2xl font-bold text-[#7A639B] dark:text-[#DFBCEF]">
             {formatIDR(summary.pendingRevenue)}
           </p>
         </div>
-        <div className="rounded-xl border border-[#E2DDD1] bg-white p-5 dark:border-[#263539] dark:bg-[#162124]">
-          <p className="text-xs font-medium text-[#6C7B7E] dark:text-[#8B9A9D]">
+        <div className="rounded-xl border border-[#E5DFF2] bg-white/95 p-5 dark:border-[#2D3049] dark:bg-[#181A2A]">
+          <p className="text-xs font-medium text-[#6C6B84] dark:text-[#9190AB]">
             Tagihan belum dibayar
           </p>
           <p className="mt-2 font-mono-tabular text-2xl font-bold">
             {formatIDR(summary.outstandingBalance)}
           </p>
         </div>
-        <div className="rounded-xl border border-[#E2DDD1] bg-white p-5 dark:border-[#263539] dark:bg-[#162124]">
-          <p className="text-xs font-medium text-[#6C7B7E] dark:text-[#8B9A9D]">
+        <div className="rounded-xl border border-[#E5DFF2] bg-white/95 p-5 dark:border-[#2D3049] dark:bg-[#181A2A]">
+          <p className="text-xs font-medium text-[#6C6B84] dark:text-[#9190AB]">
             Total pengeluaran (Kas bersih: {formatIDR(summary.netBalance)})
           </p>
           <p className="mt-2 font-mono-tabular text-2xl font-bold">
@@ -415,16 +415,16 @@ export function AdminFinanceView({
       </div>
 
       {onOpenAnalytics ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C6D6D3] bg-[#DCE8E6]/50 px-5 py-3.5 text-xs dark:border-[#2A4244] dark:bg-[#172B2D]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D5CCF0] bg-gradient-to-r from-[#FAF0F6]/80 via-[#EFE8FB]/75 to-[#EFFBF4]/80 px-5 py-3.5 text-xs dark:border-[#3C4063] dark:bg-none dark:bg-[#1F213B]">
           <div className="flex flex-wrap items-center gap-2.5">
-            <BarChart3 className="h-4 w-4 text-[#1E5657] dark:text-[#7BC0C2]" />
-            <span className="font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+            <BarChart3 className="h-4 w-4 text-[#4A497A] dark:text-[#B9B4F4]" />
+            <span className="font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
               Arus Kas Bersih Saat Ini:{' '}
               <span className="font-mono-tabular font-bold">
                 {formatIDR(summary.netBalance)}
               </span>
             </span>
-            <span className="text-[#485659] dark:text-[#BCC7C9]">
+            <span className="text-[#4D4C66] dark:text-[#C2C0D6]">
               · Lihat visualisasi sumber pemasukan, alokasi biaya, tren bulanan &amp; Diagram Sankey.
             </span>
           </div>
@@ -435,7 +435,7 @@ export function AdminFinanceView({
       ) : null}
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-1 rounded-lg border border-[#E2DDD1] bg-white p-1 dark:border-[#263539] dark:bg-[#162124]">
+        <div className="flex items-center gap-1 rounded-lg border border-[#E5DFF2] bg-white/95 p-1 dark:border-[#2D3049] dark:bg-[#181A2A]">
           {[
             { key: 'payments', label: 'Riwayat pembayaran' },
             { key: 'invoices', label: 'Tagihan transaksi sewa' },
@@ -447,8 +447,8 @@ export function AdminFinanceView({
               onClick={() => setTab(t.key as any)}
               className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 tab === t.key
-                  ? 'bg-[#356F70] text-white dark:bg-[#4A8E90]'
-                  : 'text-[#516063] hover:text-[#182326] dark:text-[#B8C3C5] dark:hover:text-[#F2F0EA]'
+                  ? 'bg-[#4A497A] text-white dark:bg-[#8E89E6] dark:text-[#11121D]'
+                  : 'text-[#4D4C66] hover:text-[#1D1F30] dark:text-[#C2C0D6] dark:hover:text-[#F4F2FA]'
               }`}
             >
               {t.label}
@@ -461,7 +461,7 @@ export function AdminFinanceView({
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-10 rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#162124]"
+              className="h-10 rounded-lg border border-[#DCD6EC] bg-white px-3 text-sm dark:border-[#323654] dark:bg-[#181A2A]"
             >
               <option value="ALL">Semua status</option>
               <option value="RECORDED">Tercatat</option>
@@ -470,7 +470,7 @@ export function AdminFinanceView({
             </select>
           ) : null}
           <div className="relative w-56">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C7B7E]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C6B84] dark:text-[#9190AB]" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -486,10 +486,10 @@ export function AdminFinanceView({
       </div>
 
       {tab === 'payments' && (
-        <div className="rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
+        <div className="rounded-xl border border-[#E5DFF2] bg-white/95 overflow-hidden dark:border-[#2D3049] dark:bg-[#181A2A]">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E2DDD1] bg-[#F4F2EC]/60 text-xs font-semibold text-[#516063] dark:border-[#263539] dark:bg-[#1D2B2E] dark:text-[#B8C3C5]">
+              <thead className="border-b border-[#E5DFF2] bg-[#F6F2FC]/80 text-xs font-semibold text-[#4D4C66] dark:border-[#2D3049] dark:bg-[#212438] dark:text-[#C2C0D6]">
                 <tr>
                   <th className="px-5 py-3">Kode</th>
                   <th className="px-5 py-3">Transaksi</th>
@@ -500,7 +500,7 @@ export function AdminFinanceView({
                   <th className="px-5 py-3 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+              <tbody className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
                 {loading ? (
                   <tr>
                     <td colSpan={7} className="px-5 py-8 text-center text-xs">
@@ -511,7 +511,7 @@ export function AdminFinanceView({
                   paymentsList.map((p: any) => {
                     const st = getPaymentStatusPresentation(p.status);
                     return (
-                      <tr key={p.id}>
+                      <tr key={p.id} className="hover:bg-[#F6F2FC]/50 dark:hover:bg-[#212438]/50">
                         <td className="px-5 py-3.5 font-mono-tabular font-semibold">
                           {p.paymentCode}
                         </td>
@@ -520,7 +520,7 @@ export function AdminFinanceView({
                         </td>
                         <td className="px-5 py-3.5">{p.customerName}</td>
                         <td className="px-5 py-3.5 text-xs">
-                          <span className="font-semibold text-[#1E5657] dark:text-[#7BC0C2]">
+                          <span className="font-semibold text-[#4A497A] dark:text-[#B9B4F4]">
                             {p.paymentPlan === 'COD'
                               ? 'COD'
                               : p.paymentPlan === 'DP'
@@ -576,7 +576,7 @@ export function AdminFinanceView({
                                 </Button>
                               </>
                             ) : !p.proofImageUrl ? (
-                              <span className="text-xs text-[#667578]">
+                              <span className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
                                 {p.referenceNote || '-'}
                               </span>
                             ) : null}
@@ -593,10 +593,10 @@ export function AdminFinanceView({
       )}
 
       {tab === 'invoices' && (
-        <div className="rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
+        <div className="rounded-xl border border-[#E5DFF2] bg-white/95 overflow-hidden dark:border-[#2D3049] dark:bg-[#181A2A]">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E2DDD1] bg-[#F4F2EC]/60 text-xs font-semibold text-[#516063] dark:border-[#263539] dark:bg-[#1D2B2E] dark:text-[#B8C3C5]">
+              <thead className="border-b border-[#E5DFF2] bg-[#F6F2FC]/80 text-xs font-semibold text-[#4D4C66] dark:border-[#2D3049] dark:bg-[#212438] dark:text-[#C2C0D6]">
                 <tr>
                   <th className="px-5 py-3">Kode Rental</th>
                   <th className="px-5 py-3">Pelanggan</th>
@@ -607,7 +607,7 @@ export function AdminFinanceView({
                   <th className="px-5 py-3 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+              <tbody className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
                 {invoicesList.map((r: any) => {
                   const pst = getPaymentStatusPresentation(r.paymentStatus);
                   const remaining = Math.max(0, r.totalAmount - r.paidAmount);
@@ -615,7 +615,7 @@ export function AdminFinanceView({
                     (p: any) => p.rentalTransactionId === r.id
                   );
                   return (
-                    <tr key={r.id}>
+                    <tr key={r.id} className="hover:bg-[#F6F2FC]/50 dark:hover:bg-[#212438]/50">
                       <td className="px-5 py-3.5 font-mono-tabular font-semibold">
                         {r.rentalCode}
                       </td>
@@ -623,7 +623,7 @@ export function AdminFinanceView({
                       <td className="px-5 py-3.5 text-right font-mono-tabular">
                         {formatIDR(r.totalAmount)}
                       </td>
-                      <td className="px-5 py-3.5 text-right font-mono-tabular text-[#356F70] dark:text-[#7BC0C2]">
+                      <td className="px-5 py-3.5 text-right font-mono-tabular text-[#4A497A] dark:text-[#B9B4F4]">
                         {formatIDR(r.paidAmount)}
                       </td>
                       <td className="px-5 py-3.5 text-right font-mono-tabular font-semibold">
@@ -675,10 +675,10 @@ export function AdminFinanceView({
       )}
 
       {tab === 'expenses' && (
-        <div className="rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
+        <div className="rounded-xl border border-[#E5DFF2] bg-white/95 overflow-hidden dark:border-[#2D3049] dark:bg-[#181A2A]">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E2DDD1] bg-[#F4F2EC]/60 text-xs font-semibold text-[#516063] dark:border-[#263539] dark:bg-[#1D2B2E] dark:text-[#B8C3C5]">
+              <thead className="border-b border-[#E5DFF2] bg-[#F6F2FC]/80 text-xs font-semibold text-[#4D4C66] dark:border-[#2D3049] dark:bg-[#212438] dark:text-[#C2C0D6]">
                 <tr>
                   <th className="px-5 py-3">Kode</th>
                   <th className="px-5 py-3">Kategori</th>
@@ -688,9 +688,9 @@ export function AdminFinanceView({
                   {isAdmin ? <th className="px-5 py-3 text-right">Aksi</th> : null}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+              <tbody className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
                 {expensesList.map((ex: any) => (
-                  <tr key={ex.id}>
+                  <tr key={ex.id} className="hover:bg-[#F6F2FC]/50 dark:hover:bg-[#212438]/50">
                     <td className="px-5 py-3.5 font-mono-tabular font-semibold">
                       {ex.expenseCode}
                     </td>
@@ -700,7 +700,7 @@ export function AdminFinanceView({
                     <td className="px-5 py-3.5">
                       <p className="font-medium">{ex.title}</p>
                       {ex.description || ex.referenceCode ? (
-                        <p className="text-xs text-[#667578] dark:text-[#8B9A9D]">
+                        <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
                           {[ex.referenceCode, ex.description].filter(Boolean).join(' · ')}
                         </p>
                       ) : null}
@@ -764,7 +764,7 @@ export function AdminFinanceView({
       <Dialog open={payOpen} onOpenChange={setPayOpen}>
         <DialogContent className="max-w-md p-6">
           <DialogHeader>
-            <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase">
+            <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
               KEUANGAN / PEMBAYARAN
             </p>
             <DialogTitle>Catat Pembayaran Sewa</DialogTitle>
@@ -778,7 +778,7 @@ export function AdminFinanceView({
                 onChange={(e) =>
                   setPayForm({ ...payForm, rentalTransactionId: e.target.value })
                 }
-                className="h-10 w-full rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#162124]"
+                className="h-10 w-full rounded-lg border border-[#DCD6EC] bg-white px-3 text-sm dark:border-[#323654] dark:bg-[#181A2A]"
               >
                 {(data?.rentals || []).map((r: any) => (
                   <option key={r.id} value={r.id}>
@@ -808,7 +808,7 @@ export function AdminFinanceView({
                   onChange={(e) =>
                     setPayForm({ ...payForm, paymentMethod: e.target.value })
                   }
-                  className="h-10 w-full rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#162124]"
+                  className="h-10 w-full rounded-lg border border-[#DCD6EC] bg-white px-3 text-sm dark:border-[#323654] dark:bg-[#181A2A]"
                 >
                   <option value="TRANSFER">Transfer Bank</option>
                   <option value="QRIS">QRIS</option>
@@ -829,7 +829,7 @@ export function AdminFinanceView({
                         e.target.value === 'COD' ? 'CASH' : payForm.paymentMethod,
                     })
                   }
-                  className="h-10 w-full rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#152124]"
+                  className="h-10 w-full rounded-lg border border-[#DCD6EC] bg-white px-3 text-sm dark:border-[#323654] dark:bg-[#181A2A]"
                 >
                   <option value="FULL">Pelunasan (Full)</option>
                   <option value="DP">Uang Muka (DP)</option>
@@ -841,7 +841,7 @@ export function AdminFinanceView({
                 <select
                   value={payForm.status}
                   onChange={(e) => setPayForm({ ...payForm, status: e.target.value })}
-                  className="h-10 w-full rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#152124]"
+                  className="h-10 w-full rounded-lg border border-[#DCD6EC] bg-white px-3 text-sm dark:border-[#323654] dark:bg-[#181A2A]"
                 >
                   <option value="RECORDED">Tercatat (Lunas/DP valid)</option>
                   <option value="PENDING">Menunggu konfirmasi</option>
@@ -885,7 +885,7 @@ export function AdminFinanceView({
       >
         <DialogContent className="max-w-md p-6">
           <DialogHeader>
-            <p className="text-xs font-semibold tracking-[0.12em] text-[#9B7542] uppercase">
+            <p className="text-xs font-semibold tracking-[0.12em] text-[#7A639B] uppercase dark:text-[#DFBCEF]">
               KEUANGAN / PENGELUARAN
             </p>
             <DialogTitle>
@@ -898,7 +898,7 @@ export function AdminFinanceView({
             <select
               value={expForm.category}
               onChange={(e) => setExpForm({ ...expForm, category: e.target.value })}
-              className="h-10 w-full rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#162124]"
+              className="h-10 w-full rounded-lg border border-[#DCD6EC] bg-white px-3 text-sm dark:border-[#323654] dark:bg-[#181A2A]"
             >
               <option value="OPERATIONAL">Operasional Gudang</option>
               <option value="MAINTENANCE">Perawatan &amp; Laundry</option>
@@ -970,7 +970,7 @@ export function AdminFinanceView({
             </DialogTitle>
           </DialogHeader>
           {proofPreview ? (
-            <div className="mt-3 overflow-hidden rounded-lg border border-[#E2DDD1] bg-[#F7F5EF] p-2 dark:border-[#243438] dark:bg-[#121C1F]">
+            <div className="mt-3 overflow-hidden rounded-lg border border-[#E5DFF2] bg-[#F8F5FC] p-2 dark:border-[#2D3049] dark:bg-[#151726]">
               <img
                 src={proofPreview.url}
                 alt={`Bukti pembayaran ${proofPreview.code}`}

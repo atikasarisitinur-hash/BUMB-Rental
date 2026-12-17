@@ -76,19 +76,19 @@ interface SankeyFlowHover {
 }
 
 const INFLOW_COLORS: Record<string, string> = {
-  TRANSFER: '#1E5657',
-  QRIS: '#2F7B7C',
-  CASH: '#A87B3E',
-  NET_LOSS: '#B33B3B',
+  TRANSFER: '#4A497A',
+  QRIS: '#6E6AA8',
+  CASH: '#8B67A6',
+  NET_LOSS: '#B84A62',
 };
 
 const OUTFLOW_COLORS: Record<string, string> = {
-  MAINTENANCE: '#C17A3A',
-  PROCUREMENT: '#8B5A2B',
-  OPERATIONAL: '#9B4D4D',
-  OTHER: '#6C7B7E',
-  NET_PROFIT: '#21785B',
-  NET_LOSS: '#B33B3B',
+  MAINTENANCE: '#B67698',
+  PROCUREMENT: '#7C6D99',
+  OPERATIONAL: '#5D789B',
+  OTHER: '#7F7E96',
+  NET_PROFIT: '#2E7D67',
+  NET_LOSS: '#B84A62',
 };
 
 export function FinancialSankeyChart({
@@ -221,7 +221,7 @@ export function FinancialSankeyChart({
     return {
       ...n,
       pathD,
-      color: INFLOW_COLORS[n.key] || '#1E5657',
+      color: INFLOW_COLORS[n.key] || '#4A497A',
       sharePct: balancedTotal > 0 ? Math.round((n.amount / balancedTotal) * 100) : 0,
     };
   });
@@ -249,7 +249,7 @@ export function FinancialSankeyChart({
     return {
       ...n,
       pathD,
-      color: OUTFLOW_COLORS[n.key] || '#6C7B7E',
+      color: OUTFLOW_COLORS[n.key] || '#6C6B84',
       sharePct: balancedTotal > 0 ? Math.round((n.amount / balancedTotal) * 100) : 0,
     };
   });
@@ -257,34 +257,34 @@ export function FinancialSankeyChart({
   return (
     <div className="space-y-4">
       {/* Live Hover / Tap Info Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E2DDD1] bg-[#F7F5EF] px-4 py-2.5 text-xs dark:border-[#243438] dark:bg-[#1C2A2D]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E5DFF2] bg-[#F8F5FC] px-4 py-2.5 text-xs dark:border-[#2D3049] dark:bg-[#212438]">
         {activeFlow ? (
           <div className="flex flex-wrap items-center gap-3">
-            <span className="font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+            <span className="font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
               {activeFlow.label}
             </span>
-            <span className="font-mono-tabular font-bold text-[#1E5657] dark:text-[#7BC0C2]">
+            <span className="font-mono-tabular font-bold text-[#4A497A] dark:text-[#B9B4F4]">
               {formatIDR(activeFlow.amount)}
             </span>
-            <span className="text-[#485659] tabular-nums dark:text-[#BCC7C9]">
+            <span className="text-[#4D4C66] tabular-nums dark:text-[#C2C0D6]">
               ({activeFlow.sharePct}% dari total arus keuangan)
             </span>
             {pinnedFlow ? (
               <button
                 type="button"
                 onClick={() => setPinnedFlow(null)}
-                className="text-[11px] font-semibold text-[#1E5657] underline cursor-pointer dark:text-[#7BC0C2]"
+                className="text-[11px] font-semibold text-[#4A497A] underline cursor-pointer dark:text-[#B9B4F4]"
               >
                 Reset
               </button>
             ) : null}
           </div>
         ) : (
-          <span className="text-[#485659] dark:text-[#BCC7C9]">
+          <span className="text-[#4D4C66] dark:text-[#C2C0D6]">
             Arahkan kursor atau ketuk salah satu jalur aliran dana untuk melihat nominal dan porsinya.
           </span>
         )}
-        <span className="font-mono-tabular font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+        <span className="font-mono-tabular font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
           Status: {sankey.profitStatus} ({formatIDR(sankey.netResult)})
         </span>
       </div>
@@ -301,7 +301,7 @@ export function FinancialSankeyChart({
             x={leftX + nodeWidth}
             y={20}
             textAnchor="end"
-            className="fill-[#667578] dark:fill-[#8B9A9D] text-[11px] font-semibold uppercase tracking-wider"
+            className="fill-[#6C6B84] dark:fill-[#9190AB] text-[11px] font-semibold uppercase tracking-wider"
           >
             Sumber Pemasukan
           </text>
@@ -309,7 +309,7 @@ export function FinancialSankeyChart({
             x={centerX + nodeWidth / 2}
             y={20}
             textAnchor="middle"
-            className="fill-[#1E5657] dark:fill-[#7BC0C2] text-[11px] font-semibold uppercase tracking-wider"
+            className="fill-[#4A497A] dark:fill-[#B9B4F4] text-[11px] font-semibold uppercase tracking-wider"
           >
             Total Pemasukan Sewa
           </text>
@@ -317,7 +317,7 @@ export function FinancialSankeyChart({
             x={rightX}
             y={20}
             textAnchor="start"
-            className="fill-[#667578] dark:fill-[#8B9A9D] text-[11px] font-semibold uppercase tracking-wider"
+            className="fill-[#6C6B84] dark:fill-[#9190AB] text-[11px] font-semibold uppercase tracking-wider"
           >
             Alokasi Biaya &amp; Hasil Bersih
           </text>
@@ -405,7 +405,7 @@ export function FinancialSankeyChart({
                 x={leftX - 10}
                 y={r.y + r.h / 2 - 4}
                 textAnchor="end"
-                className="fill-[#131F22] dark:fill-[#F2F0EA] text-[12px] font-semibold"
+                className="fill-[#1D1F30] dark:fill-[#F4F2FA] text-[12px] font-semibold"
               >
                 {r.label}
               </text>
@@ -413,7 +413,7 @@ export function FinancialSankeyChart({
                 x={leftX - 10}
                 y={r.y + r.h / 2 + 12}
                 textAnchor="end"
-                className="fill-[#485659] dark:fill-[#BCC7C9] text-[11px] font-mono"
+                className="fill-[#4D4C66] dark:fill-[#C2C0D6] text-[11px] font-mono"
               >
                 {formatIDR(r.amount)} ({r.sharePct}%)
               </text>
@@ -429,13 +429,13 @@ export function FinancialSankeyChart({
               width={nodeWidth}
               height={centerHeight}
               rx={5}
-              fill="#1E5657"
+              fill="#4A497A"
             />
             <text
               x={centerX + nodeWidth / 2}
               y={centerY + centerHeight + 22}
               textAnchor="middle"
-              className="fill-[#131F22] dark:fill-[#F2F0EA] text-[12px] font-bold"
+              className="fill-[#1D1F30] dark:fill-[#F4F2FA] text-[12px] font-bold"
             >
               {formatIDR(totalIn)}
             </text>
@@ -443,7 +443,7 @@ export function FinancialSankeyChart({
               x={centerX + nodeWidth / 2}
               y={centerY + centerHeight + 37}
               textAnchor="middle"
-              className="fill-[#667578] dark:fill-[#8B9A9D] text-[10px]"
+              className="fill-[#6C6B84] dark:fill-[#9190AB] text-[10px]"
             >
               Kas Masuk Tercatat
             </text>
@@ -480,7 +480,7 @@ export function FinancialSankeyChart({
                 x={rightX + nodeWidth + 10}
                 y={r.y + r.h / 2 - 4}
                 textAnchor="start"
-                className="fill-[#131F22] dark:fill-[#F2F0EA] text-[12px] font-semibold"
+                className="fill-[#1D1F30] dark:fill-[#F4F2FA] text-[12px] font-semibold"
               >
                 {r.label}
               </text>
@@ -488,7 +488,7 @@ export function FinancialSankeyChart({
                 x={rightX + nodeWidth + 10}
                 y={r.y + r.h / 2 + 12}
                 textAnchor="start"
-                className="fill-[#485659] dark:fill-[#BCC7C9] text-[11px] font-mono"
+                className="fill-[#4D4C66] dark:fill-[#C2C0D6] text-[11px] font-mono"
               >
                 {formatIDR(r.amount)} ({r.sharePct}%)
               </text>
@@ -607,11 +607,11 @@ export function AdminAnalyticsView({
           {[1, 2, 3, 4].map((n) => (
             <div
               key={n}
-              className="h-28 rounded-xl border border-[#E2DDD1] bg-white dark:border-[#243438] dark:bg-[#152124]"
+              className="h-28 rounded-xl border border-[#E5DFF2] bg-white/90 dark:border-[#2D3049] dark:bg-[#181A2A]"
             />
           ))}
         </div>
-        <div className="h-96 rounded-xl border border-[#E2DDD1] bg-white dark:border-[#243438] dark:bg-[#152124]" />
+        <div className="h-96 rounded-xl border border-[#E5DFF2] bg-white/90 dark:border-[#2D3049] dark:bg-[#181A2A]" />
       </div>
     );
   }
@@ -640,7 +640,7 @@ export function AdminAnalyticsView({
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold tracking-[0.12em] text-[#1E5657] uppercase dark:text-[#7BC0C2]">
+            <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
               Finance Analytics · Arus Keuangan &amp; Laba Rugi Real-Time
             </p>
             {embedded ? (
@@ -652,12 +652,12 @@ export function AdminAnalyticsView({
                 Visualisasi Keuangan &amp; Diagram Sankey
               </h1>
             )}
-            <p className="mt-1 text-xs text-[#485659] dark:text-[#BCC7C9]">
+            <p className="mt-1 text-xs text-[#4D4C66] dark:text-[#C2C0D6]">
               Dihitung langsung dari {summary.recordedPaymentsCount} pembayaran tercatat,{' '}
               {summary.expensesCount} catatan pengeluaran, dan {summary.totalRentals} transaksi
               rental aktual di database.
             </p>
-            <p className="hidden print:block mt-1 text-xs font-semibold text-[#1E5657]">
+            <p className="hidden print:block mt-1 text-xs font-semibold text-[#4A497A]">
               Periode Laporan: {startDate || 'Awal Operasi'} s/d {endDate || getTodayWIB()}
             </p>
           </div>
@@ -681,7 +681,7 @@ export function AdminAnalyticsView({
           </div>
         </div>
 
-        <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2DDD1] bg-white p-3 dark:border-[#243438] dark:bg-[#152124]">
+        <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5DFF2] bg-white/95 p-3 dark:border-[#2D3049] dark:bg-[#181A2A]">
           <div className="flex flex-wrap items-center gap-1">
             {[
               { key: 'ALL' as const, label: 'Semua Waktu' },
@@ -696,8 +696,8 @@ export function AdminAnalyticsView({
                 onClick={() => applyPreset(p.key)}
                 className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   periodPreset === p.key
-                    ? 'bg-[#1E5657] text-white dark:bg-[#4BA0A2] dark:text-[#0E1618]'
-                    : 'text-[#485659] hover:text-[#131F22] dark:text-[#BCC7C9]'
+                    ? 'bg-[#4A497A] text-white dark:bg-[#8E89E6] dark:text-[#11121D]'
+                    : 'text-[#4D4C66] hover:text-[#1D1F30] dark:text-[#C2C0D6] dark:hover:text-[#F4F2FA]'
                 }`}
               >
                 {p.label}
@@ -705,7 +705,7 @@ export function AdminAnalyticsView({
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-[#667578] dark:text-[#8B9A9D]">Rentang:</span>
+            <span className="text-[#6C6B84] dark:text-[#9190AB]">Rentang:</span>
             <Input
               type="date"
               value={startDate}
@@ -732,60 +732,60 @@ export function AdminAnalyticsView({
 
       {/* 4 Financial Headline Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-[#E2DDD1] bg-white p-5 dark:border-[#243438] dark:bg-[#152124]">
-          <div className="flex items-center justify-between text-xs text-[#667578] dark:text-[#8B9A9D]">
+        <div className="rounded-xl border border-[#E5DFF2] bg-white/95 p-5 dark:border-[#2D3049] dark:bg-[#181A2A]">
+          <div className="flex items-center justify-between text-xs text-[#6C6B84] dark:text-[#9190AB]">
             <span>Total Pemasukan Tercatat</span>
-            <ArrowUpRight className="h-4 w-4 text-[#1E5657] dark:text-[#7BC0C2]" />
+            <ArrowUpRight className="h-4 w-4 text-[#4A497A] dark:text-[#B9B4F4]" />
           </div>
-          <p className="mt-2 font-mono-tabular text-2xl font-bold text-[#1E5657] dark:text-[#7BC0C2]">
+          <p className="mt-2 font-mono-tabular text-2xl font-bold text-[#4A497A] dark:text-[#B9B4F4]">
             {formatIDR(summary.recordedRevenue)}
           </p>
-          <p className="mt-1 text-xs text-[#485659] tabular-nums dark:text-[#BCC7C9]">
+          <p className="mt-1 text-xs text-[#4D4C66] tabular-nums dark:text-[#C2C0D6]">
             Menunggu verifikasi: {formatIDR(summary.pendingRevenue)}
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#E2DDD1] bg-white p-5 dark:border-[#243438] dark:bg-[#152124]">
-          <div className="flex items-center justify-between text-xs text-[#667578] dark:text-[#8B9A9D]">
+        <div className="rounded-xl border border-[#E5DFF2] bg-white/95 p-5 dark:border-[#2D3049] dark:bg-[#181A2A]">
+          <div className="flex items-center justify-between text-xs text-[#6C6B84] dark:text-[#9190AB]">
             <span>Total Pengeluaran</span>
-            <ArrowDownRight className="h-4 w-4 text-[#A87B3E]" />
+            <ArrowDownRight className="h-4 w-4 text-[#82629C] dark:text-[#DFBCEF]" />
           </div>
           <p className="mt-2 font-mono-tabular text-2xl font-bold">
             {formatIDR(summary.totalExpenses)}
           </p>
-          <p className="mt-1 text-xs text-[#485659] tabular-nums dark:text-[#BCC7C9]">
+          <p className="mt-1 text-xs text-[#4D4C66] tabular-nums dark:text-[#C2C0D6]">
             {summary.expensesCount} entri biaya perawatan, aset &amp; studio
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#E2DDD1] bg-white p-5 dark:border-[#243438] dark:bg-[#152124]">
-          <div className="flex items-center justify-between text-xs text-[#667578] dark:text-[#8B9A9D]">
+        <div className="rounded-xl border border-[#E5DFF2] bg-white/95 p-5 dark:border-[#2D3049] dark:bg-[#181A2A]">
+          <div className="flex items-center justify-between text-xs text-[#6C6B84] dark:text-[#9190AB]">
             <span>Hasil Bersih ({summary.profitStatus})</span>
-            <TrendingUp className="h-4 w-4 text-[#21785B]" />
+            <TrendingUp className="h-4 w-4 text-[#1D5C43] dark:text-[#9BE0C2]" />
           </div>
           <p
             className={`mt-2 font-mono-tabular text-2xl font-bold ${
               summary.netProfit >= 0
-                ? 'text-[#1E5643] dark:text-[#9FD8C0]'
+                ? 'text-[#1D5C43] dark:text-[#9BE0C2]'
                 : 'text-[#8B2B2B] dark:text-[#F0AAAA]'
             }`}
           >
             {formatIDR(summary.netProfit)}
           </p>
-          <p className="mt-1 text-xs text-[#485659] tabular-nums dark:text-[#BCC7C9]">
+          <p className="mt-1 text-xs text-[#4D4C66] tabular-nums dark:text-[#C2C0D6]">
             Margin kas bersih: {summary.marginPercent}%
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#E2DDD1] bg-white p-5 dark:border-[#243438] dark:bg-[#152124]">
-          <div className="flex items-center justify-between text-xs text-[#667578] dark:text-[#8B9A9D]">
+        <div className="rounded-xl border border-[#E5DFF2] bg-white/95 p-5 dark:border-[#2D3049] dark:bg-[#181A2A]">
+          <div className="flex items-center justify-between text-xs text-[#6C6B84] dark:text-[#9190AB]">
             <span>Piutang Belum Terbayar</span>
-            <Boxes className="h-4 w-4 text-[#1E5657] dark:text-[#7BC0C2]" />
+            <Boxes className="h-4 w-4 text-[#4A497A] dark:text-[#B9B4F4]" />
           </div>
-          <p className="mt-2 font-mono-tabular text-2xl font-bold text-[#9B7542] dark:text-[#D8C6A2]">
+          <p className="mt-2 font-mono-tabular text-2xl font-bold text-[#7A639B] dark:text-[#DFBCEF]">
             {formatIDR(summary.outstandingReceivables)}
           </p>
-          <p className="mt-1 text-xs text-[#485659] tabular-nums dark:text-[#BCC7C9]">
+          <p className="mt-1 text-xs text-[#4D4C66] tabular-nums dark:text-[#C2C0D6]">
             Utilisasi stok aktif: {utilization.utilizationRate}% ({utilization.rentedUnits}/
             {utilization.totalUnits} unit)
           </p>
@@ -793,10 +793,10 @@ export function AdminAnalyticsView({
       </div>
 
       {/* SECTION 1: SANKEY DIAGRAM */}
-      <section className="rounded-xl border border-[#E2DDD1] bg-white p-6 space-y-4 dark:border-[#243438] dark:bg-[#152124]">
+      <section className="rounded-xl border border-[#E5DFF2] bg-white/95 p-6 space-y-4 dark:border-[#2D3049] dark:bg-[#181A2A]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold tracking-[0.1em] text-[#A87B3E] uppercase dark:text-[#D8C39E]">
+            <p className="text-xs font-semibold tracking-[0.1em] text-[#82629C] uppercase dark:text-[#DFBCEF]">
               Aliran Dana End-to-End
             </p>
             <h2 className="mt-0.5 text-lg font-semibold">
@@ -805,17 +805,17 @@ export function AdminAnalyticsView({
           </div>
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-[#1E5657]" />
+              <span className="h-2.5 w-2.5 rounded-sm bg-[#4A497A]" />
               Masuk (Transfer/QRIS/Tunai)
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-[#C17A3A]" />
+              <span className="h-2.5 w-2.5 rounded-sm bg-[#B67698]" />
               Biaya Operasional &amp; Aset
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span
                 className={`h-2.5 w-2.5 rounded-sm ${
-                  sankey.netResult >= 0 ? 'bg-[#21785B]' : 'bg-[#B33B3B]'
+                  sankey.netResult >= 0 ? 'bg-[#2E7D67]' : 'bg-[#B84A62]'
                 }`}
               />
               {sankey.netResult >= 0 ? 'Laba Bersih' : 'Defisit Bersih'}
@@ -828,29 +828,29 @@ export function AdminAnalyticsView({
 
       {/* SECTION 2: MONTHLY CASHFLOW + PAYMENT PLANS */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        <div className="xl:col-span-8 rounded-xl border border-[#E2DDD1] bg-white p-6 space-y-4 dark:border-[#243438] dark:bg-[#152124]">
+        <div className="xl:col-span-8 rounded-xl border border-[#E5DFF2] bg-white/95 p-6 space-y-4 dark:border-[#2D3049] dark:bg-[#181A2A]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold">
                 Tren Arus Kas 6 Bulan Terakhir
               </h2>
-              <p className="text-xs text-[#667578] dark:text-[#8B9A9D]">
+              <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
                 Perbandingan kas masuk terverifikasi, pengeluaran, dan selisih bersih tiap bulan.
               </p>
             </div>
             <div className="flex items-center gap-4 text-xs">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-[#1E5657]" />
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#4A497A]" />
                 Pemasukan
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-[#D8C39E]" />
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#DFBCEF]" />
                 Pengeluaran
               </span>
             </div>
           </div>
 
-          <div className="grid grid-cols-6 gap-3 pt-4 items-end h-56 border-b border-[#E2DDD1] pb-3 dark:border-[#243438]">
+          <div className="grid grid-cols-6 gap-3 pt-4 items-end h-56 border-b border-[#E5DFF2] pb-3 dark:border-[#2D3049]">
             {monthlyCashflow.map((m) => {
               const revPct = Math.round((m.revenue / maxMonthVal) * 100);
               const expPct = Math.round((m.expense / maxMonthVal) * 100);
@@ -862,7 +862,7 @@ export function AdminAnalyticsView({
                   <span
                     className={`font-mono-tabular text-[10px] font-semibold ${
                       m.net >= 0
-                        ? 'text-[#1E5643] dark:text-[#9FD8C0]'
+                        ? 'text-[#1D5C43] dark:text-[#9BE0C2]'
                         : 'text-[#8B2B2B] dark:text-[#F0AAAA]'
                     }`}
                   >
@@ -874,8 +874,8 @@ export function AdminAnalyticsView({
                       style={{ height: m.revenue > 0 ? `${Math.max(6, revPct)}%` : '2px' }}
                       className={`w-5 sm:w-6 rounded-t ${
                         m.revenue > 0
-                          ? 'bg-[#1E5657] dark:bg-[#4BA0A2]'
-                          : 'bg-[#E2DDD1] dark:bg-[#263539]'
+                          ? 'bg-[#4A497A] dark:bg-[#8E89E6]'
+                          : 'bg-[#E5DFF2] dark:bg-[#2D3049]'
                       }`}
                     />
                     <div
@@ -883,16 +883,16 @@ export function AdminAnalyticsView({
                       style={{ height: m.expense > 0 ? `${Math.max(6, expPct)}%` : '2px' }}
                       className={`w-5 sm:w-6 rounded-t ${
                         m.expense > 0
-                          ? 'bg-[#D8C39E]'
-                          : 'bg-[#E2DDD1] dark:bg-[#263539]'
+                          ? 'bg-[#DFBCEF]'
+                          : 'bg-[#E5DFF2] dark:bg-[#2D3049]'
                       }`}
                     />
                   </div>
                   <div className="text-center">
-                    <p className="text-[11px] font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                    <p className="text-[11px] font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
                       {m.month}
                     </p>
-                    <p className="text-[10px] text-[#667578] tabular-nums dark:text-[#8B9A9D]">
+                    <p className="text-[10px] text-[#6C6B84] tabular-nums dark:text-[#9190AB]">
                       {m.rentalsCount} sewa
                     </p>
                   </div>
@@ -902,16 +902,16 @@ export function AdminAnalyticsView({
           </div>
         </div>
 
-        <div className="xl:col-span-4 rounded-xl border border-[#E2DDD1] bg-white p-6 space-y-5 dark:border-[#243438] dark:bg-[#152124]">
+        <div className="xl:col-span-4 rounded-xl border border-[#E5DFF2] bg-white/95 p-6 space-y-5 dark:border-[#2D3049] dark:bg-[#181A2A]">
           <div>
             <h2 className="text-base font-semibold">Komposisi Skema Pembayaran</h2>
-            <p className="text-xs text-[#667578] dark:text-[#8B9A9D]">
+            <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
               Berdasarkan pembayaran berstatus Tercatat.
             </p>
           </div>
 
           {paymentPlans.length === 0 ? (
-            <p className="text-xs text-[#667578]">Belum ada pembayaran tercatat.</p>
+            <p className="text-xs text-[#6C6B84]">Belum ada pembayaran tercatat.</p>
           ) : (
             <div className="space-y-4">
               {paymentPlans.map((pl) => {
@@ -922,17 +922,17 @@ export function AdminAnalyticsView({
                 return (
                   <div key={pl.key} className="space-y-1.5 text-xs">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                      <span className="font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
                         {pl.label}
                       </span>
                       <span className="font-mono-tabular font-semibold">
                         {formatIDR(pl.amount)} ({share}%)
                       </span>
                     </div>
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EFECE4] dark:bg-[#1C2A2D]">
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F1ECF9] dark:bg-[#212438]">
                       <div
                         style={{ width: `${Math.max(4, share)}%` }}
-                        className="h-full rounded-full bg-[#1E5657] dark:bg-[#4BA0A2]"
+                        className="h-full rounded-full bg-[#4A497A] dark:bg-[#8E89E6]"
                       />
                     </div>
                   </div>
@@ -942,33 +942,33 @@ export function AdminAnalyticsView({
           )}
 
           {/* Utilization Breakdown */}
-          <div className="border-t border-[#E2DDD1] pt-4 space-y-3 dark:border-[#243438]">
+          <div className="border-t border-[#E5DFF2] pt-4 space-y-3 dark:border-[#2D3049]">
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold">Distribusi Fisik Aset ({utilization.totalUnits} unit)</span>
-              <BarChart3 className="h-3.5 w-3.5 text-[#1E5657] dark:text-[#7BC0C2]" />
+              <BarChart3 className="h-3.5 w-3.5 text-[#4A497A] dark:text-[#B9B4F4]" />
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="rounded-lg bg-[#F7F5EF] p-2.5 dark:bg-[#1C2A2D]">
-                <p className="text-[#667578] dark:text-[#8B9A9D]">Siap Disewa</p>
-                <p className="font-mono-tabular font-bold text-[#1E5643] dark:text-[#9FD8C0]">
+              <div className="rounded-lg bg-[#F8F5FC] p-2.5 dark:bg-[#212438]">
+                <p className="text-[#6C6B84] dark:text-[#9190AB]">Siap Disewa</p>
+                <p className="font-mono-tabular font-bold text-[#1D5C43] dark:text-[#9BE0C2]">
                   {utilization.availableUnits} unit
                 </p>
               </div>
-              <div className="rounded-lg bg-[#F7F5EF] p-2.5 dark:bg-[#1C2A2D]">
-                <p className="text-[#667578] dark:text-[#8B9A9D]">Sedang Disewa</p>
-                <p className="font-mono-tabular font-bold text-[#1E5657] dark:text-[#7BC0C2]">
+              <div className="rounded-lg bg-[#F8F5FC] p-2.5 dark:bg-[#212438]">
+                <p className="text-[#6C6B84] dark:text-[#9190AB]">Sedang Disewa</p>
+                <p className="font-mono-tabular font-bold text-[#4A497A] dark:text-[#B9B4F4]">
                   {utilization.rentedUnits} unit
                 </p>
               </div>
-              <div className="rounded-lg bg-[#F7F5EF] p-2.5 dark:bg-[#1C2A2D]">
-                <p className="text-[#667578] dark:text-[#8B9A9D]">Perawatan</p>
-                <p className="font-mono-tabular font-bold text-[#A87B3E]">
+              <div className="rounded-lg bg-[#F8F5FC] p-2.5 dark:bg-[#212438]">
+                <p className="text-[#6C6B84] dark:text-[#9190AB]">Perawatan</p>
+                <p className="font-mono-tabular font-bold text-[#82629C] dark:text-[#DFBCEF]">
                   {utilization.maintenanceUnits} unit
                 </p>
               </div>
-              <div className="rounded-lg bg-[#F7F5EF] p-2.5 dark:bg-[#1C2A2D]">
-                <p className="text-[#667578] dark:text-[#8B9A9D]">Rusak</p>
-                <p className="font-mono-tabular font-bold text-[#8B2B2B]">
+              <div className="rounded-lg bg-[#F8F5FC] p-2.5 dark:bg-[#212438]">
+                <p className="text-[#6C6B84] dark:text-[#9190AB]">Rusak</p>
+                <p className="font-mono-tabular font-bold text-[#8B2B2B] dark:text-[#F0AAAA]">
                   {utilization.damagedUnits} unit
                 </p>
               </div>
@@ -978,19 +978,19 @@ export function AdminAnalyticsView({
       </div>
 
       {/* SECTION 3: CATEGORY PERFORMANCE */}
-      <section className="rounded-xl border border-[#E2DDD1] bg-white p-6 space-y-4 dark:border-[#243438] dark:bg-[#152124]">
+      <section className="rounded-xl border border-[#E5DFF2] bg-white/95 p-6 space-y-4 dark:border-[#2D3049] dark:bg-[#181A2A]">
         <div>
           <h2 className="text-base font-semibold">
             Kontribusi Nilai Transaksi per Kategori Perlengkapan
           </h2>
-          <p className="text-xs text-[#667578] dark:text-[#8B9A9D]">
+          <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
             Mengukur nilai transaksi sewa aktual berdasarkan kategori kostum, busana, properti,
             lighting, dan geber.
           </p>
         </div>
 
         {categoryPerformance.length === 0 ? (
-          <p className="text-xs text-[#667578]">Belum ada data transaksi item kategori.</p>
+          <p className="text-xs text-[#6C6B84]">Belum ada data transaksi item kategori.</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {categoryPerformance.map((cat) => {
@@ -998,21 +998,21 @@ export function AdminAnalyticsView({
               return (
                 <div
                   key={cat.categoryId}
-                  className="rounded-lg border border-[#E2DDD1] p-4 space-y-2 dark:border-[#243438]"
+                  className="rounded-lg border border-[#E5DFF2] p-4 space-y-2 dark:border-[#2D3049]"
                 >
                   <div className="flex items-center justify-between gap-2 text-sm">
                     <span className="font-semibold">{cat.name}</span>
-                    <span className="font-mono-tabular font-bold text-[#1E5657] dark:text-[#7BC0C2]">
+                    <span className="font-mono-tabular font-bold text-[#4A497A] dark:text-[#B9B4F4]">
                       {formatIDR(cat.revenue)}
                     </span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#EFECE4] dark:bg-[#1C2A2D]">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#F1ECF9] dark:bg-[#212438]">
                     <div
                       style={{ width: `${Math.max(5, pct)}%` }}
-                      className="h-full rounded-full bg-[#A87B3E]"
+                      className="h-full rounded-full bg-[#82629C] dark:bg-[#DFBCEF]"
                     />
                   </div>
-                  <p className="text-xs text-[#667578] tabular-nums dark:text-[#8B9A9D]">
+                  <p className="text-xs text-[#6C6B84] tabular-nums dark:text-[#9190AB]">
                     {cat.units} unit disewa sepanjang riwayat transaksi
                   </p>
                 </div>

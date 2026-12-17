@@ -310,7 +310,7 @@ export function AdminRentalsView({
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
+            <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
               ERP / Pemeriksaan Pengembalian
             </p>
             <h1 className="mt-1 font-display text-3xl font-semibold">
@@ -332,17 +332,17 @@ export function AdminRentalsView({
 
         <form onSubmit={submitInspection} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left: Kelengkapan & Kondisi */}
-          <div className="lg:col-span-6 rounded-xl border border-[#E2DDD1] bg-white p-6 space-y-5 dark:border-[#263539] dark:bg-[#162124]">
+          <div className="lg:col-span-6 rounded-xl border border-[#E5DFF2] bg-white/95 p-6 space-y-5 dark:border-[#2D3049] dark:bg-[#181A2A]">
             <div className="flex items-center gap-2">
-              <CheckSquare className="h-4 w-4 text-[#356F70] dark:text-[#7BC0C2]" />
+              <CheckSquare className="h-4 w-4 text-[#4A497A] dark:text-[#B9B4F4]" />
               <h2 className="text-base font-semibold">Kelengkapan &amp; kondisi</h2>
             </div>
 
-            <div className="rounded-lg bg-[#F4F2EC] p-3.5 text-xs space-y-1 dark:bg-[#1D2B2E]">
+            <div className="rounded-lg bg-[#F6F2FC] p-3.5 text-xs space-y-1 dark:bg-[#212438]">
               <p className="font-semibold">
                 Pelanggan: {inspectingRental.customer?.fullName}
               </p>
-              <p className="text-[#516063] dark:text-[#B8C3C5]">
+              <p className="text-[#4D4C66] dark:text-[#C2C0D6]">
                 Item:{' '}
                 {inspectingRental.items
                   ?.map((i: any) => `${i.productName} (×${i.quantity})`)
@@ -366,7 +366,7 @@ export function AdminRentalsView({
               ].map((item) => (
                 <label
                   key={item.key}
-                  className="flex items-center gap-3 rounded-lg border border-[#E2DDD1] p-3 cursor-pointer hover:bg-[#F4F2EC]/50 dark:border-[#263539] dark:hover:bg-[#1D2B2E]/50"
+                  className="flex items-center gap-3 rounded-lg border border-[#E5DFF2] p-3 cursor-pointer hover:bg-[#F6F2FC]/60 dark:border-[#2D3049] dark:hover:bg-[#212438]/60"
                 >
                   <input
                     type="checkbox"
@@ -379,7 +379,7 @@ export function AdminRentalsView({
                         setAvailabilityStatus('PERLU_PERAWATAN');
                       }
                     }}
-                    className="h-4 w-4 accent-[#356F70]"
+                    className="h-4 w-4 accent-[#4A497A] dark:accent-[#8E89E6]"
                   />
                   <span>{item.label}</span>
                 </label>
@@ -399,15 +399,15 @@ export function AdminRentalsView({
           </div>
 
           {/* Right: Update Inventaris (Separated Condition vs Availability) */}
-          <div className="lg:col-span-6 rounded-xl border border-[#E2DDD1] bg-white p-6 space-y-5 flex flex-col justify-between dark:border-[#263539] dark:bg-[#162124]">
+          <div className="lg:col-span-6 rounded-xl border border-[#E5DFF2] bg-white/95 p-6 space-y-5 flex flex-col justify-between dark:border-[#2D3049] dark:bg-[#181A2A]">
             <div className="space-y-5">
               <div className="flex items-center gap-2">
-                <PackageCheck className="h-4 w-4 text-[#9B7542] dark:text-[#D8C6A2]" />
+                <PackageCheck className="h-4 w-4 text-[#7A639B] dark:text-[#DFBCEF]" />
                 <h2 className="text-base font-semibold">Update inventaris &amp; denda</h2>
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-semibold tracking-[0.08em] text-[#516063] uppercase dark:text-[#B8C3C5]">
+                <p className="mb-2 text-xs font-semibold tracking-[0.08em] text-[#4D4C66] uppercase dark:text-[#C2C0D6]">
                   Kondisi Fisik (Terpisah dari Ketersediaan)
                 </p>
                 <div className="grid grid-cols-3 gap-2">
@@ -422,8 +422,8 @@ export function AdminRentalsView({
                       onClick={() => setPhysicalCondition(opt.val)}
                       className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                         physicalCondition === opt.val
-                          ? 'border-[#356F70] bg-[#DCE7E5] text-[#182326] dark:border-[#4A8E90] dark:bg-[#1B3334] dark:text-[#F2F0EA]'
-                          : 'border-[#E2DDD1] hover:bg-[#F4F2EC] dark:border-[#263539] dark:hover:bg-[#1D2B2E]'
+                          ? 'border-[#4A497A] bg-[#EFE8FB] text-[#1D1F30] dark:border-[#8E89E6] dark:bg-[#1F213B] dark:text-[#F4F2FA]'
+                          : 'border-[#E5DFF2] hover:bg-[#F6F2FC] dark:border-[#2D3049] dark:hover:bg-[#212438]'
                       }`}
                     >
                       {opt.label}
@@ -433,7 +433,7 @@ export function AdminRentalsView({
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-semibold tracking-[0.08em] text-[#516063] uppercase dark:text-[#B8C3C5]">
+                <p className="mb-2 text-xs font-semibold tracking-[0.08em] text-[#4D4C66] uppercase dark:text-[#C2C0D6]">
                   Ketersediaan Aset
                 </p>
                 <div className="grid grid-cols-3 gap-2">
@@ -448,8 +448,8 @@ export function AdminRentalsView({
                       onClick={() => setAvailabilityStatus(opt.val)}
                       className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                         availabilityStatus === opt.val
-                          ? 'border-[#356F70] bg-[#DCE7E5] text-[#182326] dark:border-[#4A8E90] dark:bg-[#1B3334] dark:text-[#F2F0EA]'
-                          : 'border-[#E2DDD1] hover:bg-[#F4F2EC] dark:border-[#263539] dark:hover:bg-[#1D2B2E]'
+                          ? 'border-[#4A497A] bg-[#EFE8FB] text-[#1D1F30] dark:border-[#8E89E6] dark:bg-[#1F213B] dark:text-[#F4F2FA]'
+                          : 'border-[#E5DFF2] hover:bg-[#F6F2FC] dark:border-[#2D3049] dark:hover:bg-[#212438]'
                       }`}
                     >
                       {opt.label}
@@ -501,8 +501,8 @@ export function AdminRentalsView({
                 </div>
               </div>
 
-              <div className="rounded-lg bg-[#EFECE3] p-3 text-xs text-[#516063] space-y-1 dark:bg-[#1D2B2E] dark:text-[#B8C3C5]">
-                <p className="font-semibold text-[#182326] dark:text-[#F2F0EA]">
+              <div className="rounded-lg bg-[#F1ECF9] p-3 text-xs text-[#4D4C66] space-y-1 dark:bg-[#212438] dark:text-[#C2C0D6]">
+                <p className="font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
                   Acuan SOP Aktif ({formatIDR(policy?.lateFeePerDay ?? 25000)}/hari telat)
                 </p>
                 <p>
@@ -518,7 +518,7 @@ export function AdminRentalsView({
               </div>
             </div>
 
-            <div className="space-y-2.5 border-t border-[#E2DDD1] pt-4 dark:border-[#263539]">
+            <div className="space-y-2.5 border-t border-[#E5DFF2] pt-4 dark:border-[#2D3049]">
               <Button type="submit" className="w-full" size="lg" disabled={savingReturn}>
                 {savingReturn ? 'Menyimpan pemeriksaan...' : 'Simpan hasil pemeriksaan'}
               </Button>
@@ -550,7 +550,7 @@ export function AdminRentalsView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
+          <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
             ERP / Rental &amp; Pengembalian
           </p>
           <h1 className="mt-1 font-display text-3xl font-semibold">
@@ -563,9 +563,9 @@ export function AdminRentalsView({
         </Button>
       </div>
 
-      {/* Explicit Business Rule Banner per Figma Page 10 */}
-      <div className="flex items-start gap-3 rounded-xl border border-[#C6D6D3] bg-[#DCE7E5]/60 px-4 py-3 text-xs text-[#182326] dark:border-[#2A4244] dark:bg-[#1B2D2E] dark:text-[#F2F0EA]">
-        <AlertCircle className="h-4 w-4 shrink-0 text-[#356F70] dark:text-[#7BC0C2]" />
+      {/* Explicit Business Rule Banner */}
+      <div className="flex items-start gap-3 rounded-xl border border-[#D5CCF0] bg-[#EFE8FB]/70 px-4 py-3 text-xs text-[#1D1F30] dark:border-[#3C4063] dark:bg-[#1F213B] dark:text-[#F4F2FA]">
+        <AlertCircle className="h-4 w-4 shrink-0 text-[#4A497A] dark:text-[#B9B4F4]" />
         <span>
           <span className="font-semibold">Aturan alur status:</span> Penyewaan yang disetujui
           berstatus <span className="font-semibold">Terkonfirmasi</span> dan belum dihitung
@@ -575,7 +575,7 @@ export function AdminRentalsView({
       </div>
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-1 rounded-lg border border-[#E2DDD1] bg-white p-1 dark:border-[#263539] dark:bg-[#162124]">
+        <div className="flex items-center gap-1 rounded-lg border border-[#E5DFF2] bg-white/95 p-1 dark:border-[#2D3049] dark:bg-[#181A2A]">
           {[
             { key: 'active', label: 'Rental aktif & serah terima' },
             { key: 'returns', label: 'Jadwal kembali' },
@@ -587,8 +587,8 @@ export function AdminRentalsView({
               onClick={() => setTab(t.key as any)}
               className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 tab === t.key
-                  ? 'bg-[#356F70] text-white dark:bg-[#4A8E90]'
-                  : 'text-[#516063] hover:text-[#182326] dark:text-[#B8C3C5] dark:hover:text-[#F2F0EA]'
+                  ? 'bg-[#4A497A] text-white dark:bg-[#8E89E6] dark:text-[#11121D]'
+                  : 'text-[#4D4C66] hover:text-[#1D1F30] dark:text-[#C2C0D6] dark:hover:text-[#F4F2FA]'
               }`}
             >
               {t.label}
@@ -597,7 +597,7 @@ export function AdminRentalsView({
         </div>
 
         <div className="relative w-full md:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C7B7E]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C6B84] dark:text-[#9190AB]" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -607,10 +607,10 @@ export function AdminRentalsView({
         </div>
       </div>
 
-      <div className="rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
+      <div className="rounded-xl border border-[#E5DFF2] bg-white/95 overflow-hidden dark:border-[#2D3049] dark:bg-[#181A2A]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#E2DDD1] bg-[#F4F2EC]/60 text-xs font-semibold text-[#516063] dark:border-[#263539] dark:bg-[#1D2B2E] dark:text-[#B8C3C5]">
+            <thead className="border-b border-[#E5DFF2] bg-[#F6F2FC]/80 text-xs font-semibold text-[#4D4C66] dark:border-[#2D3049] dark:bg-[#212438] dark:text-[#C2C0D6]">
               <tr>
                 <th className="px-5 py-3">Kode</th>
                 <th className="px-5 py-3">Pelanggan</th>
@@ -621,16 +621,16 @@ export function AdminRentalsView({
                 <th className="px-5 py-3 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+            <tbody className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-8 text-center text-xs text-[#6C7B7E]">
+                  <td colSpan={7} className="px-5 py-8 text-center text-xs text-[#6C6B84] dark:text-[#9190AB]">
                     Memuat transaksi rental...
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-8 text-center text-xs text-[#6C7B7E]">
+                  <td colSpan={7} className="px-5 py-8 text-center text-xs text-[#6C6B84] dark:text-[#9190AB]">
                     Tidak ada data rental pada kategori ini.
                   </td>
                 </tr>
@@ -641,14 +641,14 @@ export function AdminRentalsView({
                   return (
                     <tr
                       key={r.id}
-                      className="hover:bg-[#F4F2EC]/50 dark:hover:bg-[#1D2B2E]/60"
+                      className="hover:bg-[#F6F2FC]/60 dark:hover:bg-[#212438]/60"
                     >
                       <td className="px-5 py-3.5 font-mono-tabular font-semibold whitespace-nowrap">
                         {r.rentalCode}
                       </td>
                       <td className="px-5 py-3.5">
                         <p className="font-medium">{r.customer?.fullName}</p>
-                        <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
+                        <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
                           {r.customer?.organizationName || r.customer?.phone}
                         </p>
                       </td>
@@ -674,7 +674,7 @@ export function AdminRentalsView({
                             {pst.label}
                           </span>
                         </div>
-                        <p className="mt-1 font-mono-tabular text-[11px] text-[#667578] dark:text-[#8B9A9D]">
+                        <p className="mt-1 font-mono-tabular text-[11px] text-[#6C6B84] dark:text-[#9190AB]">
                           Terbayar {formatIDR(r.paidAmount ?? 0)} / {formatIDR(r.totalAmount)}
                         </p>
                       </td>
@@ -737,7 +737,7 @@ export function AdminRentalsView({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 title="Kirim pengingat WhatsApp ke penyewa"
-                                className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#B6D7C9] bg-[#E3EFEA] px-2.5 text-xs font-semibold text-[#1E5643] hover:bg-[#D4E8DF] dark:border-[#295948] dark:bg-[#163128] dark:text-[#9FD8C0]"
+                                className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#BBE2CE] bg-[#E6F6EE] px-2.5 text-xs font-semibold text-[#1D5C43] hover:bg-[#D5EFE2] dark:border-[#2B5C49] dark:bg-[#173228] dark:text-[#9BE0C2]"
                               >
                                 <MessageCircle className="h-3.5 w-3.5" />
                                 WA
@@ -762,7 +762,7 @@ export function AdminRentalsView({
                               Proses kembali →
                             </Button>
                           ) : (
-                            <span className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
+                            <span className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
                               Kembali {formatDateID(r.actualReturnDate)}
                             </span>
                           )}
@@ -787,7 +787,7 @@ export function AdminRentalsView({
       >
         <DialogContent className="max-w-xl p-6 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
+            <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
               ERP / TRANSAKSI LANGSUNG
             </p>
             <DialogTitle>Buat Transaksi Penyewaan Baru</DialogTitle>
@@ -802,7 +802,7 @@ export function AdminRentalsView({
                 onChange={(e) =>
                   setNewRental({ ...newRental, customerId: e.target.value })
                 }
-                className="h-10 w-full rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#162124]"
+                className="h-10 w-full rounded-lg border border-[#DCD6EC] bg-white px-3 text-sm dark:border-[#323654] dark:bg-[#181A2A]"
               >
                 <option value="">-- Pilih pelanggan --</option>
                 {customers.map((c) => (
@@ -819,7 +819,7 @@ export function AdminRentalsView({
                 <button
                   type="button"
                   onClick={() => setPickerOpen((o) => !o)}
-                  className="text-[#356F70] hover:underline cursor-pointer dark:text-[#7BC0C2]"
+                  className="text-[#4A497A] hover:underline cursor-pointer dark:text-[#B9B4F4]"
                 >
                   {pickerOpen ? 'Tutup pilihan' : '+ Tambah barang'}
                 </button>
@@ -828,7 +828,7 @@ export function AdminRentalsView({
               <button
                 type="button"
                 onClick={() => setPickerOpen((o) => !o)}
-                className="flex h-10 w-full items-center justify-between rounded-lg border border-[#D8D3C7] bg-[#F7F5EF]/60 px-3 text-xs font-medium dark:border-[#2C3C40] dark:bg-[#1C2A2D]"
+                className="flex h-10 w-full items-center justify-between rounded-lg border border-[#DCD6EC] bg-[#F8F5FC]/80 px-3 text-xs font-medium dark:border-[#323654] dark:bg-[#212438]"
               >
                 <span>
                   Pilih beberapa barang dari inventaris ({products.filter(isProductAvailableForDirectRental).length} siap sewa)
@@ -839,20 +839,20 @@ export function AdminRentalsView({
               </button>
 
               {pickerOpen ? (
-                <div className="overflow-hidden rounded-lg border border-[#D8D3C7] bg-white shadow-sm dark:border-[#2C3C40] dark:bg-[#152124]">
-                  <div className="border-b border-[#E2DDD1] p-2 dark:border-[#243438]">
+                <div className="overflow-hidden rounded-lg border border-[#DCD6EC] bg-white shadow-sm dark:border-[#323654] dark:bg-[#181A2A]">
+                  <div className="border-b border-[#E5DFF2] p-2 dark:border-[#2D3049]">
                     <div className="relative">
-                      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667578]" />
+                      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6C6B84]" />
                       <input
                         type="text"
                         value={pickerQuery}
                         onChange={(e) => setPickerQuery(e.target.value)}
                         placeholder="Cari nama produk atau SKU..."
-                        className="h-8 w-full rounded border border-[#E2DDD1] bg-[#F7F5EF] pl-8 pr-2.5 text-xs focus:outline-none dark:border-[#243438] dark:bg-[#1C2A2D]"
+                        className="h-8 w-full rounded border border-[#E5DFF2] bg-[#F8F5FC] pl-8 pr-2.5 text-xs focus:outline-none dark:border-[#2D3049] dark:bg-[#212438]"
                       />
                     </div>
                   </div>
-                  <div className="max-h-48 overflow-y-auto divide-y divide-[#E2DDD1] dark:divide-[#243438]">
+                  <div className="max-h-48 overflow-y-auto divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
                     {products
                       .filter((p) => {
                         const q = pickerQuery.trim().toLowerCase();
@@ -878,13 +878,13 @@ export function AdminRentalsView({
                             onClick={() => addProductToRentalCart(p)}
                             className={`flex w-full items-center justify-between px-3 py-2 text-left text-xs ${
                               ok
-                                ? 'hover:bg-[#DCE8E6]/50 cursor-pointer dark:hover:bg-[#1C2A2D]'
+                                ? 'hover:bg-[#EFE8FB]/60 cursor-pointer dark:hover:bg-[#212438]'
                                 : 'opacity-45 cursor-not-allowed'
                             }`}
                           >
                             <div className="min-w-0">
                               <p className="truncate font-semibold">{p.name}</p>
-                              <p className="font-mono-tabular text-[11px] text-[#667578]">
+                              <p className="font-mono-tabular text-[11px] text-[#6C6B84] dark:text-[#9190AB]">
                                 {p.sku} · {formatIDR(p.dailyRate)}/hari
                               </p>
                             </div>
@@ -899,11 +899,11 @@ export function AdminRentalsView({
               ) : null}
 
               {rentalCart.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-[#D8D3C7] p-3 text-center text-xs text-[#6C7B7E] dark:border-[#2C3C40]">
+                <p className="rounded-lg border border-dashed border-[#DCD6EC] p-3 text-center text-xs text-[#6C6B84] dark:border-[#323654] dark:text-[#9190AB]">
                   Belum ada perlengkapan dipilih.
                 </p>
               ) : (
-                <ul className="divide-y divide-[#E2DDD1] rounded-lg border border-[#E2DDD1] px-3 dark:divide-[#263539] dark:border-[#263539]">
+                <ul className="divide-y divide-[#E5DFF2] rounded-lg border border-[#E5DFF2] px-3 dark:divide-[#2D3049] dark:border-[#2D3049]">
                   {rentalCart.map((c) => (
                     <li
                       key={c.product.id}
@@ -911,7 +911,7 @@ export function AdminRentalsView({
                     >
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold">{c.product.name}</p>
-                        <p className="font-mono-tabular text-[11px] text-[#667578]">
+                        <p className="font-mono-tabular text-[11px] text-[#6C6B84] dark:text-[#9190AB]">
                           {formatIDR(c.product.dailyRate)}/hari · Maks{' '}
                           {c.product.inventory?.availableQuantity ?? 0}
                         </p>
@@ -920,7 +920,7 @@ export function AdminRentalsView({
                         <button
                           type="button"
                           onClick={() => updateRentalCartQty(c.product.id, c.quantity - 1)}
-                          className="h-6 w-6 rounded border border-[#D8D3C7] font-bold cursor-pointer dark:border-[#2C3C40]"
+                          className="h-6 w-6 rounded border border-[#DCD6EC] font-bold cursor-pointer dark:border-[#323654]"
                         >
                           -
                         </button>
@@ -930,14 +930,14 @@ export function AdminRentalsView({
                         <button
                           type="button"
                           onClick={() => updateRentalCartQty(c.product.id, c.quantity + 1)}
-                          className="h-6 w-6 rounded border border-[#D8D3C7] font-bold cursor-pointer dark:border-[#2C3C40]"
+                          className="h-6 w-6 rounded border border-[#DCD6EC] font-bold cursor-pointer dark:border-[#323654]"
                         >
                           +
                         </button>
                         <button
                           type="button"
                           onClick={() => updateRentalCartQty(c.product.id, 0)}
-                          className="ml-1 text-[#8B2B2B] cursor-pointer"
+                          className="ml-1 text-[#8B2B2B] cursor-pointer dark:text-[#F0AAAA]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -973,12 +973,12 @@ export function AdminRentalsView({
             </div>
 
             {rentalCart.length > 0 ? (
-              <div className="flex items-center justify-between rounded-lg bg-[#F4F2EC] px-3 py-2 text-xs dark:bg-[#1D2B2E]">
+              <div className="flex items-center justify-between rounded-lg bg-[#F6F2FC] px-3 py-2 text-xs dark:bg-[#212438]">
                 <span>
                   Estimasi {Math.max(1, computeDaysInclusive(newRental.startDate, newRental.endDate))}{' '}
                   hari ({rentalCart.reduce((s, c) => s + c.quantity, 0)} unit)
                 </span>
-                <span className="font-mono-tabular font-bold text-[#1E5657] dark:text-[#7BC0C2]">
+                <span className="font-mono-tabular font-bold text-[#4A497A] dark:text-[#B9B4F4]">
                   {formatIDR(
                     rentalCart.reduce(
                       (s, c) =>
@@ -1003,7 +1003,7 @@ export function AdminRentalsView({
                 onChange={(e) =>
                   setNewRental({ ...newRental, handoverImmediately: e.target.checked })
                 }
-                className="h-4 w-4 accent-[#356F70]"
+                className="h-4 w-4 accent-[#4A497A] dark:accent-[#8E89E6]"
               />
               <span>Barang langsung diserahkan ke pelanggan sekarang</span>
             </label>

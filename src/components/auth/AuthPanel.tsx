@@ -197,14 +197,14 @@ export function AuthPanel({
   return (
     <div className="space-y-4">
       {/* Mode Switcher: Portal Pelanggan vs Workspace Admin */}
-      <div className="grid grid-cols-2 gap-1 rounded-lg border border-[#E2DDD1] bg-[#F7F5EF] p-1 dark:border-[#263539] dark:bg-[#1D2B2E]">
+      <div className="grid grid-cols-2 gap-1 rounded-lg border border-[#E5DFF2] bg-[#F6F2FC] p-1 dark:border-[#2D3049] dark:bg-[#212438]">
         <button
           type="button"
           onClick={() => switchTab('google')}
           className={`flex items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
             tab === 'google'
-              ? 'bg-[#1E5657] text-white dark:bg-[#4BA0A2]'
-              : 'text-[#516063] hover:text-[#131F22] dark:text-[#B8C3C5] dark:hover:text-[#F2F0EA]'
+              ? 'bg-[#4A497A] text-white dark:bg-[#8E89E6] dark:text-[#11121D]'
+              : 'text-[#4D4C66] hover:text-[#1D1F30] dark:text-[#C2C0D6] dark:hover:text-[#F4F2FA]'
           }`}
         >
           <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
@@ -215,8 +215,8 @@ export function AuthPanel({
           onClick={() => switchTab('admin')}
           className={`flex items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
             tab === 'admin'
-              ? 'bg-[#1E5657] text-white dark:bg-[#4BA0A2]'
-              : 'text-[#516063] hover:text-[#131F22] dark:text-[#B8C3C5] dark:hover:text-[#F2F0EA]'
+              ? 'bg-[#4A497A] text-white dark:bg-[#8E89E6] dark:text-[#11121D]'
+              : 'text-[#4D4C66] hover:text-[#1D1F30] dark:text-[#C2C0D6] dark:hover:text-[#F4F2FA]'
           }`}
         >
           <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
@@ -277,7 +277,7 @@ export function AuthPanel({
                 href={typeof window !== 'undefined' ? window.location.href : '#'}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#D4CBB8] bg-white px-3 py-2 text-xs font-semibold text-[#131F22] hover:bg-[#F7F5EF] dark:border-[#34484D] dark:bg-[#182629] dark:text-[#F2F0EA]"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#DCD6EC] bg-white px-3 py-2 text-xs font-semibold text-[#1D1F30] hover:bg-[#F6F2FC] dark:border-[#323654] dark:bg-[#212438] dark:text-[#F4F2FA]"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 Buka di Tab Baru untuk Masuk Google
@@ -312,7 +312,7 @@ export function AuthPanel({
 
       {isAdminMode ? (
         <div className="space-y-3.5">
-          <div className="rounded-lg border border-[#D8C39E] bg-[#F5ECD8]/65 p-3 text-xs text-[#6B4E1B] space-y-1 dark:border-[#68522B] dark:bg-[#3A2E19]/60 dark:text-[#EAD8B1]">
+          <div className="rounded-lg border border-[#DFC7E8] bg-[#F7EEF9]/80 p-3 text-xs text-[#593973] space-y-1 dark:border-[#4B3969] dark:bg-[#281E3B]/75 dark:text-[#DFBCEF]">
             <div className="flex items-center gap-1.5 font-semibold">
               <ShieldCheck className="h-4 w-4 shrink-0" />
               <span>Akses Penuh Pengelola BUMB RENTAL</span>
@@ -336,7 +336,7 @@ export function AuthPanel({
         </div>
       ) : (
         <div className="space-y-3">
-          <p className="text-xs leading-relaxed text-[#516063] dark:text-[#B8C3C5]">
+          <p className="text-xs leading-relaxed text-[#4D4C66] dark:text-[#C2C0D6]">
             Masuk dengan akun Google untuk mengajukan penyewaan, melacak tagihan, dan melihat
             riwayat sewa Anda.
           </p>
@@ -362,7 +362,7 @@ export function AuthPanel({
       )}
 
       {/* Optional Email & Password Login / Registration Section */}
-      <div className="border-t border-[#E2DDD1] pt-3 dark:border-[#243438]">
+      <div className="border-t border-[#E5DFF2] pt-3 dark:border-[#2D3049]">
         <button
           type="button"
           onClick={() => {
@@ -370,7 +370,7 @@ export function AuthPanel({
             setError(null);
             setInfoMsg(null);
           }}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E5657] hover:underline cursor-pointer dark:text-[#7BC0C2]"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4A497A] hover:underline cursor-pointer dark:text-[#B9B4F4]"
         >
           <KeyRound className="h-3.5 w-3.5" />
           {showEmailForm
@@ -383,7 +383,7 @@ export function AuthPanel({
         {showEmailForm ? (
           <form onSubmit={handleEmailPasswordSubmit} className="mt-3 space-y-2.5">
             {!isAdminMode ? (
-              <div className="grid grid-cols-2 gap-1 rounded-md border border-[#E2DDD1] bg-[#F7F5EF] p-0.5 text-[11px] dark:border-[#243438] dark:bg-[#1C2A2D]">
+              <div className="grid grid-cols-2 gap-1 rounded-md border border-[#E5DFF2] bg-[#F6F2FC] p-0.5 text-[11px] dark:border-[#2D3049] dark:bg-[#212438]">
                 <button
                   type="button"
                   onClick={() => {
@@ -393,8 +393,8 @@ export function AuthPanel({
                   }}
                   className={`rounded py-1 font-semibold cursor-pointer ${
                     emailMode === 'login'
-                      ? 'bg-white text-[#1E5657] shadow-xs dark:bg-[#152124] dark:text-[#7BC0C2]'
-                      : 'text-[#667578]'
+                      ? 'bg-white text-[#4A497A] shadow-xs dark:bg-[#181A2A] dark:text-[#B9B4F4]'
+                      : 'text-[#6C6B84] dark:text-[#9190AB]'
                   }`}
                 >
                   Masuk Akun
@@ -408,8 +408,8 @@ export function AuthPanel({
                   }}
                   className={`inline-flex items-center justify-center gap-1 rounded py-1 font-semibold cursor-pointer ${
                     emailMode === 'register'
-                      ? 'bg-white text-[#1E5657] shadow-xs dark:bg-[#152124] dark:text-[#7BC0C2]'
-                      : 'text-[#667578]'
+                      ? 'bg-white text-[#4A497A] shadow-xs dark:bg-[#181A2A] dark:text-[#B9B4F4]'
+                      : 'text-[#6C6B84] dark:text-[#9190AB]'
                   }`}
                 >
                   <UserPlus className="h-3 w-3" />
@@ -460,7 +460,7 @@ export function AuthPanel({
                   type="button"
                   disabled={busy}
                   onClick={handleResetPassword}
-                  className="text-[11px] font-semibold text-[#667578] hover:text-[#1E5657] hover:underline cursor-pointer dark:text-[#8B9A9D]"
+                  className="text-[11px] font-semibold text-[#6C6B84] hover:text-[#4A497A] hover:underline cursor-pointer dark:text-[#9190AB] dark:hover:text-[#B9B4F4]"
                 >
                   Lupa / Reset Sandi?
                 </button>
@@ -471,7 +471,7 @@ export function AuthPanel({
       </div>
 
       {showAdminShortcutNote ? (
-        <p className="text-[11px] text-[#6C7B7E] dark:text-[#8B9A9D]">
+        <p className="text-[11px] text-[#6C6B84] dark:text-[#9190AB]">
           Akun non-admin tetap dapat masuk melalui Portal Pelanggan untuk pengajuan sewa dan
           pelacakan tagihan.
         </p>

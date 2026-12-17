@@ -262,7 +262,7 @@ const DEFAULT_PRODUCTS_RAW = [
     materialNote: 'Linen tenun & benang metalik antik (dry clean only)',
     dailyRate: 65000,
     depositAmount: 100000,
-    imageUrl: '/src/assets/images/kostum_bangsawan_teater_1796568572887.jpg',
+    imageUrl: '/src/assets/images/kostum_bangsawan_studio_1797492041184.jpg',
     isActive: true,
   },
   {
@@ -278,7 +278,7 @@ const DEFAULT_PRODUCTS_RAW = [
     materialNote: 'Katun tebal & batik tulis arsip',
     dailyRate: 55000,
     depositAmount: 80000,
-    imageUrl: '/src/assets/images/kostum_beskap_demang_1797150482831.jpg',
+    imageUrl: '/src/assets/images/beskap_demang_studio_1797491489039.jpg',
     isActive: true,
   },
   {
@@ -294,7 +294,7 @@ const DEFAULT_PRODUCTS_RAW = [
     materialNote: 'Wol campuran & linen breathable',
     dailyRate: 50000,
     depositAmount: 75000,
-    imageUrl: '/src/assets/images/setelan_formal_kasual_1796568572722.jpg',
+    imageUrl: '/src/assets/images/busana_blazer_studio_1797492042053.jpg',
     isActive: true,
   },
   {
@@ -310,7 +310,7 @@ const DEFAULT_PRODUCTS_RAW = [
     materialNote: 'Gabardin katun tahan kusut',
     dailyRate: 45000,
     depositAmount: 60000,
-    imageUrl: '/src/assets/images/mantel_detektif_trench_1797150485016.jpg',
+    imageUrl: '/src/assets/images/mantel_detektif_studio_1797491490469.jpg',
     isActive: true,
   },
   {
@@ -318,15 +318,15 @@ const DEFAULT_PRODUCTS_RAW = [
     organizationId: ORG_ID,
     categoryId: 3,
     sku: 'BGP-001',
-    name: 'Geber Kanvas Lukis Tangan 4×6m',
-    slug: 'geber-kanvas-lukis-tangan',
+    name: 'Geber Panggung Hitam 4×6m',
+    slug: 'geber-panggung-hitam',
     description:
-      'Backdrop panggung kanvas cat tangan bernuansa sage-teal dan umber hangat dengan lubang tali gantungan di sisi atas.',
+      'Backdrop panggung kain geber warna hitam pekat doff dengan lipatan jatuh rapi dan lubang tali gantungan di sisi atas.',
     sizeSpec: '400 cm × 600 cm · Berat 9 kg',
-    materialNote: 'Kanvas katun 12oz anti-silau lampu panggung',
+    materialNote: 'Katun kanvas & beludru hitam doff anti-silau lampu panggung',
     dailyRate: 120000,
     depositAmount: 150000,
-    imageUrl: '/src/assets/images/backdrop_geber_panggung_1796568573302.jpg',
+    imageUrl: '/src/assets/images/geber_hitam_studio_1797491489785.jpg',
     isActive: true,
   },
   {
@@ -342,7 +342,7 @@ const DEFAULT_PRODUCTS_RAW = [
     materialNote: 'Die-cast aluminum housing dengan pengait C-clamp',
     dailyRate: 75000,
     depositAmount: 150000,
-    imageUrl: '/src/assets/images/lampu_par_panggung_1796568571749.jpg',
+    imageUrl: '/src/assets/images/lampu_par_studio_1797492044701.jpg',
     isActive: true,
   },
   {
@@ -358,7 +358,7 @@ const DEFAULT_PRODUCTS_RAW = [
     materialNote: 'Kuningan antik, kayu jati ringan, & kaca aman',
     dailyRate: 40000,
     depositAmount: 50000,
-    imageUrl: '/src/assets/images/properti_panggung_arsip_1796568592378.jpg',
+    imageUrl: '/src/assets/images/properti_lentera_studio_1797491491390.jpg',
     isActive: true,
   },
   {
@@ -374,7 +374,7 @@ const DEFAULT_PRODUCTS_RAW = [
     materialNote: 'Kayu pinus finishing walnut matte',
     dailyRate: 60000,
     depositAmount: 75000,
-    imageUrl: '/src/assets/images/meja_kursi_lipat_klasik_1797150484675.jpg',
+    imageUrl: '/src/assets/images/meja_kursi_studio_1797491489170.jpg',
     isActive: true,
   },
 ];
@@ -613,30 +613,102 @@ export async function ensureAdminSeeded(adminUid: string): Promise<void> {
               })
             );
           }
-          const legacyImageUpgrades: Array<{ id: string; legacyUrl: string; nextUrl: string }> = [
+          const legacyImageUpgrades: Array<{
+            id: string;
+            legacyUrls: string[];
+            nextUrl: string;
+            extraFields?: Record<string, string>;
+          }> = [
+            {
+              id: '1',
+              legacyUrls: [
+                '/src/assets/images/kostum_bangsawan_teater_1796568572887.jpg',
+                '/src/assets/images/kostum_bangsawan_pastel_1797489894931.jpg',
+                '/src/assets/images/kostum_bangsawan_v2_1797490451357.jpg',
+              ],
+              nextUrl: '/src/assets/images/kostum_bangsawan_studio_1797492041184.jpg',
+            },
             {
               id: '2',
-              legacyUrl: '/src/assets/images/kostum_bangsawan_teater_1796568572887.jpg',
-              nextUrl: '/src/assets/images/kostum_beskap_demang_1797150482831.jpg',
+              legacyUrls: [
+                '/src/assets/images/kostum_bangsawan_teater_1796568572887.jpg',
+                '/src/assets/images/kostum_beskap_demang_1797150482831.jpg',
+                '/src/assets/images/beskap_demang_v2_1797490450652.jpg',
+                '/assets/pastel/beskap_demang_pastel.svg',
+              ],
+              nextUrl: '/src/assets/images/beskap_demang_studio_1797491489039.jpg',
+            },
+            {
+              id: '3',
+              legacyUrls: [
+                '/src/assets/images/setelan_formal_kasual_1796568572722.jpg',
+                '/src/assets/images/busana_blazer_pastel_1797489896975.jpg',
+              ],
+              nextUrl: '/src/assets/images/busana_blazer_studio_1797492042053.jpg',
             },
             {
               id: '4',
-              legacyUrl: '/src/assets/images/setelan_formal_kasual_1796568572722.jpg',
-              nextUrl: '/src/assets/images/mantel_detektif_trench_1797150485016.jpg',
+              legacyUrls: [
+                '/src/assets/images/setelan_formal_kasual_1796568572722.jpg',
+                '/src/assets/images/mantel_detektif_trench_1797150485016.jpg',
+                '/src/assets/images/mantel_detektif_v2_1797490452728.jpg',
+                '/assets/pastel/mantel_detektif_pastel.svg',
+              ],
+              nextUrl: '/src/assets/images/mantel_detektif_studio_1797491490469.jpg',
+            },
+            {
+              id: '5',
+              legacyUrls: [
+                '/src/assets/images/backdrop_geber_panggung_1796568573302.jpg',
+                '/src/assets/images/geber_kanvas_pastel_1797489898953.jpg',
+                '/src/assets/images/geber_hitam_v2_1797490454304.jpg',
+              ],
+              nextUrl: '/src/assets/images/geber_hitam_studio_1797491489785.jpg',
+              extraFields: {
+                name: 'Geber Panggung Hitam 4×6m',
+                description:
+                  'Backdrop panggung kain geber warna hitam pekat doff dengan lipatan jatuh rapi dan lubang tali gantungan di sisi atas.',
+                materialNote: 'Katun kanvas & beludru hitam doff anti-silau lampu panggung',
+              },
+            },
+            {
+              id: '6',
+              legacyUrls: [
+                '/src/assets/images/lampu_par_panggung_1796568571749.jpg',
+                '/src/assets/images/lampu_par_pastel_1797489897717.jpg',
+              ],
+              nextUrl: '/src/assets/images/lampu_par_studio_1797492044701.jpg',
+            },
+            {
+              id: '7',
+              legacyUrls: [
+                '/src/assets/images/properti_panggung_arsip_1796568592378.jpg',
+                '/src/assets/images/properti_lentera_pastel_1797489899473.jpg',
+                '/src/assets/images/properti_lentera_v2_1797490454121.jpg',
+              ],
+              nextUrl: '/src/assets/images/properti_lentera_studio_1797491491390.jpg',
             },
             {
               id: '8',
-              legacyUrl: '/src/assets/images/properti_panggung_arsip_1796568592378.jpg',
-              nextUrl: '/src/assets/images/meja_kursi_lipat_klasik_1797150484675.jpg',
+              legacyUrls: [
+                '/src/assets/images/properti_panggung_arsip_1796568592378.jpg',
+                '/src/assets/images/meja_kursi_lipat_klasik_1797150484675.jpg',
+                '/src/assets/images/meja_kursi_v2_1797490456638.jpg',
+                '/assets/pastel/meja_kursi_pastel.svg',
+              ],
+              nextUrl: '/src/assets/images/meja_kursi_studio_1797491489170.jpg',
             },
           ];
           for (const upg of legacyImageUpgrades) {
             const pRef = doc(db, 'products', upg.id);
             const pSnap = await withOfflineRetry(() => getDoc(pRef));
-            if (pSnap.exists() && pSnap.data()?.imageUrl === upg.legacyUrl) {
+            if (pSnap.exists() && upg.legacyUrls.includes(pSnap.data()?.imageUrl)) {
               await withOfflineRetry(() =>
                 updateDoc(pRef, {
                   imageUrl: upg.nextUrl,
+                  ...(upg.extraFields && pSnap.data()?.name === 'Geber Kanvas Lukis Tangan 4×6m'
+                    ? upg.extraFields
+                    : {}),
                   updatedAt: serverTimestamp(),
                 })
               );
@@ -1570,24 +1642,85 @@ async function loadCatalogEntities(): Promise<{
       };
     }
 
+    const legacyUrlMap: Record<string, string> = {
+      '/src/assets/images/kostum_bangsawan_teater_1796568572887.jpg':
+        '/src/assets/images/kostum_bangsawan_studio_1797492041184.jpg',
+      '/src/assets/images/kostum_bangsawan_pastel_1797489894931.jpg':
+        '/src/assets/images/kostum_bangsawan_studio_1797492041184.jpg',
+      '/src/assets/images/kostum_bangsawan_v2_1797490451357.jpg':
+        '/src/assets/images/kostum_bangsawan_studio_1797492041184.jpg',
+      '/src/assets/images/kostum_beskap_demang_1797150482831.jpg':
+        '/src/assets/images/beskap_demang_studio_1797491489039.jpg',
+      '/src/assets/images/beskap_demang_v2_1797490450652.jpg':
+        '/src/assets/images/beskap_demang_studio_1797491489039.jpg',
+      '/assets/pastel/beskap_demang_pastel.svg':
+        '/src/assets/images/beskap_demang_studio_1797491489039.jpg',
+      '/src/assets/images/setelan_formal_kasual_1796568572722.jpg':
+        '/src/assets/images/busana_blazer_studio_1797492042053.jpg',
+      '/src/assets/images/busana_blazer_pastel_1797489896975.jpg':
+        '/src/assets/images/busana_blazer_studio_1797492042053.jpg',
+      '/src/assets/images/mantel_detektif_trench_1797150485016.jpg':
+        '/src/assets/images/mantel_detektif_studio_1797491490469.jpg',
+      '/src/assets/images/mantel_detektif_v2_1797490452728.jpg':
+        '/src/assets/images/mantel_detektif_studio_1797491490469.jpg',
+      '/assets/pastel/mantel_detektif_pastel.svg':
+        '/src/assets/images/mantel_detektif_studio_1797491490469.jpg',
+      '/src/assets/images/backdrop_geber_panggung_1796568573302.jpg':
+        '/src/assets/images/geber_hitam_studio_1797491489785.jpg',
+      '/src/assets/images/geber_kanvas_pastel_1797489898953.jpg':
+        '/src/assets/images/geber_hitam_studio_1797491489785.jpg',
+      '/src/assets/images/geber_hitam_v2_1797490454304.jpg':
+        '/src/assets/images/geber_hitam_studio_1797491489785.jpg',
+      '/src/assets/images/lampu_par_panggung_1796568571749.jpg':
+        '/src/assets/images/lampu_par_studio_1797492044701.jpg',
+      '/src/assets/images/lampu_par_pastel_1797489897717.jpg':
+        '/src/assets/images/lampu_par_studio_1797492044701.jpg',
+      '/src/assets/images/properti_panggung_arsip_1796568592378.jpg':
+        '/src/assets/images/properti_lentera_studio_1797491491390.jpg',
+      '/src/assets/images/properti_lentera_pastel_1797489899473.jpg':
+        '/src/assets/images/properti_lentera_studio_1797491491390.jpg',
+      '/src/assets/images/properti_lentera_v2_1797490454121.jpg':
+        '/src/assets/images/properti_lentera_studio_1797491491390.jpg',
+      '/src/assets/images/meja_kursi_lipat_klasik_1797150484675.jpg':
+        '/src/assets/images/meja_kursi_studio_1797491489170.jpg',
+      '/src/assets/images/meja_kursi_v2_1797490456638.jpg':
+        '/src/assets/images/meja_kursi_studio_1797491489170.jpg',
+      '/assets/pastel/meja_kursi_pastel.svg':
+        '/src/assets/images/meja_kursi_studio_1797491489170.jpg',
+    };
+
     const upgradedProds = prods.map((p) => {
       if (
         p.id === 2 &&
         p.imageUrl === '/src/assets/images/kostum_bangsawan_teater_1796568572887.jpg'
       ) {
-        return { ...p, imageUrl: '/src/assets/images/kostum_beskap_demang_1797150482831.jpg' };
+        return { ...p, imageUrl: '/src/assets/images/beskap_demang_studio_1797491489039.jpg' };
       }
       if (
         p.id === 4 &&
         p.imageUrl === '/src/assets/images/setelan_formal_kasual_1796568572722.jpg'
       ) {
-        return { ...p, imageUrl: '/src/assets/images/mantel_detektif_trench_1797150485016.jpg' };
+        return { ...p, imageUrl: '/src/assets/images/mantel_detektif_studio_1797491490469.jpg' };
       }
       if (
         p.id === 8 &&
         p.imageUrl === '/src/assets/images/properti_panggung_arsip_1796568592378.jpg'
       ) {
-        return { ...p, imageUrl: '/src/assets/images/meja_kursi_lipat_klasik_1797150484675.jpg' };
+        return { ...p, imageUrl: '/src/assets/images/meja_kursi_studio_1797491489170.jpg' };
+      }
+      const nextImg = p.imageUrl && legacyUrlMap[p.imageUrl] ? legacyUrlMap[p.imageUrl] : p.imageUrl;
+      if (p.id === 5 && p.name === 'Geber Kanvas Lukis Tangan 4×6m') {
+        return {
+          ...p,
+          name: 'Geber Panggung Hitam 4×6m',
+          description:
+            'Backdrop panggung kain geber warna hitam pekat doff dengan lipatan jatuh rapi dan lubang tali gantungan di sisi atas.',
+          materialNote: 'Katun kanvas & beludru hitam doff anti-silau lampu panggung',
+          imageUrl: nextImg,
+        };
+      }
+      if (nextImg !== p.imageUrl) {
+        return { ...p, imageUrl: nextImg };
       }
       return p;
     });

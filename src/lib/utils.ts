@@ -78,37 +78,37 @@ export function getBookingStatusPresentation(status: string): StatusPresentation
       return {
         label: 'Menunggu konfirmasi',
         classes:
-          'bg-[#F5ECD8] text-[#6B4E1B] border-[#D8C6A2] dark:bg-[#3A2E19] dark:text-[#EAD8B1] dark:border-[#68522B]',
+          'bg-[#FAF0F6] text-[#7D4265] border-[#E7C6D9] dark:bg-[#2F1F30] dark:text-[#ECC2DA] dark:border-[#5D3754]',
       };
     case 'APPROVED':
       return {
         label: 'Disetujui',
         classes:
-          'bg-[#E3EFEA] text-[#1E5643] border-[#B6D7C9] dark:bg-[#163128] dark:text-[#9FD8C0] dark:border-[#295948]',
+          'bg-[#E6F6EE] text-[#1D5C43] border-[#BBE2CE] dark:bg-[#173228] dark:text-[#9BE0C2] dark:border-[#2B5C49]',
       };
     case 'CONVERTED':
       return {
         label: 'Diserahterimakan',
         classes:
-          'bg-[#DCE7E5] text-[#245253] border-[#B3CECA] dark:bg-[#1B3334] dark:text-[#9AD1CF] dark:border-[#2F5B5D]',
+          'bg-[#EBE9FA] text-[#3E3D6E] border-[#CBC7EC] dark:bg-[#232242] dark:text-[#C5C2F5] dark:border-[#403E72]',
       };
     case 'REJECTED':
       return {
         label: 'Ditolak',
         classes:
-          'bg-[#F7E5E5] text-[#8B2B2B] border-[#E4BEBE] dark:bg-[#3A1C1C] dark:text-[#F0AAAA] dark:border-[#693232]',
+          'bg-[#FCEEF0] text-[#8B2B2B] border-[#EBC4CB] dark:bg-[#3A1C24] dark:text-[#F0AAAA] dark:border-[#69323F]',
       };
     case 'CANCELLED':
       return {
         label: 'Dibatalkan',
         classes:
-          'bg-[#ECEAE3] text-[#516063] border-[#D6D1C4] dark:bg-[#232D30] dark:text-[#A9B5B7] dark:border-[#39474B]',
+          'bg-[#F1ECF9] text-[#4D4C66] border-[#DCD6EC] dark:bg-[#232539] dark:text-[#B9B7CE] dark:border-[#393C59]',
       };
     default:
       return {
         label: status,
         classes:
-          'bg-[#ECEAE3] text-[#516063] border-[#D6D1C4] dark:bg-[#232D30] dark:text-[#A9B5B7] dark:border-[#39474B]',
+          'bg-[#F1ECF9] text-[#4D4C66] border-[#DCD6EC] dark:bg-[#232539] dark:text-[#B9B7CE] dark:border-[#393C59]',
       };
   }
 }
@@ -119,31 +119,31 @@ export function getRentalStatusPresentation(status: string): StatusPresentation 
       return {
         label: 'Siap diambil · Belum keluar',
         classes:
-          'bg-[#F5ECD8] text-[#6B4E1B] border-[#D8C6A2] dark:bg-[#3A2E19] dark:text-[#EAD8B1] dark:border-[#68522B]',
+          'bg-[#FAF0F6] text-[#7D4265] border-[#E7C6D9] dark:bg-[#2F1F30] dark:text-[#ECC2DA] dark:border-[#5D3754]',
       };
     case 'ONGOING':
       return {
         label: 'Sedang disewa',
         classes:
-          'bg-[#DCE7E5] text-[#245253] border-[#B3CECA] dark:bg-[#1B3334] dark:text-[#9AD1CF] dark:border-[#2F5B5D]',
+          'bg-[#EBE9FA] text-[#3E3D6E] border-[#CBC7EC] dark:bg-[#232242] dark:text-[#C5C2F5] dark:border-[#403E72]',
       };
     case 'OVERDUE':
       return {
         label: 'Lewat masa sewa',
         classes:
-          'bg-[#F7E5E5] text-[#8B2B2B] border-[#E4BEBE] dark:bg-[#3A1C1C] dark:text-[#F0AAAA] dark:border-[#693232]',
+          'bg-[#FCEEF0] text-[#8B2B2B] border-[#EBC4CB] dark:bg-[#3A1C24] dark:text-[#F0AAAA] dark:border-[#69323F]',
       };
     case 'COMPLETED':
       return {
         label: 'Selesai',
         classes:
-          'bg-[#E3EFEA] text-[#1E5643] border-[#B6D7C9] dark:bg-[#163128] dark:text-[#9FD8C0] dark:border-[#295948]',
+          'bg-[#E6F6EE] text-[#1D5C43] border-[#BBE2CE] dark:bg-[#173228] dark:text-[#9BE0C2] dark:border-[#2B5C49]',
       };
     default:
       return {
         label: status,
         classes:
-          'bg-[#ECEAE3] text-[#516063] border-[#D6D1C4] dark:bg-[#232D30] dark:text-[#A9B5B7] dark:border-[#39474B]',
+          'bg-[#F1ECF9] text-[#4D4C66] border-[#DCD6EC] dark:bg-[#232539] dark:text-[#B9B7CE] dark:border-[#393C59]',
       };
   }
 }
@@ -154,37 +154,37 @@ export function getPaymentStatusPresentation(status: string): StatusPresentation
       return {
         label: 'Lunas',
         classes:
-          'bg-[#E3EFEA] text-[#1E5643] border-[#B6D7C9] dark:bg-[#163128] dark:text-[#9FD8C0] dark:border-[#295948]',
+          'bg-[#E6F6EE] text-[#1D5C43] border-[#BBE2CE] dark:bg-[#173228] dark:text-[#9BE0C2] dark:border-[#2B5C49]',
       };
     case 'RECORDED':
       return {
         label: 'Tercatat',
         classes:
-          'bg-[#E3EFEA] text-[#1E5643] border-[#B6D7C9] dark:bg-[#163128] dark:text-[#9FD8C0] dark:border-[#295948]',
+          'bg-[#E6F6EE] text-[#1D5C43] border-[#BBE2CE] dark:bg-[#173228] dark:text-[#9BE0C2] dark:border-[#2B5C49]',
       };
     case 'PARTIAL':
       return {
         label: 'Dibayar Sebagian (DP)',
         classes:
-          'bg-[#E4EDF4] text-[#295375] border-[#BDD3E5] dark:bg-[#1B2D3D] dark:text-[#9EC6E6] dark:border-[#304E69]',
+          'bg-[#EAF1FC] text-[#324D82] border-[#C5D5F2] dark:bg-[#1D2842] dark:text-[#B4C8F5] dark:border-[#334670]',
       };
     case 'PENDING':
       return {
         label: 'Menunggu Verifikasi',
         classes:
-          'bg-[#F5ECD8] text-[#6B4E1B] border-[#D8C6A2] dark:bg-[#3A2E19] dark:text-[#EAD8B1] dark:border-[#68522B]',
+          'bg-[#FAF0F6] text-[#7D4265] border-[#E7C6D9] dark:bg-[#2F1F30] dark:text-[#ECC2DA] dark:border-[#5D3754]',
       };
     case 'VOIDED':
       return {
         label: 'Dibatalkan',
         classes:
-          'bg-[#F7E5E5] text-[#8B2B2B] border-[#E4BEBE] dark:bg-[#3A1C1C] dark:text-[#F0AAAA] dark:border-[#693232]',
+          'bg-[#FCEEF0] text-[#8B2B2B] border-[#EBC4CB] dark:bg-[#3A1C24] dark:text-[#F0AAAA] dark:border-[#69323F]',
       };
     default:
       return {
         label: 'Belum Dibayar',
         classes:
-          'bg-[#ECEAE3] text-[#516063] border-[#D6D1C4] dark:bg-[#232D30] dark:text-[#A9B5B7] dark:border-[#39474B]',
+          'bg-[#F1ECF9] text-[#4D4C66] border-[#DCD6EC] dark:bg-[#232539] dark:text-[#B9B7CE] dark:border-[#393C59]',
       };
   }
 }
@@ -240,31 +240,31 @@ export function getComplaintStatusPresentation(status: string): StatusPresentati
       return {
         label: 'Menunggu',
         classes:
-          'bg-[#F5ECD8] text-[#6B4E1B] border-[#D8C6A2] dark:bg-[#3A2E19] dark:text-[#EAD8B1] dark:border-[#68522B]',
+          'bg-[#FAF0F6] text-[#7D4265] border-[#E7C6D9] dark:bg-[#2F1F30] dark:text-[#ECC2DA] dark:border-[#5D3754]',
       };
     case 'IN_PROGRESS':
       return {
         label: 'Diproses',
         classes:
-          'bg-[#E4EDF4] text-[#295375] border-[#BDD3E5] dark:bg-[#1B2D3D] dark:text-[#9EC6E6] dark:border-[#304E69]',
+          'bg-[#EAF1FC] text-[#324D82] border-[#C5D5F2] dark:bg-[#1D2842] dark:text-[#B4C8F5] dark:border-[#334670]',
       };
     case 'RESOLVED':
       return {
         label: 'Selesai',
         classes:
-          'bg-[#E3EFEA] text-[#1E5643] border-[#B6D7C9] dark:bg-[#163128] dark:text-[#9FD8C0] dark:border-[#295948]',
+          'bg-[#E6F6EE] text-[#1D5C43] border-[#BBE2CE] dark:bg-[#173228] dark:text-[#9BE0C2] dark:border-[#2B5C49]',
       };
     case 'CLOSED':
       return {
         label: 'Ditutup',
         classes:
-          'bg-[#ECEAE3] text-[#516063] border-[#D6D1C4] dark:bg-[#232D30] dark:text-[#A9B5B7] dark:border-[#39474B]',
+          'bg-[#F1ECF9] text-[#4D4C66] border-[#DCD6EC] dark:bg-[#232539] dark:text-[#B9B7CE] dark:border-[#393C59]',
       };
     default:
       return {
         label: status,
         classes:
-          'bg-[#ECEAE3] text-[#516063] border-[#D6D1C4] dark:bg-[#232D30] dark:text-[#A9B5B7] dark:border-[#39474B]',
+          'bg-[#F1ECF9] text-[#4D4C66] border-[#DCD6EC] dark:bg-[#232539] dark:text-[#B9B7CE] dark:border-[#393C59]',
       };
   }
 }

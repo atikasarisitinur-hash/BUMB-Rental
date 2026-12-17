@@ -89,42 +89,42 @@ export function RentalReceiptModal({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6 text-[#131F22] dark:text-[#F2F0EA] print:text-[#131F22]">
+        <div className="space-y-6 text-[#1D1F30] dark:text-[#F4F2FA] print:text-[#1D1F30]">
           {/* Studio Header */}
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2DDD1] pb-4 dark:border-[#243438] print:border-[#D6D1C4]">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5DFF2] pb-4 dark:border-[#2D3049] print:border-[#DCD6EC]">
             <div>
-              <p className="font-display text-2xl font-bold tracking-[0.04em] text-[#1E5657] dark:text-[#7BC0C2] print:text-[#1E5657]">
+              <p className="font-display text-2xl font-bold tracking-[0.04em] text-[#4A497A] dark:text-[#B9B4F4] print:text-[#4A497A]">
                 BUMB RENTAL
               </p>
-              <p className="text-xs text-[#667578] dark:text-[#8B9A9D] print:text-[#516063]">
+              <p className="text-xs text-[#6C6B84] dark:text-[#9190AB] print:text-[#4D4C66]">
                 Sewa Kostum, Properti, Lighting, Geber &amp; Busana Acara
               </p>
-              <p className="mt-1 font-mono-tabular text-xs text-[#485659] dark:text-[#BCC7C9] print:text-[#485659]">
+              <p className="mt-1 font-mono-tabular text-xs text-[#4D4C66] dark:text-[#C2C0D6] print:text-[#4D4C66]">
                 WhatsApp Layanan: +62 858-4845-4265
               </p>
             </div>
             <div className="text-left sm:text-right">
-              <p className="text-[11px] font-semibold tracking-[0.12em] text-[#A87B3E] uppercase">
+              <p className="text-[11px] font-semibold tracking-[0.12em] text-[#82629C] uppercase dark:text-[#DFBCEF]">
                 BUKTI TAGIHAN &amp; KWITANSI SEWA
               </p>
               <p className="mt-1 font-mono-tabular text-base font-bold">
                 {receipt.rentalCode || receipt.bookingCode}
               </p>
               {receipt.bookingCode && receipt.rentalCode ? (
-                <p className="font-mono-tabular text-[11px] text-[#667578] dark:text-[#8B9A9D]">
+                <p className="font-mono-tabular text-[11px] text-[#6C6B84] dark:text-[#9190AB]">
                   Kode Booking: {receipt.bookingCode}
                 </p>
               ) : null}
-              <p className="mt-1 text-[11px] text-[#667578] dark:text-[#8B9A9D]">
+              <p className="mt-1 text-[11px] text-[#6C6B84] dark:text-[#9190AB]">
                 Dicetak: {formatDateID(getTodayWIB())}
               </p>
             </div>
           </div>
 
           {/* Customer & Rental Period */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border border-[#E2DDD1] bg-[#F7F5EF]/80 p-4 text-xs dark:border-[#243438] dark:bg-[#1C2A2D] print:bg-[#F7F5EF] print:border-[#D6D1C4]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border border-[#E5DFF2] bg-[#F8F5FC]/90 p-4 text-xs dark:border-[#2D3049] dark:bg-[#212438] print:bg-[#F8F5FC] print:border-[#DCD6EC]">
             <div className="space-y-1">
-              <p className="text-[10px] font-semibold tracking-[0.1em] text-[#667578] uppercase">
+              <p className="text-[10px] font-semibold tracking-[0.1em] text-[#6C6B84] uppercase dark:text-[#9190AB]">
                 Data Penyewa
               </p>
               <p className="text-sm font-semibold">{receipt.customerName}</p>
@@ -132,13 +132,13 @@ export function RentalReceiptModal({
                 <p className="font-mono-tabular">{receipt.customerPhone}</p>
               ) : null}
               {receipt.organizationName ? (
-                <p className="text-[#485659] dark:text-[#BCC7C9] print:text-[#485659]">
+                <p className="text-[#4D4C66] dark:text-[#C2C0D6] print:text-[#4D4C66]">
                   {receipt.organizationName}
                 </p>
               ) : null}
             </div>
             <div className="space-y-1 sm:text-right">
-              <p className="text-[10px] font-semibold tracking-[0.1em] text-[#667578] uppercase">
+              <p className="text-[10px] font-semibold tracking-[0.1em] text-[#6C6B84] uppercase dark:text-[#9190AB]">
                 Jadwal &amp; Status Pembayaran
               </p>
               <p className="font-semibold tabular-nums">
@@ -146,7 +146,7 @@ export function RentalReceiptModal({
                 hari)
               </p>
               {receipt.expectedReturnDate ? (
-                <p className="text-[#485659] dark:text-[#BCC7C9] print:text-[#485659]">
+                <p className="text-[#4D4C66] dark:text-[#C2C0D6] print:text-[#4D4C66]">
                   Batas kembali: {formatDateID(receipt.expectedReturnDate)}
                 </p>
               ) : null}
@@ -159,9 +159,9 @@ export function RentalReceiptModal({
           </div>
 
           {/* Items Table */}
-          <div className="overflow-hidden rounded-lg border border-[#E2DDD1] dark:border-[#243438] print:border-[#D6D1C4]">
+          <div className="overflow-hidden rounded-lg border border-[#E5DFF2] dark:border-[#2D3049] print:border-[#DCD6EC]">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E2DDD1] bg-[#F4F2EC] text-[11px] font-semibold text-[#516063] dark:border-[#243438] dark:bg-[#1C2A2D] dark:text-[#BCC7C9] print:bg-[#F4F2EC] print:text-[#516063]">
+              <thead className="border-b border-[#E5DFF2] bg-[#F5F1FB] text-[11px] font-semibold text-[#4D4C66] dark:border-[#2D3049] dark:bg-[#212438] dark:text-[#C2C0D6] print:bg-[#F5F1FB] print:text-[#4D4C66]">
                 <tr>
                   <th className="px-3.5 py-2.5">Barang / Perlengkapan</th>
                   <th className="px-3.5 py-2.5 text-center">Qty</th>
@@ -169,13 +169,13 @@ export function RentalReceiptModal({
                   <th className="px-3.5 py-2.5 text-right">Subtotal ({days} hr)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DDD1] dark:divide-[#243438] print:divide-[#E2DDD1]">
+              <tbody className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049] print:divide-[#E5DFF2]">
                 {receipt.items.map((item, idx) => (
                   <tr key={idx}>
                     <td className="px-3.5 py-2.5">
                       <p className="font-medium">{item.productName}</p>
                       {item.sku ? (
-                        <p className="font-mono-tabular text-[10px] text-[#667578]">
+                        <p className="font-mono-tabular text-[10px] text-[#6C6B84] dark:text-[#9190AB]">
                           {item.sku}
                         </p>
                       ) : null}
@@ -199,10 +199,10 @@ export function RentalReceiptModal({
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5">
             {receipt.payments && receipt.payments.length > 0 ? (
               <div className="flex-1 space-y-1.5 text-xs">
-                <p className="font-semibold text-[#485659] dark:text-[#BCC7C9] print:text-[#485659]">
+                <p className="font-semibold text-[#4D4C66] dark:text-[#C2C0D6] print:text-[#4D4C66]">
                   Rincian Pembayaran Diajukan
                 </p>
-                <div className="space-y-1 rounded-lg border border-[#E2DDD1] p-3 dark:border-[#243438]">
+                <div className="space-y-1 rounded-lg border border-[#E5DFF2] p-3 dark:border-[#2D3049]">
                   {receipt.payments.map((p, i) => (
                     <div key={i} className="flex items-center justify-between gap-2">
                       <span className="font-mono-tabular">
@@ -221,15 +221,15 @@ export function RentalReceiptModal({
                 </div>
               </div>
             ) : (
-              <div className="flex-1 text-[11px] leading-relaxed text-[#667578]">
+              <div className="flex-1 text-[11px] leading-relaxed text-[#6C6B84] dark:text-[#9190AB]">
                 Harap tunjukkan kode transaksi beserta kartu identitas asli (KTP/SIM/KTM)
                 saat pengambilan barang di studio BUMB RENTAL.
               </div>
             )}
 
-            <div className="w-full sm:w-64 space-y-1.5 text-xs border-t sm:border-t-0 pt-3 sm:pt-0 border-[#E2DDD1]">
+            <div className="w-full sm:w-64 space-y-1.5 text-xs border-t sm:border-t-0 pt-3 sm:pt-0 border-[#E5DFF2] dark:border-[#2D3049]">
               <div className="flex justify-between">
-                <span className="text-[#667578]">Subtotal sewa</span>
+                <span className="text-[#6C6B84] dark:text-[#9190AB]">Subtotal sewa</span>
                 <span className="font-mono-tabular">{formatIDR(receipt.subtotalAmount)}</span>
               </div>
               {(receipt.lateFee || 0) > 0 ? (
@@ -257,11 +257,11 @@ export function RentalReceiptModal({
                   </span>
                 </div>
               ) : null}
-              <div className="flex justify-between border-t border-[#E2DDD1] pt-1.5 text-sm font-bold dark:border-[#243438]">
+              <div className="flex justify-between border-t border-[#E5DFF2] pt-1.5 text-sm font-bold dark:border-[#2D3049]">
                 <span>Total Tagihan</span>
                 <span className="font-mono-tabular">{formatIDR(receipt.totalAmount)}</span>
               </div>
-              <div className="flex justify-between text-[#1E5657] dark:text-[#7BC0C2] print:text-[#1E5657]">
+              <div className="flex justify-between text-[#4A497A] dark:text-[#B9B4F4] print:text-[#4A497A]">
                 <span>Sudah dibayar</span>
                 <span className="font-mono-tabular font-semibold">
                   {formatIDR(receipt.paidAmount)}
@@ -272,7 +272,7 @@ export function RentalReceiptModal({
                 <span className="font-mono-tabular">{formatIDR(remaining)}</span>
               </div>
               {(receipt.estimatedDeposit || 0) > 0 ? (
-                <div className="flex justify-between border-t border-dashed border-[#E2DDD1] pt-1.5 text-[11px] text-[#6B4E1B] dark:border-[#243438] dark:text-[#D8C6A2]">
+                <div className="flex justify-between border-t border-dashed border-[#E5DFF2] pt-1.5 text-[11px] text-[#66457F] dark:border-[#2D3049] dark:text-[#DFBCEF]">
                   <span>Estimasi jaminan (refundable)</span>
                   <span className="font-mono-tabular font-semibold">
                     {formatIDR(receipt.estimatedDeposit || 0)}
@@ -282,7 +282,7 @@ export function RentalReceiptModal({
             </div>
           </div>
 
-          <div className="no-print flex flex-wrap items-center justify-end gap-2 border-t border-[#E2DDD1] pt-4 dark:border-[#243438]">
+          <div className="no-print flex flex-wrap items-center justify-end gap-2 border-t border-[#E5DFF2] pt-4 dark:border-[#2D3049]">
             <Button type="button" variant="secondary" onClick={onClose}>
               Tutup
             </Button>

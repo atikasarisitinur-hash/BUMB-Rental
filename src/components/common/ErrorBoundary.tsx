@@ -41,13 +41,13 @@ export class ErrorBoundary extends React.Component<
   override render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-[#F7F5EF] p-6 text-[#131F22] dark:bg-[#0E1618] dark:text-[#F2F0EA]">
-          <div className="max-w-md w-full rounded-xl border border-[#E2DDD1] bg-white p-6 space-y-4 shadow-sm dark:border-[#243438] dark:bg-[#152124]">
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#FDF2F7] via-[#F4F6FD] to-[#EFFBF4] p-6 text-[#1D1F30] dark:bg-none dark:bg-[#11121D] dark:text-[#F4F2FA]">
+          <div className="max-w-md w-full rounded-xl border border-[#E5DFF2] bg-white/95 p-6 space-y-4 shadow-sm backdrop-blur-sm dark:border-[#2D3049] dark:bg-[#181A2A]">
             <div className="flex items-center gap-2.5 text-[#8B2B2B] dark:text-[#F0AAAA]">
               <AlertTriangle className="h-5 w-5 shrink-0" />
               <h1 className="font-display text-2xl font-semibold">Terjadi Kendala Aplikasi</h1>
             </div>
-            <p className="text-sm text-[#485659] dark:text-[#BCC7C9] leading-relaxed">
+            <p className="text-sm text-[#4D4C66] dark:text-[#C2C0D6] leading-relaxed">
               {this.state.message || 'Muat ulang halaman untuk melanjutkan sesi Anda.'}
             </p>
             <Button onClick={() => window.location.reload()} className="w-full">

@@ -79,11 +79,11 @@ export function AdminDashboardView({
           {[1, 2, 3, 4].map((n) => (
             <div
               key={n}
-              className="h-28 rounded-xl border border-[#E2DDD1] bg-white dark:border-[#263539] dark:bg-[#162124]"
+              className="h-28 rounded-xl border border-[#E5DFF2] bg-white/90 dark:border-[#2D3049] dark:bg-[#181A2A]"
             />
           ))}
         </div>
-        <div className="h-96 rounded-xl border border-[#E2DDD1] bg-white dark:border-[#263539] dark:bg-[#162124]" />
+        <div className="h-96 rounded-xl border border-[#E5DFF2] bg-white/90 dark:border-[#2D3049] dark:bg-[#181A2A]" />
       </div>
     );
   }
@@ -105,13 +105,13 @@ export function AdminDashboardView({
     <div className="space-y-8">
       <div className="no-print flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
+          <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
             ERP / Ringkasan Operasional &amp; Analitik Keuangan
           </p>
           <h1 className="mt-1 font-display text-3xl font-semibold">Dashboard</h1>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-xs text-[#516063] tabular-nums dark:text-[#B8C3C5]">
+          <p className="text-xs text-[#4D4C66] tabular-nums dark:text-[#C2C0D6]">
             {kpis.totalTransactions} transaksi · {kpis.totalProducts} produk aktif ·{' '}
             {kpis.availableUnits} unit siap sewa
           </p>
@@ -127,16 +127,16 @@ export function AdminDashboardView({
         <button
           type="button"
           onClick={() => onNavigate('bookings')}
-          className="text-left rounded-xl border border-[#E2DDD1] bg-white p-5 transition-colors hover:border-[#356F70] cursor-pointer dark:border-[#263539] dark:bg-[#162124]"
+          className="text-left rounded-xl border border-[#E5DFF2] bg-white/95 p-5 transition-colors hover:border-[#4A497A] cursor-pointer dark:border-[#2D3049] dark:bg-[#181A2A] dark:hover:border-[#8E89E6]"
         >
-          <div className="flex items-center justify-between text-xs font-medium text-[#6C7B7E] dark:text-[#8B9A9D]">
+          <div className="flex items-center justify-between text-xs font-medium text-[#6C6B84] dark:text-[#9190AB]">
             <span>Penyewaan masuk</span>
-            <Inbox className="h-4 w-4 text-[#9B7542]" />
+            <Inbox className="h-4 w-4 text-[#7A639B] dark:text-[#DFBCEF]" />
           </div>
           <p className="mt-2 font-mono-tabular text-2xl font-bold">
             {kpis.pendingBookingsCount}
           </p>
-          <p className="mt-1 text-xs text-[#516063] dark:text-[#B8C3C5]">
+          <p className="mt-1 text-xs text-[#4D4C66] dark:text-[#C2C0D6]">
             Menunggu verifikasi jadwal
           </p>
         </button>
@@ -144,16 +144,16 @@ export function AdminDashboardView({
         <button
           type="button"
           onClick={() => onNavigate('rentals')}
-          className="text-left rounded-xl border border-[#E2DDD1] bg-white p-5 transition-colors hover:border-[#356F70] cursor-pointer dark:border-[#263539] dark:bg-[#162124]"
+          className="text-left rounded-xl border border-[#E5DFF2] bg-white/95 p-5 transition-colors hover:border-[#4A497A] cursor-pointer dark:border-[#2D3049] dark:bg-[#181A2A] dark:hover:border-[#8E89E6]"
         >
-          <div className="flex items-center justify-between text-xs font-medium text-[#6C7B7E] dark:text-[#8B9A9D]">
+          <div className="flex items-center justify-between text-xs font-medium text-[#6C6B84] dark:text-[#9190AB]">
             <span>Rental aktif</span>
-            <CalendarClock className="h-4 w-4 text-[#356F70] dark:text-[#7BC0C2]" />
+            <CalendarClock className="h-4 w-4 text-[#4A497A] dark:text-[#B9B4F4]" />
           </div>
           <p className="mt-2 font-mono-tabular text-2xl font-bold">
             {kpis.activeRentalsCount}
           </p>
-          <p className="mt-1 text-xs text-[#516063] dark:text-[#B8C3C5]">
+          <p className="mt-1 text-xs text-[#4D4C66] dark:text-[#C2C0D6]">
             Sudah diserahterimakan fisik
           </p>
         </button>
@@ -161,9 +161,9 @@ export function AdminDashboardView({
         <button
           type="button"
           onClick={() => onNavigate('returns')}
-          className="text-left rounded-xl border border-[#E2DDD1] bg-white p-5 transition-colors hover:border-[#356F70] cursor-pointer dark:border-[#263539] dark:bg-[#162124]"
+          className="text-left rounded-xl border border-[#E5DFF2] bg-white/95 p-5 transition-colors hover:border-[#4A497A] cursor-pointer dark:border-[#2D3049] dark:bg-[#181A2A] dark:hover:border-[#8E89E6]"
         >
-          <div className="flex items-center justify-between text-xs font-medium text-[#6C7B7E] dark:text-[#8B9A9D]">
+          <div className="flex items-center justify-between text-xs font-medium text-[#6C6B84] dark:text-[#9190AB]">
             <span>Pengembalian</span>
             <ClipboardCheck className="h-4 w-4 text-[#8B2B2B] dark:text-[#F0AAAA]" />
           </div>
@@ -180,31 +180,31 @@ export function AdminDashboardView({
         <button
           type="button"
           onClick={() => onNavigate('finance')}
-          className="text-left rounded-xl border border-[#E2DDD1] bg-white p-5 transition-colors hover:border-[#356F70] cursor-pointer dark:border-[#263539] dark:bg-[#162124]"
+          className="text-left rounded-xl border border-[#E5DFF2] bg-white/95 p-5 transition-colors hover:border-[#4A497A] cursor-pointer dark:border-[#2D3049] dark:bg-[#181A2A] dark:hover:border-[#8E89E6]"
         >
-          <div className="flex items-center justify-between text-xs font-medium text-[#6C7B7E] dark:text-[#8B9A9D]">
+          <div className="flex items-center justify-between text-xs font-medium text-[#6C6B84] dark:text-[#9190AB]">
             <span>Pendapatan tercatat</span>
-            <TrendingUp className="h-4 w-4 text-[#356F70] dark:text-[#7BC0C2]" />
+            <TrendingUp className="h-4 w-4 text-[#4A497A] dark:text-[#B9B4F4]" />
           </div>
           <p className="mt-2 font-mono-tabular text-2xl font-bold">
             {formatIDR(kpis.confirmedRevenue)}
           </p>
-          <p className="mt-1 text-xs text-[#516063] tabular-nums dark:text-[#B8C3C5]">
+          <p className="mt-1 text-xs text-[#4D4C66] tabular-nums dark:text-[#C2C0D6]">
             Tertunda: {formatIDR(kpis.pendingPaymentsTotal)}
           </p>
         </button>
       </div>
 
       {/* UNIFIED VISUALISASI KEUANGAN & DIAGRAM SANKEY */}
-      <div className="border-t border-[#E2DDD1] pt-6 dark:border-[#263539]">
+      <div className="border-t border-[#E5DFF2] pt-6 dark:border-[#2D3049]">
         <AdminAnalyticsView embedded onOpenFinance={() => onNavigate('finance')} />
       </div>
 
       {/* Main Operational Split: Booking Terbaru + Perlu Perhatian + Top Products */}
-      <div className="no-print border-t border-[#E2DDD1] pt-6 space-y-6 dark:border-[#263539]">
+      <div className="no-print border-t border-[#E5DFF2] pt-6 space-y-6 dark:border-[#2D3049]">
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-          <div className="xl:col-span-8 rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
-            <div className="flex items-center justify-between border-b border-[#E2DDD1] px-5 py-4 dark:border-[#263539]">
+          <div className="xl:col-span-8 rounded-xl border border-[#E5DFF2] bg-white/95 overflow-hidden dark:border-[#2D3049] dark:bg-[#181A2A]">
+            <div className="flex items-center justify-between border-b border-[#E5DFF2] px-5 py-4 dark:border-[#2D3049]">
               <h2 className="text-base font-semibold">Penyewaan terbaru</h2>
               <Button variant="ghost" size="sm" onClick={() => onNavigate('bookings')}>
                 Semua penyewaan
@@ -213,7 +213,7 @@ export function AdminDashboardView({
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#E2DDD1] bg-[#F4F2EC]/60 text-xs font-semibold text-[#516063] dark:border-[#263539] dark:bg-[#1D2B2E] dark:text-[#B8C3C5]">
+                <thead className="border-b border-[#E5DFF2] bg-[#F6F2FC]/80 text-xs font-semibold text-[#4D4C66] dark:border-[#2D3049] dark:bg-[#212438] dark:text-[#C2C0D6]">
                   <tr>
                     <th className="px-5 py-3">Kode</th>
                     <th className="px-5 py-3">Pelanggan</th>
@@ -223,13 +223,13 @@ export function AdminDashboardView({
                     <th className="px-5 py-3 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+                <tbody className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
                   {recentBookings.map((b: any) => {
                     const st = getBookingStatusPresentation(b.status);
                     return (
                       <tr
                         key={b.id}
-                        className="hover:bg-[#F4F2EC]/50 dark:hover:bg-[#1D2B2E]/60"
+                        className="hover:bg-[#F6F2FC]/60 dark:hover:bg-[#212438]/60"
                       >
                         <td className="px-5 py-3 font-mono-tabular font-semibold whitespace-nowrap">
                           {b.bookingCode}
@@ -237,7 +237,7 @@ export function AdminDashboardView({
                         <td className="px-5 py-3">
                           <p className="font-medium">{b.customerName}</p>
                           {b.organizationName ? (
-                            <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
+                            <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
                               {b.organizationName}
                             </p>
                           ) : null}
@@ -259,7 +259,7 @@ export function AdminDashboardView({
                           <button
                             type="button"
                             onClick={() => onNavigate('bookings', b.id)}
-                            className="text-xs font-semibold text-[#356F70] hover:underline cursor-pointer dark:text-[#7BC0C2]"
+                            className="text-xs font-semibold text-[#4A497A] hover:underline cursor-pointer dark:text-[#B9B4F4]"
                           >
                             Tinjau →
                           </button>
@@ -273,86 +273,86 @@ export function AdminDashboardView({
           </div>
 
           {/* Perlu Perhatian */}
-          <div className="xl:col-span-4 rounded-xl border border-[#E2DDD1] bg-white p-5 space-y-4 dark:border-[#263539] dark:bg-[#162124]">
+          <div className="xl:col-span-4 rounded-xl border border-[#E5DFF2] bg-white/95 p-5 space-y-4 dark:border-[#2D3049] dark:bg-[#181A2A]">
             <h2 className="text-base font-semibold">Perlu perhatian</h2>
             <div className="space-y-3 text-sm">
               <button
                 type="button"
                 onClick={() => onNavigate('bookings')}
-                className="w-full flex items-center justify-between rounded-lg border border-[#E2DDD1] p-3.5 text-left hover:bg-[#F4F2EC] cursor-pointer dark:border-[#263539] dark:hover:bg-[#1D2B2E]"
+                className="w-full flex items-center justify-between rounded-lg border border-[#E5DFF2] p-3.5 text-left hover:bg-[#F6F2FC] cursor-pointer dark:border-[#2D3049] dark:hover:bg-[#212438]"
               >
                 <div>
                   <p className="font-semibold">Penyewaan baru masuk</p>
-                  <p className="text-xs text-[#516063] dark:text-[#B8C3C5]">
+                  <p className="text-xs text-[#4D4C66] dark:text-[#C2C0D6]">
                     {kpis.pendingBookingsCount} permintaan perlu ditinjau
                   </p>
                 </div>
-                <ArrowRight className="h-4 w-4 text-[#6C7B7E]" />
+                <ArrowRight className="h-4 w-4 text-[#6C6B84] dark:text-[#9190AB]" />
               </button>
 
               <button
                 type="button"
                 onClick={() => onNavigate('returns')}
-                className="w-full flex items-center justify-between rounded-lg border border-[#E2DDD1] p-3.5 text-left hover:bg-[#F4F2EC] cursor-pointer dark:border-[#263539] dark:hover:bg-[#1D2B2E]"
+                className="w-full flex items-center justify-between rounded-lg border border-[#E5DFF2] p-3.5 text-left hover:bg-[#F6F2FC] cursor-pointer dark:border-[#2D3049] dark:hover:bg-[#212438]"
               >
                 <div>
                   <p className="font-semibold">Jadwal pengembalian</p>
-                  <p className="text-xs text-[#516063] dark:text-[#B8C3C5]">
+                  <p className="text-xs text-[#4D4C66] dark:text-[#C2C0D6]">
                     {kpis.overdueRentalsCount} terlambat · {kpis.returnScheduleCount} berjalan
                   </p>
                 </div>
-                <ArrowRight className="h-4 w-4 text-[#6C7B7E]" />
+                <ArrowRight className="h-4 w-4 text-[#6C6B84] dark:text-[#9190AB]" />
               </button>
 
               <button
                 type="button"
                 onClick={() => onNavigate('maintenance')}
-                className="w-full flex items-center justify-between rounded-lg border border-[#E2DDD1] p-3.5 text-left hover:bg-[#F4F2EC] cursor-pointer dark:border-[#263539] dark:hover:bg-[#1D2B2E]"
+                className="w-full flex items-center justify-between rounded-lg border border-[#E5DFF2] p-3.5 text-left hover:bg-[#F6F2FC] cursor-pointer dark:border-[#2D3049] dark:hover:bg-[#212438]"
               >
                 <div className="flex items-start gap-2.5">
-                  <Wrench className="mt-0.5 h-4 w-4 text-[#9B7542]" />
+                  <Wrench className="mt-0.5 h-4 w-4 text-[#7A639B] dark:text-[#DFBCEF]" />
                   <div>
                     <p className="font-semibold">Perawatan aset</p>
-                    <p className="text-xs text-[#516063] dark:text-[#B8C3C5]">
+                    <p className="text-xs text-[#4D4C66] dark:text-[#C2C0D6]">
                       {kpis.maintenanceCount} aset sedang diperbaiki
                     </p>
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 text-[#6C7B7E]" />
+                <ArrowRight className="h-4 w-4 text-[#6C6B84] dark:text-[#9190AB]" />
               </button>
 
               <button
                 type="button"
                 onClick={() => onNavigate('customers')}
-                className="w-full flex items-center justify-between rounded-lg border border-[#E2DDD1] p-3.5 text-left hover:bg-[#F4F2EC] cursor-pointer dark:border-[#263539] dark:hover:bg-[#1D2B2E]"
+                className="w-full flex items-center justify-between rounded-lg border border-[#E5DFF2] p-3.5 text-left hover:bg-[#F6F2FC] cursor-pointer dark:border-[#2D3049] dark:hover:bg-[#212438]"
               >
                 <div className="flex items-start gap-2.5">
-                  <MessageSquare className="mt-0.5 h-4 w-4 text-[#356F70] dark:text-[#7BC0C2]" />
+                  <MessageSquare className="mt-0.5 h-4 w-4 text-[#4A497A] dark:text-[#B9B4F4]" />
                   <div>
                     <p className="font-semibold">Keluhan &amp; layanan pelanggan</p>
-                    <p className="text-xs text-[#516063] dark:text-[#B8C3C5]">
+                    <p className="text-xs text-[#4D4C66] dark:text-[#C2C0D6]">
                       {(kpis.openComplaintsCount ?? 0) > 0
                         ? `${kpis.openComplaintsCount} tiket menunggu tindak lanjut`
                         : 'Semua tiket telah ditangani'}
                     </p>
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 text-[#6C7B7E]" />
+                <ArrowRight className="h-4 w-4 text-[#6C6B84] dark:text-[#9190AB]" />
               </button>
 
               {lowStockAlerts.length > 0 ? (
                 <button
                   type="button"
                   onClick={() => onNavigate('inventory')}
-                  className="w-full flex items-center justify-between rounded-lg border border-[#D8C6A2] bg-[#F5ECD8]/60 p-3.5 text-left hover:bg-[#F5ECD8] cursor-pointer dark:border-[#68522B] dark:bg-[#3A2E19]/50"
+                  className="w-full flex items-center justify-between rounded-lg border border-[#DFBCEF] bg-[#FAF0F6]/80 p-3.5 text-left hover:bg-[#FAF0F6] cursor-pointer dark:border-[#4B3969] dark:bg-[#281E3B]/70"
                 >
                   <div className="flex items-start gap-2.5">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 text-[#6B4E1B] dark:text-[#EAD8B1]" />
+                    <AlertTriangle className="mt-0.5 h-4 w-4 text-[#66457F] dark:text-[#DFBCEF]" />
                     <div>
-                      <p className="font-semibold text-[#6B4E1B] dark:text-[#EAD8B1]">
+                      <p className="font-semibold text-[#66457F] dark:text-[#DFBCEF]">
                         Peringatan stok menipis ({lowStockAlerts.length})
                       </p>
-                      <p className="text-xs text-[#6B4E1B]/85 dark:text-[#EAD8B1]/85">
+                      <p className="text-xs text-[#66457F]/85 dark:text-[#DFBCEF]/85">
                         {lowStockAlerts
                           .slice(0, 2)
                           .map((a: any) => `${a.productName} (${a.availableQuantity})`)
@@ -360,7 +360,7 @@ export function AdminDashboardView({
                       </p>
                     </div>
                   </div>
-                  <ArrowRight className="h-4 w-4 text-[#6B4E1B] dark:text-[#EAD8B1]" />
+                  <ArrowRight className="h-4 w-4 text-[#66457F] dark:text-[#DFBCEF]" />
                 </button>
               ) : null}
             </div>
@@ -368,7 +368,7 @@ export function AdminDashboardView({
         </div>
 
         {/* Top Rented Items Full-Width Strip */}
-        <div className="rounded-xl border border-[#E2DDD1] bg-white p-5 space-y-4 dark:border-[#263539] dark:bg-[#162124]">
+        <div className="rounded-xl border border-[#E5DFF2] bg-white/95 p-5 space-y-4 dark:border-[#2D3049] dark:bg-[#181A2A]">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold">Perlengkapan paling sering disewa</h2>
             <Button variant="ghost" size="sm" onClick={() => onNavigate('inventory')}>
@@ -377,21 +377,21 @@ export function AdminDashboardView({
             </Button>
           </div>
           {topProducts.length === 0 ? (
-            <p className="text-xs text-[#6C7B7E]">Belum ada data transaksi sewa.</p>
+            <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">Belum ada data transaksi sewa.</p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
               {topProducts.map((tp: any, idx: number) => (
                 <div
                   key={tp.productId}
-                  className="rounded-lg border border-[#E2DDD1] px-4 py-3 flex items-center justify-between gap-3 text-sm dark:border-[#263539]"
+                  className="rounded-lg border border-[#E5DFF2] px-4 py-3 flex items-center justify-between gap-3 text-sm dark:border-[#2D3049]"
                 >
                   <div className="min-w-0 flex items-center gap-3">
-                    <span className="font-mono-tabular text-xs font-bold text-[#356F70] dark:text-[#7BC0C2]">
+                    <span className="font-mono-tabular text-xs font-bold text-[#4A497A] dark:text-[#B9B4F4]">
                       0{idx + 1}
                     </span>
                     <div className="min-w-0">
                       <p className="truncate font-medium">{tp.name}</p>
-                      <p className="font-mono-tabular text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
+                      <p className="font-mono-tabular text-xs text-[#6C6B84] dark:text-[#9190AB]">
                         {tp.sku} · {tp.count} unit disewa
                       </p>
                     </div>

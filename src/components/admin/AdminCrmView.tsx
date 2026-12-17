@@ -238,7 +238,7 @@ export function AdminCrmView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
+          <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
             CRM / Hubungan Pelanggan &amp; Layanan
           </p>
           <h1 className="mt-1 font-display text-3xl font-semibold">Pelanggan</h1>
@@ -252,14 +252,14 @@ export function AdminCrmView({
       </div>
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-1 w-fit rounded-lg border border-[#E2DDD1] bg-white p-1 dark:border-[#263539] dark:bg-[#162124]">
+        <div className="flex items-center gap-1 w-fit rounded-lg border border-[#E5DFF2] bg-white/95 p-1 backdrop-blur-sm dark:border-[#2D3049] dark:bg-[#181A2A]">
           <button
             type="button"
             onClick={() => setTab('customers')}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               tab === 'customers'
-                ? 'bg-[#356F70] text-white dark:bg-[#4A8E90]'
-                : 'text-[#516063] hover:text-[#182326] dark:text-[#B8C3C5]'
+                ? 'bg-[#4A497A] text-white dark:bg-[#8E89E6] dark:text-[#11121D]'
+                : 'text-[#4D4C66] hover:text-[#1D1F30] dark:text-[#C2C0D6] dark:hover:text-[#F4F2FA]'
             }`}
           >
             <Users className="h-3.5 w-3.5" />
@@ -270,8 +270,8 @@ export function AdminCrmView({
             onClick={() => setTab('complaints')}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               tab === 'complaints'
-                ? 'bg-[#356F70] text-white dark:bg-[#4A8E90]'
-                : 'text-[#516063] hover:text-[#182326] dark:text-[#B8C3C5]'
+                ? 'bg-[#4A497A] text-white dark:bg-[#8E89E6] dark:text-[#11121D]'
+                : 'text-[#4D4C66] hover:text-[#1D1F30] dark:text-[#C2C0D6] dark:hover:text-[#F4F2FA]'
             }`}
           >
             <MessageSquare className="h-3.5 w-3.5" />
@@ -283,8 +283,8 @@ export function AdminCrmView({
               onClick={() => setTab('users')}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                 tab === 'users'
-                  ? 'bg-[#356F70] text-white dark:bg-[#4A8E90]'
-                  : 'text-[#516063] hover:text-[#182326] dark:text-[#B8C3C5]'
+                  ? 'bg-[#4A497A] text-white dark:bg-[#8E89E6] dark:text-[#11121D]'
+                  : 'text-[#4D4C66] hover:text-[#1D1F30] dark:text-[#C2C0D6] dark:hover:text-[#F4F2FA]'
               }`}
             >
               <Shield className="h-3.5 w-3.5" />
@@ -295,7 +295,7 @@ export function AdminCrmView({
 
         {tab === 'customers' ? (
           <div className="relative w-full md:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C7B7E]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C6B84] dark:text-[#9190AB]" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -306,12 +306,12 @@ export function AdminCrmView({
         ) : null}
       </div>
 
-      {/* Direktori Pelanggan (Figma Page 12) */}
+      {/* Direktori Pelanggan */}
       {tab === 'customers' && (
-        <div className="rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
+        <div className="rounded-xl border border-[#E5DFF2] bg-white/95 overflow-hidden dark:border-[#2D3049] dark:bg-[#181A2A]">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E2DDD1] bg-[#F4F2EC]/60 text-xs font-semibold text-[#516063] dark:border-[#263539] dark:bg-[#1D2B2E] dark:text-[#B8C3C5]">
+              <thead className="border-b border-[#E5DFF2] bg-[#F6F2FC]/80 text-xs font-semibold text-[#4D4C66] dark:border-[#2D3049] dark:bg-[#212438] dark:text-[#C2C0D6]">
                 <tr>
                   <th className="px-5 py-3">Pelanggan</th>
                   <th className="px-5 py-3">Kontak</th>
@@ -322,10 +322,10 @@ export function AdminCrmView({
                   <th className="px-5 py-3 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+              <tbody className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="px-5 py-8 text-center text-xs">
+                    <td colSpan={7} className="px-5 py-8 text-center text-xs text-[#6C6B84] dark:text-[#9190AB]">
                       Memuat pelanggan...
                     </td>
                   </tr>
@@ -333,7 +333,7 @@ export function AdminCrmView({
                   filteredCustomers.map((c) => (
                     <tr
                       key={c.id}
-                      className="hover:bg-[#F4F2EC]/50 dark:hover:bg-[#1D2B2E]/60"
+                      className="hover:bg-[#F8F5FC]/70 dark:hover:bg-[#212438]/60"
                     >
                       <td className="px-5 py-3.5 font-semibold">{c.fullName}</td>
                       <td className="px-5 py-3.5 text-xs">
@@ -344,14 +344,14 @@ export function AdminCrmView({
                               href={toWhatsAppUrl(c.phone) ?? undefined}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="font-semibold text-[#1E5657] hover:underline dark:text-[#7BC0C2]"
+                              className="font-semibold text-[#4A497A] hover:underline dark:text-[#B9B4F4]"
                             >
                               WA ↗
                             </a>
                           ) : null}
                         </div>
                         {c.email ? (
-                          <p className="text-[#6C7B7E] dark:text-[#8B9A9D]">{c.email}</p>
+                          <p className="text-[#6C6B84] dark:text-[#9190AB]">{c.email}</p>
                         ) : null}
                       </td>
                       <td className="px-5 py-3.5 text-xs">{c.organizationName || '-'}</td>
@@ -394,10 +394,10 @@ export function AdminCrmView({
 
       {/* Keluhan Pelanggan */}
       {tab === 'complaints' && (
-        <div className="rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
-          <div className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+        <div className="rounded-xl border border-[#E5DFF2] bg-white/95 overflow-hidden dark:border-[#2D3049] dark:bg-[#181A2A]">
+          <div className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
             {complaints.length === 0 ? (
-              <p className="p-6 text-xs text-[#6C7B7E]">Belum ada keluhan pelanggan.</p>
+              <p className="p-6 text-xs text-[#6C6B84] dark:text-[#9190AB]">Belum ada keluhan pelanggan.</p>
             ) : (
               complaints.map((cp) => {
                 const cst = getComplaintStatusPresentation(cp.status);
@@ -412,8 +412,8 @@ export function AdminCrmView({
                           {cp.complaintCode}
                         </span>
                         <span>· {cp.customerName}</span>
-                        <span className="text-[#6C7B7E]">({cp.customerPhone})</span>
-                        <span className="rounded border border-[#D8D3C7] px-1.5 py-0.5 font-semibold">
+                        <span className="text-[#6C6B84] dark:text-[#9190AB]">({cp.customerPhone})</span>
+                        <span className="rounded border border-[#DCD6EC] px-1.5 py-0.5 font-semibold dark:border-[#323654]">
                           Prioritas {getComplaintPriorityLabel(cp.priority)}
                         </span>
                         <span
@@ -423,11 +423,11 @@ export function AdminCrmView({
                         </span>
                       </div>
                       <p className="font-semibold text-sm">{cp.subject}</p>
-                      <p className="text-xs text-[#516063] dark:text-[#B8C3C5]">
+                      <p className="text-xs text-[#4D4C66] dark:text-[#C2C0D6]">
                         {cp.description}
                       </p>
                       {cp.resolutionNotes ? (
-                        <p className="text-xs text-[#356F70] dark:text-[#7BC0C2]">
+                        <p className="text-xs text-[#4A497A] dark:text-[#B9B4F4]">
                           Tindak lanjut: {cp.resolutionNotes}
                         </p>
                       ) : null}
@@ -459,24 +459,24 @@ export function AdminCrmView({
       {/* RBAC Users Management (ADMIN only) */}
       {tab === 'users' && isAdmin && (
         <div className="space-y-4">
-          <div className="rounded-xl border border-[#D8C39E] bg-[#F5ECD8]/65 px-4 py-3 text-xs text-[#6B4E1B] dark:border-[#68522B] dark:bg-[#3A2E19]/60 dark:text-[#EAD8B1]">
+          <div className="rounded-xl border border-[#DFBCEF] bg-[#FAF0F6]/85 px-4 py-3 text-xs text-[#66457F] dark:border-[#4B3969] dark:bg-[#281E3B]/75 dark:text-[#DFBCEF]">
             Akses Workspace Admin dikunci khusus untuk{' '}
             <span className="font-semibold">atikasarisitinur@gmail.com</span>,{' '}
             <span className="font-semibold">teaterbuih19802@gmail.com</span>, dan{' '}
             <span className="font-semibold">aksespaknana@gmail.com</span> (Pak Nana). Semua akun lain
             otomatis berstatus Pelanggan (CUSTOMER).
           </div>
-          <div className="rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
+          <div className="rounded-xl border border-[#E5DFF2] bg-white/95 overflow-hidden dark:border-[#2D3049] dark:bg-[#181A2A]">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#E2DDD1] bg-[#F4F2EC]/60 text-xs font-semibold text-[#516063] dark:border-[#263539] dark:bg-[#1D2B2E] dark:text-[#B8C3C5]">
+                <thead className="border-b border-[#E5DFF2] bg-[#F6F2FC]/80 text-xs font-semibold text-[#4D4C66] dark:border-[#2D3049] dark:bg-[#212438] dark:text-[#C2C0D6]">
                   <tr>
                     <th className="px-5 py-3">Nama Pengguna</th>
                     <th className="px-5 py-3">Email</th>
                     <th className="px-5 py-3">Status Akses</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+                <tbody className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
                   {systemUsers.map((u) => {
                     const allowedAdmin = isAuthorizedAdminEmail(u.email);
                     return (
@@ -485,7 +485,7 @@ export function AdminCrmView({
                         <td className="px-5 py-3.5 text-xs">{u.email}</td>
                         <td className="px-5 py-3.5">
                           {allowedAdmin ? (
-                            <span className="inline-flex items-center rounded-md border border-[#A8CBCB] bg-[#E8F3F3] px-2.5 py-1 text-xs font-semibold text-[#1E5657] dark:border-[#2E5556] dark:bg-[#183031] dark:text-[#7BC0C2]">
+                            <span className="inline-flex items-center rounded-md border border-[#D5CCF0] bg-[#EFE8FB] px-2.5 py-1 text-xs font-semibold text-[#4A497A] dark:border-[#3C4063] dark:bg-[#1F213B] dark:text-[#B9B4F4]">
                               ADMIN RESMI
                             </span>
                           ) : u.role !== 'CUSTOMER' ? (
@@ -497,7 +497,7 @@ export function AdminCrmView({
                               Cabut ke CUSTOMER
                             </Button>
                           ) : (
-                            <span className="inline-flex items-center rounded-md border border-[#E2DDD1] bg-[#F7F5EF] px-2.5 py-1 text-xs font-semibold text-[#516063] dark:border-[#263539] dark:bg-[#1D2B2E] dark:text-[#B8C3C5]">
+                            <span className="inline-flex items-center rounded-md border border-[#E5DFF2] bg-[#F8F5FC] px-2.5 py-1 text-xs font-semibold text-[#4D4C66] dark:border-[#2D3049] dark:bg-[#212438] dark:text-[#C2C0D6]">
                               CUSTOMER
                             </span>
                           )}
@@ -522,7 +522,7 @@ export function AdminCrmView({
       >
         <DialogContent className="max-w-md p-6">
           <DialogHeader>
-            <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase">
+            <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
               CRM / {editingCustomer ? 'UBAH PROFIL PELANGGAN' : 'PELANGGAN BARU'}
             </p>
             <DialogTitle>
@@ -576,16 +576,16 @@ export function AdminCrmView({
       <Dialog open={Boolean(detail)} onOpenChange={(o) => !o && setDetail(null)}>
         <DialogContent className="max-w-2xl p-6">
           <DialogHeader>
-            <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase">
+            <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
               CRM / PROFIL PELANGGAN
             </p>
             <DialogTitle>{detail?.customer?.fullName}</DialogTitle>
           </DialogHeader>
           {detail ? (
             <div className="mt-4 space-y-5 text-sm">
-              <div className="rounded-lg bg-[#F4F2EC] p-4 grid grid-cols-2 gap-3 text-xs dark:bg-[#1D2B2E]">
+              <div className="rounded-lg bg-[#F6F2FC] p-4 grid grid-cols-2 gap-3 text-xs dark:bg-[#212438]">
                 <div>
-                  <span className="text-[#6C7B7E]">Telepon: </span>
+                  <span className="text-[#6C6B84] dark:text-[#9190AB]">Telepon: </span>
                   <span className="font-mono-tabular font-semibold">
                     {detail.customer.phone}
                   </span>
@@ -594,32 +594,32 @@ export function AdminCrmView({
                       href={toWhatsAppUrl(detail.customer.phone) ?? undefined}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="ml-2 font-semibold text-[#1E5657] hover:underline dark:text-[#7BC0C2]"
+                      className="ml-2 font-semibold text-[#4A497A] hover:underline dark:text-[#B9B4F4]"
                     >
                       Hubungi via WhatsApp ↗
                     </a>
                   ) : null}
                 </div>
                 <div>
-                  <span className="text-[#6C7B7E]">Organisasi: </span>
+                  <span className="text-[#6C6B84] dark:text-[#9190AB]">Organisasi: </span>
                   <span className="font-semibold">
                     {detail.customer.organizationName || '-'}
                   </span>
                 </div>
                 <div className="col-span-2">
-                  <span className="text-[#6C7B7E]">Alamat: </span>
+                  <span className="text-[#6C6B84] dark:text-[#9190AB]">Alamat: </span>
                   <span>{detail.customer.address || '-'}</span>
                 </div>
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-semibold uppercase text-[#6C7B7E]">
+                <p className="mb-2 text-xs font-semibold uppercase text-[#6C6B84] dark:text-[#9190AB]">
                   Riwayat Transaksi Sewa ({detail.rentals?.length || 0})
                 </p>
                 {detail.rentals?.length === 0 ? (
-                  <p className="text-xs text-[#6C7B7E]">Belum ada transaksi sewa.</p>
+                  <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">Belum ada transaksi sewa.</p>
                 ) : (
-                  <div className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+                  <div className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
                     {detail.rentals.map((r: any) => {
                       const rst = getRentalStatusPresentation(r.status);
                       return (
@@ -639,10 +639,10 @@ export function AdminCrmView({
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-semibold uppercase text-[#6C7B7E]">
+                <p className="mb-2 text-xs font-semibold uppercase text-[#6C6B84] dark:text-[#9190AB]">
                   Riwayat Penyewaan ({detail.bookings?.length || 0})
                 </p>
-                <div className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+                <div className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
                   {detail.bookings?.map((b: any) => {
                     const bst = getBookingStatusPresentation(b.status);
                     return (
@@ -670,7 +670,7 @@ export function AdminCrmView({
       >
         <DialogContent className="max-w-md p-6">
           <DialogHeader>
-            <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase">
+            <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
               CRM / TINDAK LANJUT KELUHAN
             </p>
             <DialogTitle>{editingComplaint?.complaintCode}</DialogTitle>
@@ -687,9 +687,9 @@ export function AdminCrmView({
               }}
               className="mt-4 space-y-3.5"
             >
-              <div className="rounded-lg bg-[#F4F2EC] p-3 text-xs dark:bg-[#1D2B2E]">
+              <div className="rounded-lg bg-[#F6F2FC] p-3 text-xs dark:bg-[#212438]">
                 <p className="font-semibold">{editingComplaint.subject}</p>
-                <p className="mt-1 text-[#516063] dark:text-[#B8C3C5]">
+                <p className="mt-1 text-[#4D4C66] dark:text-[#C2C0D6]">
                   {editingComplaint.description}
                 </p>
               </div>
@@ -700,7 +700,7 @@ export function AdminCrmView({
                   onChange={(e) =>
                     setComplaintEditForm({ ...complaintEditForm, status: e.target.value })
                   }
-                  className="h-10 w-full rounded-lg border border-[#D8D3C7] bg-white px-3 text-sm dark:border-[#2C3C40] dark:bg-[#162124]"
+                  className="h-10 w-full rounded-lg border border-[#DCD6EC] bg-white px-3 text-sm dark:border-[#323654] dark:bg-[#181A2A]"
                 >
                   <option value="OPEN">Terbuka</option>
                   <option value="IN_PROGRESS">Sedang Ditangani</option>

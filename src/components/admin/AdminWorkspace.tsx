@@ -113,8 +113,8 @@ export function AdminWorkspace({
   // Auth & RBAC gate
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F7F5EF] dark:bg-[#0E1618]">
-        <p className="text-sm text-[#485659] dark:text-[#BCC7C9]">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#FDF2F7] via-[#F4F6FD] to-[#EFFBF4] dark:bg-none dark:bg-[#11121D]">
+        <p className="text-sm text-[#4D4C66] dark:text-[#C2C0D6]">
           Memverifikasi sesi workspace...
         </p>
       </div>
@@ -123,16 +123,16 @@ export function AdminWorkspace({
 
   if (!appUser || !isAuthorizedAdminUser(appUser)) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F7F5EF] px-4 py-10 dark:bg-[#0E1618]">
-        <div className="w-full max-w-md rounded-xl border border-[#E2DDD1] bg-white p-7 space-y-5 shadow-xs dark:border-[#243438] dark:bg-[#152124]">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-[#FDF2F7] via-[#F4F6FD] to-[#EFFBF4] px-4 py-10 dark:bg-none dark:bg-[#11121D]">
+        <div className="w-full max-w-md rounded-xl border border-[#E5DFF2] bg-white/95 backdrop-blur-md p-7 space-y-5 shadow-xs dark:border-[#2D3049] dark:bg-[#181A2A]">
           <div>
-            <p className="text-xs font-semibold tracking-[0.14em] text-[#1E5657] uppercase dark:text-[#7BC0C2]">
+            <p className="text-xs font-semibold tracking-[0.14em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
               BUMB RENTAL MANAGEMENT
             </p>
-            <h1 className="mt-2 font-display text-3xl font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+            <h1 className="mt-2 font-display text-3xl font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
               Akses Workspace Pengelola
             </h1>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#485659] dark:text-[#BCC7C9]">
+            <p className="mt-1.5 text-xs leading-relaxed text-[#4D4C66] dark:text-[#C2C0D6]">
               {!appUser
                 ? 'Workspace Admin hanya dapat diakses menggunakan akun Admin resmi (atikasarisitinur@gmail.com, teaterbuih19802@gmail.com, atau aksespaknana@gmail.com).'
                 : `Akun aktif (${appUser.email}) tidak memiliki akses Workspace Admin. Masuk dengan atikasarisitinur@gmail.com, teaterbuih19802@gmail.com, atau aksespaknana@gmail.com, atau kembali ke Portal Pelanggan.`}
@@ -150,7 +150,7 @@ export function AdminWorkspace({
             onFallbackToCustomer={onBackToCatalog}
           />
 
-          <div className="space-y-2 border-t border-[#E2DDD1] pt-3 dark:border-[#243438]">
+          <div className="space-y-2 border-t border-[#E5DFF2] pt-3 dark:border-[#2D3049]">
             {appUser ? (
               <Button variant="secondary" className="w-full" onClick={logout}>
                 <LogOut className="h-4 w-4" />
@@ -224,21 +224,21 @@ export function AdminWorkspace({
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-[#182326] text-[#F2F0EA] dark:bg-[#0D1416]">
+    <div className="flex h-full flex-col justify-between bg-[#181A28] text-[#F4F2FA] dark:bg-[#0D0E18]">
       <div className="p-5 space-y-6 overflow-y-auto">
         <div className="flex items-center justify-between">
           <div>
             <p className="font-display text-lg font-bold tracking-[0.06em] text-white">
               BUMB RENTAL
             </p>
-            <p className="text-[10px] font-semibold tracking-[0.14em] text-[#8B9A9D] uppercase">
+            <p className="text-[10px] font-semibold tracking-[0.14em] text-[#9190AB] uppercase">
               Management System
             </p>
           </div>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
-            className="lg:hidden rounded p-1 text-[#B8C3C5] hover:bg-[#213034]"
+            className="lg:hidden rounded p-1 text-[#C2C0D6] hover:bg-[#222538]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -247,7 +247,7 @@ export function AdminWorkspace({
         <nav className="space-y-5">
           {navGroups.map((grp) => (
             <div key={grp.group} className="space-y-1">
-              <p className="px-2.5 text-[10px] font-semibold tracking-[0.14em] text-[#8B9A9D] uppercase">
+              <p className="px-2.5 text-[10px] font-semibold tracking-[0.14em] text-[#9190AB] uppercase">
                 {grp.group}
               </p>
               {grp.items.map((item) => {
@@ -272,8 +272,8 @@ export function AdminWorkspace({
                     onClick={() => navigate(item.key)}
                     className={`w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#356F70] text-white'
-                        : 'text-[#C8D1D3] hover:bg-[#213034] hover:text-white'
+                        ? 'bg-[#4A497A] text-white'
+                        : 'text-[#D2D0E6] hover:bg-[#222538] hover:text-white'
                     }`}
                   >
                     <span className="flex min-w-0 items-center gap-3">
@@ -287,7 +287,7 @@ export function AdminWorkspace({
                             ? 'bg-[#8B2B2B] text-white'
                             : active
                             ? 'bg-white/20 text-white'
-                            : 'bg-[#26383D] text-[#D8C6A2]'
+                            : 'bg-[#282B44] text-[#DFBCEF]'
                         }`}
                       >
                         {badgeCount}
@@ -301,15 +301,15 @@ export function AdminWorkspace({
         </nav>
       </div>
 
-      {/* Bottom Workspace Pill — Figma Page 16 */}
-      <div className="border-t border-[#263539] p-4 space-y-3">
-        <div className="flex items-center gap-3 rounded-lg bg-[#213034] p-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#356F70] text-xs font-bold text-white">
+      {/* Bottom Workspace Pill */}
+      <div className="border-t border-[#2D3049] p-4 space-y-3">
+        <div className="flex items-center gap-3 rounded-lg bg-[#222538] p-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#4A497A] text-xs font-bold text-white">
             BR
           </div>
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold text-white">Tim BUMB RENTAL</p>
-            <p className="truncate text-[11px] text-[#8B9A9D]">
+            <p className="truncate text-[11px] text-[#9190AB]">
               {appUser.role === 'ADMIN' ? 'Admin workspace' : 'Staff workspace'}
             </p>
           </div>
@@ -317,7 +317,7 @@ export function AdminWorkspace({
         <button
           type="button"
           onClick={onBackToCatalog}
-          className="w-full flex items-center justify-center gap-2 rounded-lg border border-[#2F4247] py-2 text-xs font-medium text-[#C8D1D3] hover:bg-[#213034] hover:text-white cursor-pointer"
+          className="w-full flex items-center justify-center gap-2 rounded-lg border border-[#323654] py-2 text-xs font-medium text-[#D2D0E6] hover:bg-[#222538] hover:text-white cursor-pointer"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Lihat Website Pelanggan
@@ -327,9 +327,9 @@ export function AdminWorkspace({
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F4F2EC] text-[#182326] dark:bg-[#10181A] dark:text-[#F2F0EA]">
+    <div className="min-h-screen flex bg-gradient-to-br from-[#FDF2F7] via-[#F4F6FD] to-[#EFFBF4] text-[#1D1F30] dark:bg-none dark:bg-[#11121D] dark:text-[#F4F2FA]">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-[#263539]">
+      <aside className="hidden lg:block w-64 shrink-0 border-r border-[#2D3049]">
         <div className="sticky top-0 h-screen">{sidebarContent}</div>
       </aside>
 
@@ -337,7 +337,7 @@ export function AdminWorkspace({
       {mobileMenuOpen ? (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/50"
+            className="fixed inset-0 bg-[#181A28]/55 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
           <div className="relative z-10 w-64 h-full">{sidebarContent}</div>
@@ -346,21 +346,21 @@ export function AdminWorkspace({
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Workspace Header — Figma Page 16 */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#E2DDD1] bg-white px-4 sm:px-6 lg:px-8 dark:border-[#263539] dark:bg-[#162124]">
+        {/* Top Workspace Header */}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#E5DFF2] bg-[#FAF7FD]/90 backdrop-blur-md px-4 sm:px-6 lg:px-8 dark:border-[#2D3049] dark:bg-[#151726]/95">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden rounded-lg p-2 hover:bg-[#EFECE3] dark:hover:bg-[#1D2B2E]"
+              className="lg:hidden rounded-lg p-2 hover:bg-[#F1ECF9] dark:hover:bg-[#212438]"
               aria-label="Buka menu navigasi"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="text-xs sm:text-sm text-[#6C7B7E] truncate dark:text-[#8B9A9D]">
+            <div className="text-xs sm:text-sm text-[#6C6B84] truncate dark:text-[#9190AB]">
               <span>BUMB Rental</span>
               <span className="mx-1.5">/</span>
-              <span className="font-semibold text-[#182326] dark:text-[#F2F0EA]">
+              <span className="font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
                 {sectionTitleMap[section]}
               </span>
             </div>
@@ -387,20 +387,20 @@ export function AdminWorkspace({
               }}
               className="hidden md:block relative w-64"
             >
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6C7B7E]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6C6B84] dark:text-[#9190AB]" />
               <input
                 type="text"
                 value={globalSearch}
                 onChange={(e) => setGlobalSearch(e.target.value)}
                 placeholder="Cari penyewaan, barang, pelanggan…"
-                className="h-9 w-full rounded-lg border border-[#E2DDD1] bg-[#F4F2EC] pl-9 pr-8 text-xs focus:outline-none focus:ring-2 focus:ring-[#356F70] dark:border-[#263539] dark:bg-[#1D2B2E]"
+                className="h-9 w-full rounded-lg border border-[#DCD6EC] bg-white/80 pl-9 pr-8 text-xs focus:outline-none focus:ring-2 focus:ring-[#4A497A] dark:border-[#2D3049] dark:bg-[#212438] dark:focus:ring-[#8E89E6]"
               />
               {globalSearch ? (
                 <button
                   type="button"
                   aria-label="Bersihkan pencarian"
                   onClick={() => setGlobalSearch('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6C7B7E] hover:text-[#182326] cursor-pointer dark:hover:text-[#F2F0EA]"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6C6B84] hover:text-[#1D1F30] cursor-pointer dark:text-[#9190AB] dark:hover:text-[#F4F2FA]"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -411,14 +411,14 @@ export function AdminWorkspace({
               type="button"
               onClick={toggleDarkMode}
               aria-label="Ubah tema"
-              className="rounded-lg border border-[#E2DDD1] p-2 hover:bg-[#EFECE3] cursor-pointer dark:border-[#263539] dark:hover:bg-[#1D2B2E]"
+              className="rounded-lg border border-[#DCD6EC] bg-white/70 p-2 hover:bg-[#F1ECF9] cursor-pointer dark:border-[#2D3049] dark:bg-[#181A2A] dark:hover:bg-[#212438]"
             >
               {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
 
-            <div className="hidden sm:flex items-center gap-2 rounded-lg border border-[#E2DDD1] px-3 py-1.5 text-xs dark:border-[#263539]">
+            <div className="hidden sm:flex items-center gap-2 rounded-lg border border-[#DCD6EC] bg-white/70 px-3 py-1.5 text-xs dark:border-[#2D3049] dark:bg-[#181A2A]">
               <span className="font-semibold">{appUser.fullName}</span>
-              <span className="text-[#6C7B7E] dark:text-[#8B9A9D]">· {appUser.role}</span>
+              <span className="text-[#6C6B84] dark:text-[#9190AB]">· {appUser.role}</span>
             </div>
 
             <Button variant="ghost" size="sm" onClick={logout} title="Keluar">

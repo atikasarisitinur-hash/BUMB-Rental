@@ -214,7 +214,7 @@ export function AdminBookingsView({
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
+            <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
               CRM / Detail Penyewaan
             </p>
             <h1 className="mt-1 font-display text-3xl font-semibold">
@@ -236,14 +236,14 @@ export function AdminBookingsView({
         </div>
 
         {/* Status Alert Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2DDD1] bg-white px-5 py-3.5 dark:border-[#263539] dark:bg-[#162124]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5DFF2] bg-white/95 px-5 py-3.5 dark:border-[#2D3049] dark:bg-[#181A2A]">
           <div className="flex items-center gap-3 text-sm">
             <span
               className={`inline-flex rounded-md border px-2.5 py-1 text-xs font-semibold ${st.classes}`}
             >
               {st.label}
             </span>
-            <span className="text-[#516063] dark:text-[#B8C3C5]">
+            <span className="text-[#4D4C66] dark:text-[#C2C0D6]">
               Diajukan pada {formatDateID(b.createdAt)}
             </span>
           </div>
@@ -295,21 +295,21 @@ export function AdminBookingsView({
         </div>
 
         {loadingDetail ? (
-          <p className="text-sm text-[#6C7B7E]">Memeriksa bentrok jadwal...</p>
+          <p className="text-sm text-[#6C6B84] dark:text-[#9190AB]">Memeriksa bentrok jadwal...</p>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Column 1: Pelanggan */}
-            <div className="lg:col-span-4 rounded-xl border border-[#E2DDD1] bg-white p-5 space-y-4 dark:border-[#263539] dark:bg-[#162124]">
-              <p className="text-xs font-semibold tracking-[0.12em] text-[#9B7542] uppercase dark:text-[#D8C6A2]">
+            <div className="lg:col-span-4 rounded-xl border border-[#E5DFF2] bg-white/95 p-5 space-y-4 dark:border-[#2D3049] dark:bg-[#181A2A]">
+              <p className="text-xs font-semibold tracking-[0.12em] text-[#7A639B] uppercase dark:text-[#DFBCEF]">
                 Pelanggan
               </p>
               <div className="space-y-2.5 text-sm">
                 <div>
-                  <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">Nama</p>
+                  <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">Nama</p>
                   <p className="font-semibold">{detail.customer?.fullName}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">WhatsApp</p>
+                  <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">WhatsApp</p>
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-mono-tabular">{detail.customer?.phone || '-'}</p>
                     {toWhatsAppUrl(
@@ -325,7 +325,7 @@ export function AdminBookingsView({
                         }
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs font-semibold text-[#1E5657] hover:underline dark:text-[#7BC0C2]"
+                        className="text-xs font-semibold text-[#4A497A] hover:underline dark:text-[#B9B4F4]"
                       >
                         Chat WhatsApp ↗
                       </a>
@@ -333,7 +333,7 @@ export function AdminBookingsView({
                   </div>
                 </div>
                 <div>
-                  <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
+                  <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
                     Organisasi / Keperluan
                   </p>
                   <p>
@@ -342,7 +342,7 @@ export function AdminBookingsView({
                   </p>
                 </div>
                 {b.customerNotes ? (
-                  <div className="rounded-lg bg-[#F4F2EC] p-3 text-xs dark:bg-[#1D2B2E]">
+                  <div className="rounded-lg bg-[#F6F2FC] p-3 text-xs dark:bg-[#212438]">
                     <span className="font-semibold">Catatan pelanggan: </span>
                     {b.customerNotes}
                   </div>
@@ -351,16 +351,16 @@ export function AdminBookingsView({
             </div>
 
             {/* Column 2: Item & Periode + Stock Verification */}
-            <div className="lg:col-span-4 rounded-xl border border-[#E2DDD1] bg-white p-5 space-y-4 dark:border-[#263539] dark:bg-[#162124]">
-              <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
+            <div className="lg:col-span-4 rounded-xl border border-[#E5DFF2] bg-white/95 p-5 space-y-4 dark:border-[#2D3049] dark:bg-[#181A2A]">
+              <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
                 Item &amp; Periode
               </p>
-              <div className="rounded-lg bg-[#F7F5EF] p-3.5 text-sm dark:bg-[#1C2A2D]">
-                <p className="text-xs text-[#667578] dark:text-[#8B9A9D]">Periode sewa</p>
+              <div className="rounded-lg bg-[#F8F5FC] p-3.5 text-sm dark:bg-[#212438]">
+                <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">Periode sewa</p>
                 <p className="font-semibold tabular-nums">
                   {formatDateID(b.startDate)} – {formatDateID(b.endDate)}
                 </p>
-                <p className="mt-1 font-mono-tabular text-xs font-semibold text-[#1E5657] dark:text-[#7BC0C2]">
+                <p className="mt-1 font-mono-tabular text-xs font-semibold text-[#4A497A] dark:text-[#B9B4F4]">
                   Estimasi: {formatIDR(b.estimatedTotal)} · Rencana:{' '}
                   {b.preferredPaymentPlan === 'COD'
                     ? 'COD Lokasi'
@@ -376,7 +376,7 @@ export function AdminBookingsView({
                     key={av.productId}
                     className={`rounded-lg border p-3 text-xs ${
                       av.isAvailable
-                        ? 'border-[#B6D7C9] bg-[#E3EFEA]/60 text-[#1E5643] dark:border-[#295948] dark:bg-[#163128]/60 dark:text-[#9FD8C0]'
+                        ? 'border-[#BBE2CE] bg-[#E6F6EE]/70 text-[#1D5C43] dark:border-[#2B5C49] dark:bg-[#173228]/70 dark:text-[#9BE0C2]'
                         : 'border-[#E4BEBE] bg-[#F7E5E5] text-[#8B2B2B] dark:border-[#693232] dark:bg-[#3A1C1C] dark:text-[#F0AAAA]'
                     }`}
                   >
@@ -397,9 +397,9 @@ export function AdminBookingsView({
             </div>
 
             {/* Column 3: Keputusan */}
-            <div className="lg:col-span-4 rounded-xl border border-[#E2DDD1] bg-white p-5 space-y-4 flex flex-col justify-between dark:border-[#263539] dark:bg-[#162124]">
+            <div className="lg:col-span-4 rounded-xl border border-[#E5DFF2] bg-white/95 p-5 space-y-4 flex flex-col justify-between dark:border-[#2D3049] dark:bg-[#181A2A]">
               <div className="space-y-4">
-                <p className="text-xs font-semibold tracking-[0.12em] text-[#9B7542] uppercase dark:text-[#D8C6A2]">
+                <p className="text-xs font-semibold tracking-[0.12em] text-[#7A639B] uppercase dark:text-[#DFBCEF]">
                   Keputusan Admin
                 </p>
 
@@ -407,7 +407,7 @@ export function AdminBookingsView({
                   className={`flex items-start gap-2 rounded-lg p-3 text-xs ${
                     hasConflict
                       ? 'bg-[#F7E5E5] text-[#8B2B2B] dark:bg-[#3A1C1C] dark:text-[#F0AAAA]'
-                      : 'bg-[#F5ECD8] text-[#6B4E1B] dark:bg-[#3A2E19] dark:text-[#EAD8B1]'
+                      : 'bg-[#FAF0F6] text-[#66457F] dark:bg-[#281E3B] dark:text-[#DFBCEF]'
                   }`}
                 >
                   <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
@@ -452,7 +452,7 @@ export function AdminBookingsView({
                 </div>
               ) : (
                 <div className="space-y-3 pt-2">
-                  <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
+                  <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
                     {b.status === 'APPROVED'
                       ? 'Penyewaan disetujui. Pelanggan dapat membayar DP/Lunas melalui Lacak & Bayar, lalu staf melakukan serah terima fisik di Rental aktif.'
                       : 'Keputusan telah dicatat untuk permintaan ini.'}
@@ -475,10 +475,10 @@ export function AdminBookingsView({
 
         {/* Linked Payment & Invoice Verification Panel */}
         {!loadingDetail && detail.linkedRental ? (
-          <div className="rounded-xl border border-[#E2DDD1] bg-white p-5 space-y-4 dark:border-[#263539] dark:bg-[#162124]">
+          <div className="rounded-xl border border-[#E5DFF2] bg-white/95 p-5 space-y-4 dark:border-[#2D3049] dark:bg-[#181A2A]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <CreditCard className="h-4 w-4 text-[#356F70] dark:text-[#7BC0C2]" />
+                <CreditCard className="h-4 w-4 text-[#4A497A] dark:text-[#B9B4F4]" />
                 <h2 className="text-sm font-semibold">
                   Tagihan &amp; Pembayaran Terkait ({detail.linkedRental.rentalCode})
                 </h2>
@@ -497,7 +497,7 @@ export function AdminBookingsView({
             </div>
 
             {detail.linkedPayments?.length ? (
-              <div className="divide-y divide-[#E2DDD1] rounded-lg border border-[#E2DDD1] dark:divide-[#263539] dark:border-[#263539]">
+              <div className="divide-y divide-[#E5DFF2] rounded-lg border border-[#E5DFF2] dark:divide-[#2D3049] dark:border-[#2D3049]">
                 {detail.linkedPayments.map((p: any) => (
                   <div
                     key={p.id}
@@ -505,7 +505,7 @@ export function AdminBookingsView({
                   >
                     <div>
                       <span className="font-mono-tabular font-semibold">{p.paymentCode}</span> ·{' '}
-                      <span className="font-semibold text-[#1E5657] dark:text-[#7BC0C2]">
+                      <span className="font-semibold text-[#4A497A] dark:text-[#B9B4F4]">
                         {p.paymentPlan === 'COD'
                           ? 'COD'
                           : p.paymentPlan === 'DP'
@@ -514,7 +514,7 @@ export function AdminBookingsView({
                       </span>{' '}
                       · {p.paymentMethod} · {formatDateID(p.paymentDate)}
                       {p.referenceNote ? (
-                        <p className="text-[#485659] dark:text-[#BCC7C9]">
+                        <p className="text-[#4D4C66] dark:text-[#C2C0D6]">
                           {p.referenceNote}
                         </p>
                       ) : null}
@@ -528,7 +528,7 @@ export function AdminBookingsView({
                               amount: p.amount,
                             })
                           }
-                          className="mt-1.5 inline-flex items-center gap-1.5 rounded-md border border-[#C6D6D3] bg-[#DCE8E6]/60 px-2.5 py-1 text-[11px] font-semibold text-[#1E5657] hover:bg-[#DCE8E6] cursor-pointer dark:border-[#2A4244] dark:bg-[#172B2D] dark:text-[#7BC0C2]"
+                          className="mt-1.5 inline-flex items-center gap-1.5 rounded-md border border-[#D5CCF0] bg-[#EFE8FB]/75 px-2.5 py-1 text-[11px] font-semibold text-[#4A497A] hover:bg-[#EFE8FB] cursor-pointer dark:border-[#3C4063] dark:bg-[#1F213B] dark:text-[#B9B4F4]"
                         >
                           <ImageIcon className="h-3.5 w-3.5" />
                           Lihat Bukti Foto
@@ -559,7 +559,7 @@ export function AdminBookingsView({
                             </Button>
                           </div>
                         ) : (
-                          <span className="rounded-md border border-[#D8C39E] bg-[#F5ECD8] px-2 py-0.5 font-semibold text-[#6B4E1B]">
+                          <span className="rounded-md border border-[#DFBCEF] bg-[#FAF0F6] px-2 py-0.5 font-semibold text-[#66457F] dark:border-[#4B3969] dark:bg-[#281E3B] dark:text-[#DFBCEF]">
                             Menunggu verifikasi Admin
                           </span>
                         )
@@ -567,8 +567,8 @@ export function AdminBookingsView({
                         <span
                           className={`rounded-md border px-2 py-0.5 font-semibold ${
                             p.status === 'VOIDED'
-                              ? 'border-[#E4BEBE] bg-[#F7E5E5] text-[#8B2B2B]'
-                              : 'border-[#B6D7C9] bg-[#E3EFEA] text-[#1E5643]'
+                              ? 'border-[#E4BEBE] bg-[#F7E5E5] text-[#8B2B2B] dark:border-[#693232] dark:bg-[#3A1C1C] dark:text-[#F0AAAA]'
+                              : 'border-[#BBE2CE] bg-[#E6F6EE] text-[#1D5C43] dark:border-[#2B5C49] dark:bg-[#173228] dark:text-[#9BE0C2]'
                           }`}
                         >
                           {p.status === 'RECORDED'
@@ -583,7 +583,7 @@ export function AdminBookingsView({
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
+              <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
                 Belum ada konfirmasi pembayaran dari pelanggan untuk transaksi ini.
               </p>
             )}
@@ -604,7 +604,7 @@ export function AdminBookingsView({
               </DialogTitle>
             </DialogHeader>
             {proofPreview ? (
-              <div className="mt-3 overflow-hidden rounded-lg border border-[#E2DDD1] bg-[#F7F5EF] p-2 dark:border-[#243438] dark:bg-[#121C1F]">
+              <div className="mt-3 overflow-hidden rounded-lg border border-[#E5DFF2] bg-[#F8F5FC] p-2 dark:border-[#2D3049] dark:bg-[#151726]">
                 <img
                   src={proofPreview.url}
                   alt={`Bukti pembayaran ${proofPreview.code}`}
@@ -629,7 +629,7 @@ export function AdminBookingsView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold tracking-[0.12em] text-[#356F70] uppercase dark:text-[#7BC0C2]">
+          <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
             CRM / Kotak Masuk Permintaan
           </p>
           <h1 className="mt-1 font-display text-3xl font-semibold">Pengajuan penyewaan masuk</h1>
@@ -638,7 +638,7 @@ export function AdminBookingsView({
 
       {/* Filters & Segmented Status Tabs */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E2DDD1] bg-white p-1 dark:border-[#263539] dark:bg-[#162124]">
+        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E5DFF2] bg-white/95 p-1 dark:border-[#2D3049] dark:bg-[#181A2A]">
           {[
             { key: 'ALL', label: 'Semua' },
             { key: 'PENDING', label: 'Menunggu' },
@@ -653,8 +653,8 @@ export function AdminBookingsView({
               onClick={() => setStatusFilter(tab.key)}
               className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 statusFilter === tab.key
-                  ? 'bg-[#356F70] text-white dark:bg-[#4A8E90]'
-                  : 'text-[#516063] hover:text-[#182326] dark:text-[#B8C3C5] dark:hover:text-[#F2F0EA]'
+                  ? 'bg-[#4A497A] text-white dark:bg-[#8E89E6] dark:text-[#11121D]'
+                  : 'text-[#4D4C66] hover:text-[#1D1F30] dark:text-[#C2C0D6] dark:hover:text-[#F4F2FA]'
               }`}
             >
               {tab.label}
@@ -663,7 +663,7 @@ export function AdminBookingsView({
         </div>
 
         <div className="relative w-full md:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C7B7E]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C6B84] dark:text-[#9190AB]" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -673,10 +673,10 @@ export function AdminBookingsView({
         </div>
       </div>
 
-      <div className="rounded-xl border border-[#E2DDD1] bg-white overflow-hidden dark:border-[#263539] dark:bg-[#162124]">
+      <div className="rounded-xl border border-[#E5DFF2] bg-white/95 overflow-hidden dark:border-[#2D3049] dark:bg-[#181A2A]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#E2DDD1] bg-[#F4F2EC]/60 text-xs font-semibold text-[#516063] dark:border-[#263539] dark:bg-[#1D2B2E] dark:text-[#B8C3C5]">
+            <thead className="border-b border-[#E5DFF2] bg-[#F6F2FC]/80 text-xs font-semibold text-[#4D4C66] dark:border-[#2D3049] dark:bg-[#212438] dark:text-[#C2C0D6]">
               <tr>
                 <th className="px-5 py-3">Kode</th>
                 <th className="px-5 py-3">Pelanggan</th>
@@ -687,16 +687,16 @@ export function AdminBookingsView({
                 <th className="px-5 py-3 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2DDD1] dark:divide-[#263539]">
+            <tbody className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-8 text-center text-xs text-[#6C7B7E]">
+                  <td colSpan={7} className="px-5 py-8 text-center text-xs text-[#6C6B84] dark:text-[#9190AB]">
                     Memuat pengajuan penyewaan...
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-8 text-center text-xs text-[#6C7B7E]">
+                  <td colSpan={7} className="px-5 py-8 text-center text-xs text-[#6C6B84] dark:text-[#9190AB]">
                     Tidak ada pengajuan penyewaan pada filter ini.
                   </td>
                 </tr>
@@ -706,14 +706,14 @@ export function AdminBookingsView({
                   return (
                     <tr
                       key={b.id}
-                      className="hover:bg-[#F4F2EC]/50 dark:hover:bg-[#1D2B2E]/60"
+                      className="hover:bg-[#F6F2FC]/60 dark:hover:bg-[#212438]/60"
                     >
                       <td className="px-5 py-3.5 font-mono-tabular font-semibold whitespace-nowrap">
                         {b.bookingCode}
                       </td>
                       <td className="px-5 py-3.5">
                         <p className="font-medium">{b.customer?.fullName}</p>
-                        <p className="text-xs text-[#6C7B7E] dark:text-[#8B9A9D]">
+                        <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
                           {b.customer?.phone ? (
                             <span className="font-mono-tabular">{b.customer.phone}</span>
                           ) : null}

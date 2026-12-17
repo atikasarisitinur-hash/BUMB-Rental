@@ -1,12 +1,12 @@
 {
-  "projectId": "intense-poetry-401dl",
-  "appId": "1:1078676626865:web:7bcf489dacceebe851f190",
-  "apiKey": "AIzaSyCc65HUs9kaTzjQxd4bD5YGE0pSsyNX6NI",
-  "authDomain": "intense-poetry-401dl.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-bumbrental-964ce8cb-4311-4097-8b14-78e24869d8b7",
-  "storageBucket": "intense-poetry-401dl.firebasestorage.app",
-  "messagingSenderId": "1078676626865",
+  "projectId": "gen-lang-client-0025553032",
+  "appId": "1:729718990923:web:98d1380c689669d4b085ce",
+  "apiKey": "AIzaSyBf3nQSfpn-N0wBP6oYerh_r2zmhR4kOPc",
+  "authDomain": "gen-lang-client-0025553032.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-remixbumbrental-e928d089-f80e-40e5-be6d-41ce8235af9c",
+  "storageBucket": "gen-lang-client-0025553032.firebasestorage.app",
+  "messagingSenderId": "729718990923",
   "measurementId": "",
-  "oAuthClientId": "1078676626865-gktousoaoa23nmacfufgphhntbqrk1k3.apps.googleusercontent.com",
+  "oAuthClientId": "729718990923-den2rl4kfbepq7n0t8adhd2eakrajidq.apps.googleusercontent.com",
   "recaptchaSiteKey": ""
 }
