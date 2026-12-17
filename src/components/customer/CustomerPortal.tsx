@@ -32,9 +32,7 @@ import {
   Search,
   Share2,
   ShieldCheck,
-  Shirt,
   ShoppingBag,
-  Star,
   Sun,
   Trash2,
   Upload,
@@ -1301,28 +1299,28 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F5EF] text-[#131F22] dark:bg-[#0E1618] dark:text-[#F2F0EA]">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#FDF2F7] via-[#F4F6FD] to-[#EFFBF4] text-[#1D1F30] dark:bg-none dark:bg-[#0E1618] dark:text-[#F2F0EA]">
       {/* TOP BAR CONTRACT: 3 clean zones separated by gap-8 */}
-      <header className="sticky top-0 z-40 border-b border-[#E2DDD1] bg-[#F7F5EF]/95 backdrop-blur-sm dark:border-[#243438] dark:bg-[#0E1618]/95">
+      <header className="sticky top-0 z-40 border-b border-[#E5DDF1] bg-[#FAF7FD]/90 backdrop-blur-md dark:border-[#243438] dark:bg-[#0E1618]/95">
         <div className="flex h-16 w-full items-center justify-between gap-8 px-4 sm:px-6 lg:px-8 xl:px-10">
           {/* Zone 1: Single-line brand wordmark */}
           <button
             type="button"
             onClick={() => setView('HOME')}
-            className="font-display text-xl font-bold tracking-[0.04em] text-[#131F22] whitespace-nowrap shrink-0 cursor-pointer dark:text-[#F2F0EA]"
+            className="font-display text-xl font-bold tracking-[0.04em] text-[#1D1F30] whitespace-nowrap shrink-0 cursor-pointer dark:text-[#F2F0EA]"
           >
             BUMB RENTAL
           </button>
 
           {/* Zone 2: 5 single-line nav links */}
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#485659] dark:text-[#BCC7C9]">
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#4D4C66] dark:text-[#BCC7C9]">
             <button
               type="button"
               onClick={() => setView('HOME')}
               className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 view === 'HOME'
-                  ? 'text-[#1E5657] font-semibold dark:text-[#7BC0C2]'
-                  : 'hover:text-[#131F22] dark:hover:text-[#F2F0EA]'
+                  ? 'text-[#4A497A] font-semibold dark:text-[#7BC0C2]'
+                  : 'hover:text-[#1D1F30] dark:hover:text-[#F2F0EA]'
               }`}
             >
               Beranda
@@ -1330,7 +1328,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
             <button
               type="button"
               onClick={() => scrollToSection('katalog-section')}
-              className="hover:text-[#131F22] dark:hover:text-[#F2F0EA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="hover:text-[#1D1F30] dark:hover:text-[#F2F0EA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Katalog
             </button>
@@ -1342,8 +1340,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               }}
               className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 view === 'HISTORY'
-                  ? 'text-[#1E5657] font-semibold dark:text-[#7BC0C2]'
-                  : 'hover:text-[#131F22] dark:hover:text-[#F2F0EA]'
+                  ? 'text-[#4A497A] font-semibold dark:text-[#7BC0C2]'
+                  : 'hover:text-[#1D1F30] dark:hover:text-[#F2F0EA]'
               }`}
             >
               Riwayat Sewa
@@ -1356,8 +1354,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               }}
               className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 view === 'TRACKER'
-                  ? 'text-[#1E5657] font-semibold dark:text-[#7BC0C2]'
-                  : 'hover:text-[#131F22] dark:hover:text-[#F2F0EA]'
+                  ? 'text-[#4A497A] font-semibold dark:text-[#7BC0C2]'
+                  : 'hover:text-[#1D1F30] dark:hover:text-[#F2F0EA]'
               }`}
             >
               Lacak &amp; Bayar
@@ -1370,8 +1368,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               }}
               className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 view === 'SOP'
-                  ? 'text-[#1E5657] font-semibold dark:text-[#7BC0C2]'
-                  : 'hover:text-[#131F22] dark:hover:text-[#F2F0EA]'
+                  ? 'text-[#4A497A] font-semibold dark:text-[#7BC0C2]'
+                  : 'hover:text-[#1D1F30] dark:hover:text-[#F2F0EA]'
               }`}
             >
               SOP
@@ -1404,13 +1402,13 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
       </header>
 
       {/* Secondary Compact Utility Ribbon */}
-      <div className="border-b border-[#E2DDD1] bg-[#EFECE4]/75 dark:border-[#243438] dark:bg-[#131F22]">
-        <div className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs text-[#485659] sm:px-6 lg:px-8 xl:px-10 dark:text-[#BCC7C9]">
+      <div className="border-b border-[#E5DDF1] bg-[#F2EEFA]/75 dark:border-[#243438] dark:bg-[#131F22]">
+        <div className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs text-[#4D4C66] sm:px-6 lg:px-8 xl:px-10 dark:text-[#BCC7C9]">
           <div className="flex items-center gap-3 overflow-x-auto">
             <button
               type="button"
               onClick={() => setCartDrawerOpen(true)}
-              className="inline-flex items-center gap-1.5 font-medium text-[#1E5657] hover:underline whitespace-nowrap shrink-0 cursor-pointer dark:text-[#7BC0C2]"
+              className="inline-flex items-center gap-1.5 font-medium text-[#4A497A] hover:underline whitespace-nowrap shrink-0 cursor-pointer dark:text-[#7BC0C2]"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
               Keranjang Sewa ({cart.reduce((a, b) => a + b.quantity, 0)})
@@ -1487,193 +1485,85 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
       <main className="flex-1">
         {view === 'HOME' && (
           <div className="w-full px-4 py-6 sm:px-6 lg:px-8 xl:px-10 space-y-8">
-            {/* STATEMENT HERO BANNER */}
-            <section className="relative overflow-hidden rounded-2xl border border-[#E4D5C9] bg-[#F3EAE2] shadow-xs dark:border-[#3A2E29]">
-              {/* Desktop Full-Bleed Visual Layer (cropped cleanly below baked-in top nav) */}
+            {/* STATEMENT HERO BANNER (Default Studio Image + Pastel Iridescent Vibes) */}
+            <section className="relative overflow-hidden rounded-xl border border-[#DFD8EE] bg-gradient-to-br from-[#FCECF4] via-[#ECF2FE] to-[#EEFBF3] shadow-xs dark:border-[#2A4244] dark:from-[#172B2D] dark:via-[#152427] dark:to-[#1C2A2D]">
               <img
-                src="/assets/aistudio/BUMB_Rental__Theatre_Costume_Collection_811566e2.png"
-                alt="BUMB Rental — Model mengenakan Kebaya Merah Muda dan Jaket Denim koleksi Teater BUIH FEB UNDIP"
+                src="/assets/aistudio/Untitled_Design_4f0068ce.png"
+                alt=""
+                aria-hidden="true"
                 referrerPolicy="no-referrer"
-                className="pointer-events-none hidden lg:block select-none absolute right-0 bottom-0 h-[115.5%] w-full object-cover object-bottom"
+                className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover opacity-95 dark:hidden"
               />
 
-              {/* Seamless Left Cream-Blush Editorial Mask covering baked-in left text */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none hidden lg:block absolute inset-y-0 left-0 w-[48%] bg-gradient-to-r from-[#F3EAE2] from-72% via-[#F3EAE2]/90 via-86% to-transparent"
-              />
+              <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-stretch">
+                <div className="lg:col-span-7 flex flex-col justify-center p-6 sm:p-8 lg:p-10">
+                  <p className="text-xs font-semibold tracking-[0.14em] text-[#5B4F82] uppercase dark:text-[#89CBCB]">
+                    BUMB RENTAL &middot; SEMARANG
+                  </p>
+                  <h1 className="mt-2 font-display text-3xl sm:text-4xl lg:text-[44px] font-semibold leading-[1.08] text-[#1D1F30] text-balance dark:text-[#F2F0EA]">
+                    Sewa busana &amp; perlengkapan acara dengan praktis.
+                  </h1>
+                  <p className="mt-2.5 max-w-2xl text-sm sm:text-base text-[#46455E] dark:text-[#BCC7C9]">
+                    Kostum, pakaian formal &amp; kasual, properti, lighting, dan geber siap pakai
+                    untuk berbagai acara.
+                  </p>
 
-              {/* Subtle Bottom-Left Sage Silk Ribbon & Sparkle Vector Accent */}
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 280 150"
-                className="pointer-events-none hidden lg:block absolute bottom-0 left-0 h-36 w-64 opacity-85"
-                fill="none"
-              >
-                <path
-                  d="M-10 38 C55 62, 118 98, 225 150 L-10 150 Z"
-                  fill="#9CBAB6"
-                  fillOpacity="0.65"
-                />
-                <path
-                  d="M-10 66 C48 92, 110 120, 175 150 L-10 150 Z"
-                  fill="#87A9A4"
-                  fillOpacity="0.5"
-                />
-                <path
-                  d="M12 110 C55 96, 84 114, 108 142"
-                  stroke="#C98D8F"
-                  strokeWidth="1.2"
-                  strokeOpacity="0.7"
-                />
-                <path
-                  d="M36 96 L39 107 L50 110 L39 113 L36 124 L33 113 L22 110 L33 107 Z"
-                  fill="#C98D8F"
-                  fillOpacity="0.85"
-                />
-              </svg>
-
-              {/* Main Interactive Layer */}
-              <div className="relative z-10 flex flex-col justify-between lg:min-h-[500px] lg:h-[clamp(490px,48vw,650px)]">
-                <div className="flex-1 flex flex-col justify-center p-6 sm:p-8 lg:px-12 lg:py-10">
-                  <div className="max-w-lg lg:max-w-[43%] space-y-4">
-                    <div className="flex items-center gap-3">
-                      <p className="text-[11px] font-semibold tracking-[0.22em] text-[#3A2318] uppercase">
-                        RENT &middot; CREATE &middot; PERFORM
-                      </p>
-                      <span className="h-px w-14 bg-[#7B5D4E]/60" aria-hidden="true" />
+                  {/* Search & CTA */}
+                  <div className="mt-5 flex flex-col sm:flex-row gap-3 max-w-2xl">
+                    <div className="relative flex-1">
+                      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C6B84]" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Cari kostum, busana, properti, lighting..."
+                        className="h-11 w-full rounded-lg border border-[#DCD6EC] bg-white/85 pl-10 pr-4 text-sm text-[#1D1F30] placeholder:text-[#6C6B84] backdrop-blur-xs focus:outline-none focus:ring-2 focus:ring-[#4A497A] dark:border-[#324D4F] dark:bg-[#121D1F] dark:text-[#F2F0EA]"
+                      />
                     </div>
+                    <Button
+                      size="lg"
+                      onClick={() =>
+                        document
+                          .getElementById('katalog-section')
+                          ?.scrollIntoView({ behavior: 'smooth' })
+                      }
+                    >
+                      Pilih Perlengkapan
+                    </Button>
+                  </div>
 
-                    <div className="relative inline-block">
-                      <h1 className="font-display text-5xl sm:text-6xl xl:text-[72px] font-bold tracking-[0.02em] leading-[0.88] text-[#3A2318]">
-                        BUMB
-                      </h1>
-                      <span className="block font-display italic font-medium text-5xl sm:text-6xl xl:text-[68px] leading-[0.9] text-[#C98D8F] pl-8 sm:pl-12">
-                        Rental
-                      </span>
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 80 80"
-                        className="pointer-events-none absolute -top-3 -right-9 h-16 w-16 text-[#3A2318]"
-                        fill="none"
-                      >
-                        <path
-                          d="M14 68 C46 58, 60 36, 56 18"
-                          stroke="currentColor"
-                          strokeWidth="1.2"
-                          strokeOpacity="0.65"
-                        />
-                        <path
-                          d="M56 6 L59.5 16.5 L70 20 L59.5 23.5 L56 34 L52.5 23.5 L42 20 L52.5 16.5 Z"
-                          fill="currentColor"
-                        />
-                      </svg>
-                    </div>
-
-                    <p className="max-w-md text-sm sm:text-[15px] leading-relaxed text-[#4E382D]">
-                      Sewa kostum, busana, dan perlengkapan untuk setiap pertunjukan dan kegiatan
-                      kreatifmu.
-                    </p>
-
-                    {/* Primary CTA + Quick Search */}
-                    <div className="pt-1 flex flex-col sm:flex-row sm:items-center gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          document
-                            .getElementById('katalog-section')
-                            ?.scrollIntoView({ behavior: 'smooth' })
-                        }
-                        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#3A2318] px-6 text-sm font-semibold text-[#F7F1EB] shadow-xs transition-colors hover:bg-[#4F3122] cursor-pointer"
-                      >
-                        <span>Jelajahi Koleksi</span>
-                        <ArrowRight className="h-4 w-4" />
-                      </button>
-
-                      <div className="relative flex-1 min-w-[200px]">
-                        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7A6154]" />
-                        <input
-                          type="text"
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          placeholder="Cari kostum, kebaya, denim..."
-                          className="h-11 w-full rounded-full border border-[#DECFC4] bg-white/90 pl-9 pr-4 text-xs text-[#3A2318] placeholder:text-[#866E60] focus:outline-none focus:ring-2 focus:ring-[#3A2318]/40"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium text-[#5A4236]">
-                      <span className="tabular-nums">
-                        <strong className="font-semibold text-[#3A2318]">{products.length}+</strong>{' '}
-                        koleksi siap sewa
-                      </span>
-                      <span aria-hidden="true">&middot;</span>
-                      <span>DP {policy?.minDpPercent ?? 50}%, Lunas, atau COD</span>
-                      <span aria-hidden="true">&middot;</span>
-                      <button
-                        type="button"
-                        onClick={() => setView('HISTORY')}
-                        className="font-semibold text-[#3A2318] underline decoration-[#C98D8F] underline-offset-4 hover:text-[#7D4648] cursor-pointer"
-                      >
-                        Riwayat sewa &rarr;
-                      </button>
-                    </div>
+                  {/* Quick shortcut actions for users */}
+                  <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-[#4D4C66] dark:text-[#BCC7C9]">
+                    <span className="tabular-nums">
+                      <strong className="font-semibold text-[#1D1F30] dark:text-[#F2F0EA]">
+                        {products.length}+
+                      </strong>{' '}
+                      koleksi siap sewa
+                    </span>
+                    <span aria-hidden="true">&middot;</span>
+                    <span>DP {policy?.minDpPercent ?? 50}%, Lunas, atau COD</span>
+                    <span aria-hidden="true">&middot;</span>
+                    <button
+                      type="button"
+                      onClick={() => setView('HISTORY')}
+                      className="font-semibold text-[#4A497A] hover:underline cursor-pointer dark:text-[#7BC0C2]"
+                    >
+                      Riwayat sewa &rarr;
+                    </button>
                   </div>
                 </div>
 
-                {/* Desktop Bottom Trust Pill + Teater BUIH Attribution */}
-                <div className="hidden lg:flex items-center justify-center relative px-10 pb-4">
-                  <div className="inline-flex min-w-[520px] items-center justify-center gap-6 rounded-full border border-[#DFD2C7] bg-[#EFE7DF] px-7 py-2.5 text-xs font-medium text-[#3A2318] shadow-xs">
-                    <span className="inline-flex items-center gap-2">
-                      <Shirt className="h-4 w-4 text-[#4E382D]" />
-                      Koleksi Lengkap
-                    </span>
-                    <span className="h-3.5 w-px bg-[#CBB9AC]" aria-hidden="true" />
-                    <span className="inline-flex items-center gap-2">
-                      <ShieldCheck className="h-4 w-4 text-[#4E382D]" />
-                      Proses Mudah
-                    </span>
-                    <span className="h-3.5 w-px bg-[#CBB9AC]" aria-hidden="true" />
-                    <span className="inline-flex items-center gap-2">
-                      <Star className="h-4 w-4 text-[#4E382D]" />
-                      Kualitas Terbaik
-                    </span>
-                  </div>
-
-                  <div className="absolute right-6 bottom-3 rounded-lg bg-[#EEDFD3] px-4 py-2 text-right text-[11px] leading-snug text-[#3A2318]">
-                    <p className="font-medium">Dari Teater BUIH FEB UNDIP</p>
-                    <p className="font-medium inline-flex items-center gap-1.5">
-                      <span>untuk Kamu</span>
-                      <span className="inline-block h-0.5 w-8 rounded-full bg-[#C98D8F]" aria-hidden="true" />
+                <div className="lg:col-span-5 relative min-h-[220px] lg:min-h-full border-t lg:border-t-0 lg:border-l border-[#DFD8EE] dark:border-[#2A4244]">
+                  <img
+                    src="/src/assets/images/hero_bumb_studio_1797150484756.jpg"
+                    alt="Koleksi Kostum, Busana, dan Properti Studio BUMB Rental"
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover lg:absolute lg:inset-0"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1D1F30]/85 via-[#1D1F30]/35 to-transparent p-4 text-white">
+                    <p className="text-xs font-medium">
+                      Bersih, terawat, dan diperiksa sebelum serah terima.
                     </p>
-                  </div>
-                </div>
-
-                {/* Mobile Cropped Showcase of the Real Models */}
-                <div className="lg:hidden">
-                  <div className="relative aspect-[4/3] w-full overflow-hidden border-t border-[#E4D5C9] bg-[#F3EAE2]">
-                    <img
-                      src="/assets/aistudio/BUMB_Rental__Theatre_Costume_Collection_811566e2.png"
-                      alt="Model BUMB Rental mengenakan Kebaya Merah Muda dan Jaket Denim"
-                      referrerPolicy="no-referrer"
-                      className="absolute right-[-2%] top-[-20%] h-[138%] w-[168%] max-w-none object-cover"
-                    />
-                    <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-center gap-3 rounded-full border border-[#DFD2C7] bg-[#EFE7DF]/95 px-4 py-2 text-[11px] font-medium text-[#3A2318] shadow-xs backdrop-blur-md">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Shirt className="h-3.5 w-3.5" />
-                        Koleksi Lengkap
-                      </span>
-                      <span aria-hidden="true">&middot;</span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <ShieldCheck className="h-3.5 w-3.5" />
-                        Proses Mudah
-                      </span>
-                      <span aria-hidden="true">&middot;</span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <Star className="h-3.5 w-3.5" />
-                        Kualitas Terbaik
-                      </span>
-                    </div>
                   </div>
                 </div>
               </div>
@@ -1701,12 +1591,12 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               ].map((item) => (
                 <div
                   key={item.kicker}
-                  className="rounded-xl border border-[#E2DDD1] bg-white px-4 py-3 dark:border-[#243438] dark:bg-[#152124]"
+                  className="rounded-xl border border-[#E5DFF2] bg-white/85 px-4 py-3 backdrop-blur-xs dark:border-[#243438] dark:bg-[#152124]"
                 >
-                  <p className="font-mono-tabular text-[10px] font-bold tracking-[0.12em] text-[#A87B3E] dark:text-[#D8C39E]">
+                  <p className="font-mono-tabular text-[10px] font-bold tracking-[0.12em] text-[#7A639B] dark:text-[#D8C39E]">
                     {item.kicker}
                   </p>
-                  <h2 className="mt-0.5 text-xs sm:text-sm font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                  <h2 className="mt-0.5 text-xs sm:text-sm font-semibold text-[#1D1F30] dark:text-[#F2F0EA]">
                     {item.title}
                   </h2>
                 </div>
@@ -1717,7 +1607,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
             <section id="katalog-section" className="space-y-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
                 <div>
-                  <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#131F22] dark:text-[#F2F0EA]">
+                  <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1F30] dark:text-[#F2F0EA]">
                     Katalog Perlengkapan
                   </h2>
                 </div>
@@ -1726,13 +1616,13 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                 <div className="flex flex-col gap-2.5">
                   <div className="flex flex-wrap items-center justify-end gap-2">
                     <div className="relative w-full sm:w-64">
-                      <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667578]" />
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6C6B84]" />
                       <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Filter cepat nama / SKU..."
-                        className="h-9 w-full rounded-lg border border-[#E2DDD1] bg-white pl-9 pr-3 text-xs text-[#131F22] focus:outline-none focus:ring-2 focus:ring-[#1E5657] dark:border-[#243438] dark:bg-[#152124] dark:text-[#F2F0EA]"
+                        className="h-9 w-full rounded-lg border border-[#E5DFF2] bg-white/90 pl-9 pr-3 text-xs text-[#1D1F30] focus:outline-none focus:ring-2 focus:ring-[#4A497A] dark:border-[#243438] dark:bg-[#152124] dark:text-[#F2F0EA]"
                       />
                     </div>
                     <select
@@ -1743,7 +1633,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                           e.target.value as 'default' | 'price-asc' | 'price-desc' | 'stock-desc'
                         )
                       }
-                      className="h-9 rounded-lg border border-[#E2DDD1] bg-white px-3 text-xs font-medium text-[#131F22] focus:outline-none focus:ring-2 focus:ring-[#1E5657] dark:border-[#243438] dark:bg-[#152124] dark:text-[#F2F0EA]"
+                      className="h-9 rounded-lg border border-[#E5DFF2] bg-white/90 px-3 text-xs font-medium text-[#1D1F30] focus:outline-none focus:ring-2 focus:ring-[#4A497A] dark:border-[#243438] dark:bg-[#152124] dark:text-[#F2F0EA]"
                     >
                       <option value="default">Urutan: Rekomendasi</option>
                       <option value="price-asc">Harga: Terendah</option>
@@ -1755,8 +1645,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                       onClick={() => setOnlyAvailable((prev) => !prev)}
                       className={`h-9 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                         onlyAvailable
-                          ? 'border-[#1E5657] bg-[#DCE8E6] text-[#1E5657] dark:border-[#4BA0A2] dark:bg-[#172B2D] dark:text-[#7BC0C2]'
-                          : 'border-[#E2DDD1] bg-white text-[#485659] hover:text-[#131F22] dark:border-[#243438] dark:bg-[#152124] dark:text-[#BCC7C9]'
+                          ? 'border-[#4A497A] bg-[#EFE8FB] text-[#4A497A] dark:border-[#4BA0A2] dark:bg-[#172B2D] dark:text-[#7BC0C2]'
+                          : 'border-[#E5DFF2] bg-white/90 text-[#4D4C66] hover:text-[#1D1F30] dark:border-[#243438] dark:bg-[#152124] dark:text-[#BCC7C9]'
                       }`}
                     >
                       {onlyAvailable ? '✓ Hanya Tersedia' : 'Hanya Tersedia'}
@@ -1766,8 +1656,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                       onClick={() => setOnlyFavorites((prev) => !prev)}
                       className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                         onlyFavorites
-                          ? 'border-[#A87B3E] bg-[#F5ECD8] text-[#6B4E1B] dark:border-[#C79B5B] dark:bg-[#3A2E19] dark:text-[#EAD8B1]'
-                          : 'border-[#E2DDD1] bg-white text-[#485659] hover:text-[#131F22] dark:border-[#243438] dark:bg-[#152124] dark:text-[#BCC7C9]'
+                          ? 'border-[#C98D9F] bg-[#FCEAF1] text-[#843B54] dark:border-[#C79B5B] dark:bg-[#3A2E19] dark:text-[#EAD8B1]'
+                          : 'border-[#E5DFF2] bg-white/90 text-[#4D4C66] hover:text-[#1D1F30] dark:border-[#243438] dark:bg-[#152124] dark:text-[#BCC7C9]'
                       }`}
                     >
                       <Heart
@@ -1777,14 +1667,14 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E2DDD1] bg-white p-1 dark:border-[#243438] dark:bg-[#152124]">
+                  <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E5DFF2] bg-white/90 p-1 dark:border-[#243438] dark:bg-[#152124]">
                     <button
                       type="button"
                       onClick={() => setActiveCategorySlug('semua')}
                       className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         activeCategorySlug === 'semua'
-                          ? 'bg-[#1E5657] text-white dark:bg-[#4BA0A2] dark:text-[#0E1618]'
-                          : 'text-[#485659] hover:text-[#131F22] dark:text-[#BCC7C9] dark:hover:text-[#F2F0EA]'
+                          ? 'bg-[#4A497A] text-white dark:bg-[#4BA0A2] dark:text-[#0E1618]'
+                          : 'text-[#4D4C66] hover:text-[#1D1F30] dark:text-[#BCC7C9] dark:hover:text-[#F2F0EA]'
                       }`}
                     >
                       Semua
@@ -1796,8 +1686,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                         onClick={() => setActiveCategorySlug(cat.slug)}
                         className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           activeCategorySlug === cat.slug
-                            ? 'bg-[#1E5657] text-white dark:bg-[#4BA0A2] dark:text-[#0E1618]'
-                            : 'text-[#485659] hover:text-[#131F22] dark:text-[#BCC7C9] dark:hover:text-[#F2F0EA]'
+                            ? 'bg-[#4A497A] text-white dark:bg-[#4BA0A2] dark:text-[#0E1618]'
+                            : 'text-[#4D4C66] hover:text-[#1D1F30] dark:text-[#BCC7C9] dark:hover:text-[#F2F0EA]'
                         }`}
                       >
                         {cat.name}
@@ -1808,9 +1698,9 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               </div>
 
               {/* Compact Event Date Range Live Stock Checker */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2DDD1] bg-white px-4 py-2.5 text-xs dark:border-[#243438] dark:bg-[#152124]">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5DFF2] bg-white/90 px-4 py-2.5 text-xs dark:border-[#243438] dark:bg-[#152124]">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#1E5657] dark:text-[#7BC0C2]">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#4A497A] dark:text-[#7BC0C2]">
                     <Calendar className="h-3.5 w-3.5" />
                     Cek Stok per Tanggal Acara:
                   </span>
@@ -1824,16 +1714,16 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                         setStartDate(nextStart);
                         if (endDate < nextStart) setEndDate(nextStart);
                       }}
-                      className="h-8 rounded-md border border-[#D8D3C7] bg-[#F7F5EF] px-2 text-xs font-medium text-[#131F22] dark:border-[#2C3C40] dark:bg-[#1C2A2D] dark:text-[#F2F0EA]"
+                      className="h-8 rounded-md border border-[#DFD8EE] bg-[#F8F5FC] px-2 text-xs font-medium text-[#1D1F30] dark:border-[#2C3C40] dark:bg-[#1C2A2D] dark:text-[#F2F0EA]"
                     />
-                    <span className="text-[#667578]">s/d</span>
+                    <span className="text-[#6C6B84]">s/d</span>
                     <input
                       type="date"
                       aria-label="Tanggal selesai acara"
                       value={endDate}
                       min={startDate}
                       onChange={(e) => setEndDate(e.target.value)}
-                      className="h-8 rounded-md border border-[#D8D3C7] bg-[#F7F5EF] px-2 text-xs font-medium text-[#131F22] dark:border-[#2C3C40] dark:bg-[#1C2A2D] dark:text-[#F2F0EA]"
+                      className="h-8 rounded-md border border-[#DFD8EE] bg-[#F8F5FC] px-2 text-xs font-medium text-[#1D1F30] dark:border-[#2C3C40] dark:bg-[#1C2A2D] dark:text-[#F2F0EA]"
                     />
                   </div>
                 </div>
@@ -1920,7 +1810,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                     return (
                       <article
                         key={product.id}
-                        className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#E2DDD1] bg-white transition-all duration-150 hover:border-[#1E5657]/55 hover:shadow-sm dark:border-[#243438] dark:bg-[#152124] dark:hover:border-[#4BA0A2]/60"
+                        className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#E5DFF2] bg-white/95 transition-all duration-150 hover:border-[#4A497A]/55 hover:shadow-sm dark:border-[#243438] dark:bg-[#152124] dark:hover:border-[#4BA0A2]/60"
                       >
                         <div>
                           <div className="relative">

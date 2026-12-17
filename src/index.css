@@ -3,20 +3,20 @@
 
 @layer base {
   :root {
-    --bg-canvas: #F7F5EF;
+    --bg-canvas: #F9F6FC;
     --bg-surface: #FFFFFF;
-    --bg-surface-muted: #EFECE4;
-    --bg-hero-tint: #DCE8E6;
-    --ink-primary: #131F22;
-    --ink-secondary: #485659;
-    --ink-muted: #667578;
-    --action-primary: #1E5657;
-    --action-primary-hover: #29696A;
-    --sand-accent: #D8C39E;
-    --brass-accent: #A87B3E;
-    --sidebar-bg: #131F22;
-    --sidebar-surface: #1B2B2F;
-    --border-subtle: #E2DDD1;
+    --bg-surface-muted: #F1ECF9;
+    --bg-hero-tint: #EFE8FB;
+    --ink-primary: #1D1F30;
+    --ink-secondary: #4D4C66;
+    --ink-muted: #6C6B84;
+    --action-primary: #4A497A;
+    --action-primary-hover: #5C5B94;
+    --sand-accent: #E7D2EA;
+    --brass-accent: #82629C;
+    --sidebar-bg: #181A28;
+    --sidebar-surface: #222538;
+    --border-subtle: #E5DFF2;
   }
 
   .dark {
