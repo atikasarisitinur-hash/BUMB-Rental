@@ -305,7 +305,10 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
   // Tutorial Sewa & FAQ state
   const [activeTutorialStep, setActiveTutorialStep] = React.useState(0);
   const [faqCategory, setFaqCategory] = React.useState<'semua' | 'sewa' | 'pembayaran' | 'aturan'>('semua');
-  const [openFaqId, setOpenFaqId] = React.useState<string | null>('faq-1');
+  const [openFaqId, setOpenFaqId] = React.useState<string | null>(null);
+  const [showDateChecker, setShowDateChecker] = React.useState(false);
+  const [expandedBundleId, setExpandedBundleId] = React.useState<string | null>(null);
+  const [openSopRuleId, setOpenSopRuleId] = React.useState<string | null>(null);
 
   // Confirmation state
   const [confirmedBooking, setConfirmedBooking] = React.useState<{
@@ -1445,25 +1448,25 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#FDF2F7] via-[#F4F6FD] to-[#EFFBF4] text-[#1D1F30] dark:bg-none dark:bg-[#11121D] dark:text-[#F4F2FA]">
       {/* TOP BAR CONTRACT: 3 clean zones separated by gap-8 */}
       <header className="sticky top-0 z-40 border-b border-[#E5DDF1] bg-[#FAF7FD]/90 backdrop-blur-md dark:border-[#2D3049] dark:bg-[#11121D]/95">
-        <div className="flex h-16 w-full items-center justify-between gap-8 px-4 sm:px-6 lg:px-8 xl:px-10">
+        <div className="flex h-[68px] w-full items-center justify-between gap-8 px-4 sm:px-6 lg:px-10 xl:px-12">
           {/* Zone 1: Single-line brand wordmark */}
           <button
             type="button"
             onClick={() => setView('HOME')}
-            className="font-display text-xl font-bold tracking-[0.04em] text-[#1D1F30] whitespace-nowrap shrink-0 cursor-pointer dark:text-[#F4F2FA]"
+            className="font-display text-[22px] font-bold tracking-[0.06em] text-[#1D1F30] whitespace-nowrap shrink-0 cursor-pointer dark:text-[#F4F2FA]"
           >
             BUMB RENTAL
           </button>
 
           {/* Zone 2: 5 single-line nav links */}
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#4D4C66] dark:text-[#C2C0D6]">
+          <nav className="hidden md:flex items-center gap-7 text-[13px] tracking-[0.01em] text-[#4D4C66] dark:text-[#C2C0D6]">
             <button
               type="button"
               onClick={() => setView('HOME')}
-              className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`py-1 border-b transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 view === 'HOME'
-                  ? 'text-[#4A497A] font-semibold dark:text-[#B9B4F4]'
-                  : 'hover:text-[#1D1F30] dark:hover:text-[#F4F2FA]'
+                  ? 'border-[#4A497A] text-[#1D1F30] font-semibold dark:border-[#8E89E6] dark:text-[#F4F2FA]'
+                  : 'border-transparent font-medium hover:text-[#1D1F30] dark:hover:text-[#F4F2FA]'
               }`}
             >
               Beranda
@@ -1471,7 +1474,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
             <button
               type="button"
               onClick={() => scrollToSection('katalog-section')}
-              className="hover:text-[#1D1F30] dark:hover:text-[#F4F2FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="py-1 border-b border-transparent font-medium hover:text-[#1D1F30] dark:hover:text-[#F4F2FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Katalog
             </button>
@@ -1481,13 +1484,13 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                 setView('HISTORY');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`py-1 border-b transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 view === 'HISTORY'
-                  ? 'text-[#4A497A] font-semibold dark:text-[#B9B4F4]'
-                  : 'hover:text-[#1D1F30] dark:hover:text-[#F4F2FA]'
+                  ? 'border-[#4A497A] text-[#1D1F30] font-semibold dark:border-[#8E89E6] dark:text-[#F4F2FA]'
+                  : 'border-transparent font-medium hover:text-[#1D1F30] dark:hover:text-[#F4F2FA]'
               }`}
             >
-              Riwayat Sewa
+              Riwayat
             </button>
             <button
               type="button"
@@ -1495,10 +1498,10 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                 setView('TRACKER');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`py-1 border-b transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 view === 'TRACKER'
-                  ? 'text-[#4A497A] font-semibold dark:text-[#B9B4F4]'
-                  : 'hover:text-[#1D1F30] dark:hover:text-[#F4F2FA]'
+                  ? 'border-[#4A497A] text-[#1D1F30] font-semibold dark:border-[#8E89E6] dark:text-[#F4F2FA]'
+                  : 'border-transparent font-medium hover:text-[#1D1F30] dark:hover:text-[#F4F2FA]'
               }`}
             >
               Lacak &amp; Bayar
@@ -1509,10 +1512,10 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                 setView('SOP');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`py-1 border-b transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 view === 'SOP'
-                  ? 'text-[#4A497A] font-semibold dark:text-[#B9B4F4]'
-                  : 'hover:text-[#1D1F30] dark:hover:text-[#F4F2FA]'
+                  ? 'border-[#4A497A] text-[#1D1F30] font-semibold dark:border-[#8E89E6] dark:text-[#F4F2FA]'
+                  : 'border-transparent font-medium hover:text-[#1D1F30] dark:hover:text-[#F4F2FA]'
               }`}
             >
               SOP
@@ -1544,19 +1547,19 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
         </div>
       </header>
 
-      {/* Secondary Compact Utility Ribbon */}
-      <div className="border-b border-[#E5DDF1] bg-[#F2EEFA]/75 dark:border-[#2D3049] dark:bg-[#1D1F30]">
-        <div className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs text-[#4D4C66] sm:px-6 lg:px-8 xl:px-10 dark:text-[#C2C0D6]">
+      {/* Secondary Slim Utility Strip */}
+      <div className="border-b border-[#E5DDF1]/80 bg-[#F2EEFA]/60 dark:border-[#2D3049]/80 dark:bg-[#161826]">
+        <div className="flex w-full items-center justify-between gap-4 px-4 py-1.5 text-[11px] text-[#4D4C66] sm:px-6 lg:px-10 xl:px-12 dark:text-[#C2C0D6]">
           <div className="flex items-center gap-3 overflow-x-auto">
             <button
               type="button"
               onClick={() => setCartDrawerOpen(true)}
-              className="inline-flex items-center gap-1.5 font-medium text-[#4A497A] hover:underline whitespace-nowrap shrink-0 cursor-pointer dark:text-[#B9B4F4]"
+              className="inline-flex items-center gap-1.5 font-semibold text-[#4A497A] hover:underline whitespace-nowrap shrink-0 cursor-pointer dark:text-[#B9B4F4]"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
-              Keranjang Sewa ({cart.reduce((a, b) => a + b.quantity, 0)})
+              Keranjang ({cart.reduce((a, b) => a + b.quantity, 0)})
             </button>
-            <span className="md:hidden" aria-hidden="true">
+            <span className="md:hidden text-[#A8A1BA]" aria-hidden="true">
               ·
             </span>
             <button
@@ -1564,25 +1567,9 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               onClick={() => setView('HISTORY')}
               className="md:hidden font-medium hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Riwayat Sewa
+              Riwayat
             </button>
-            <span aria-hidden="true">·</span>
-            <button
-              type="button"
-              onClick={() => scrollToSection('cara-sewa-section')}
-              className="font-medium hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Cara Sewa &amp; FAQ
-            </button>
-            <span aria-hidden="true">·</span>
-            <button
-              type="button"
-              onClick={() => scrollToSection('kontak-section')}
-              className="font-medium hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Kontak
-            </button>
-            <span className="md:hidden" aria-hidden="true">
+            <span className="md:hidden text-[#A8A1BA]" aria-hidden="true">
               ·
             </span>
             <button
@@ -1590,16 +1577,26 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               onClick={() => setView('TRACKER')}
               className="md:hidden font-medium hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Lacak &amp; Bayar
+              Lacak
+            </button>
+            <span className="hidden sm:inline text-[#A8A1BA]" aria-hidden="true">
+              ·
+            </span>
+            <button
+              type="button"
+              onClick={() => scrollToSection('cara-sewa-section')}
+              className="hidden sm:inline font-medium hover:text-[#1D1F30] hover:underline whitespace-nowrap shrink-0 cursor-pointer dark:hover:text-[#F4F2FA]"
+            >
+              Cara Sewa
             </button>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 shrink-0">
             {appUser ? (
               <button
                 type="button"
                 onClick={() => setView('ACCOUNT')}
-                className="font-medium text-[#1D1F30] hover:underline whitespace-nowrap shrink-0 cursor-pointer dark:text-[#F4F2FA]"
+                className="hidden sm:inline font-medium text-[#1D1F30] hover:underline truncate max-w-[160px] cursor-pointer dark:text-[#F4F2FA]"
               >
                 {appUser.fullName}
               </button>
@@ -1607,16 +1604,16 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
             <button
               type="button"
               onClick={onOpenAdminWorkspace}
-              className="inline-flex items-center gap-1.5 font-semibold text-[#1D1F30] hover:text-[#4A497A] whitespace-nowrap shrink-0 cursor-pointer dark:text-[#F4F2FA] dark:hover:text-[#B9B4F4]"
+              className="inline-flex items-center gap-1 font-semibold text-[#1D1F30] hover:text-[#4A497A] whitespace-nowrap shrink-0 cursor-pointer dark:text-[#F4F2FA] dark:hover:text-[#B9B4F4]"
             >
               <ShieldCheck className="h-3.5 w-3.5 text-[#82629C]" />
-              {isAuthorizedAdminUser(appUser) ? 'Workspace Admin' : 'Admin'}
+              {isAuthorizedAdminUser(appUser) ? 'Admin Workspace' : 'Admin'}
             </button>
             <button
               type="button"
               onClick={toggleDarkMode}
               aria-label="Ubah tema terang atau gelap"
-              className="inline-flex items-center gap-1 text-[#4D4C66] hover:text-[#1D1F30] cursor-pointer dark:text-[#C2C0D6] dark:hover:text-[#F4F2FA]"
+              className="inline-flex items-center text-[#4D4C66] hover:text-[#1D1F30] cursor-pointer dark:text-[#C2C0D6] dark:hover:text-[#F4F2FA]"
             >
               {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
             </button>
@@ -1627,8 +1624,8 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
       {/* MAIN PORTAL CONTENT */}
       <main className="flex-1">
         {view === 'HOME' && (
-          <div className="w-full px-4 py-6 sm:px-6 lg:px-8 xl:px-10 space-y-8">
-            {/* STATEMENT HERO BANNER (Harmonized Editorial Studio + Soft Lavender/Pale-Blue Blend) */}
+          <div className="w-full px-4 py-7 sm:px-6 lg:px-10 xl:px-12 space-y-12 lg:space-y-14">
+            {/* STATEMENT HERO BANNER */}
             <section className="relative overflow-hidden rounded-2xl border border-[#E2DAEF] bg-gradient-to-br from-[#F7F3FB] via-[#EEF3FC] to-[#F6F5FB] shadow-[0_12px_36px_-18px_rgba(34,32,68,0.12)] dark:border-[#343858] dark:from-[#1B1D30] dark:via-[#191B2E] dark:to-[#202238]">
               <img
                 src="/assets/aistudio/Untitled_Design_4f0068ce.png"
@@ -1643,27 +1640,26 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               />
 
               <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                <div className="lg:col-span-6 flex flex-col justify-center p-6 sm:p-8 lg:p-10 xl:p-12">
-                  <p className="text-[11px] font-semibold tracking-[0.16em] text-[#5B4F82] uppercase dark:text-[#B9B4F4]">
-                    BUMB RENTAL &middot; SEMARANG
+                <div className="lg:col-span-6 flex flex-col justify-center p-7 sm:p-10 lg:p-12 xl:p-14">
+                  <p className="text-[11px] font-semibold tracking-[0.18em] text-[#5B4F82] uppercase dark:text-[#B9B4F4]">
+                    BUMB Rental &middot; Semarang
                   </p>
-                  <h1 className="mt-2.5 font-display text-3xl sm:text-4xl lg:text-[42px] font-semibold leading-[1.08] tracking-[-0.015em] text-[#1D1F30] text-balance dark:text-[#F4F2FA]">
+                  <h1 className="mt-3 font-display text-[38px] sm:text-[46px] lg:text-[54px] font-semibold leading-[1.03] tracking-[-0.02em] text-[#1D1F30] text-balance dark:text-[#F4F2FA]">
                     Sewa busana &amp; perlengkapan acara dengan praktis.
                   </h1>
-                  <p className="mt-3 max-w-xl text-sm sm:text-base leading-relaxed text-[#46455E] dark:text-[#C2C0D6]">
-                    Kostum, pakaian formal &amp; kasual, properti, lighting, dan geber siap pakai
-                    untuk berbagai acara.
+                  <p className="mt-4 max-w-md text-sm sm:text-[15px] font-normal leading-relaxed text-[#4D4C66] dark:text-[#C2C0D6]">
+                    Kostum, busana, properti, lighting &amp; geber siap pakai.
                   </p>
 
                   {/* Search & CTA */}
-                  <div className="mt-6 flex flex-col sm:flex-row gap-3 max-w-xl">
+                  <div className="mt-7 flex flex-col sm:flex-row gap-3 max-w-lg">
                     <div className="relative flex-1">
                       <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C6B84]" />
                       <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Cari kostum, busana, properti, lighting..."
+                        placeholder="Cari kostum, properti, lighting..."
                         className="h-11 w-full rounded-lg border border-[#DCD6EC] bg-white/90 pl-10 pr-4 text-sm text-[#1D1F30] placeholder:text-[#6C6B84] shadow-2xs backdrop-blur-xs focus:outline-none focus:ring-2 focus:ring-[#4A497A] dark:border-[#3C4063] dark:bg-[#151726] dark:text-[#F4F2FA]"
                       />
                     </div>
@@ -1675,17 +1671,17 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                           ?.scrollIntoView({ behavior: 'smooth' })
                       }
                     >
-                      Pilih Perlengkapan
+                      Lihat Katalog
                     </Button>
                   </div>
 
-                  {/* Quick shortcut actions for users */}
-                  <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-[#4D4C66] dark:text-[#C2C0D6]">
+                  {/* Quiet unboxed summary line */}
+                  <div className="mt-5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs text-[#6C6B84] dark:text-[#9190AB]">
                     <span className="tabular-nums">
-                      <strong className="font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
+                      <span className="font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
                         {products.length}+
-                      </strong>{' '}
-                      koleksi siap sewa
+                      </span>{' '}
+                      koleksi
                     </span>
                     <span aria-hidden="true">&middot;</span>
                     <span>DP {policy?.minDpPercent ?? 50}%, Lunas, atau COD</span>
@@ -1695,12 +1691,12 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                       onClick={() => setView('HISTORY')}
                       className="font-semibold text-[#4A497A] hover:underline cursor-pointer dark:text-[#B9B4F4]"
                     >
-                      Riwayat sewa &rarr;
+                      Riwayat &rarr;
                     </button>
                   </div>
                 </div>
 
-                <div className="lg:col-span-6 relative min-h-[250px] sm:min-h-[300px] lg:min-h-[380px] overflow-hidden">
+                <div className="lg:col-span-6 relative min-h-[260px] sm:min-h-[320px] lg:min-h-[420px] overflow-hidden">
                   <img
                     src="/src/assets/images/hero_editorial_studio_1797491489764.jpg"
                     alt="Koleksi Kostum, Busana, dan Properti Studio BUMB Rental"
@@ -1720,192 +1716,193 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                     aria-hidden="true"
                     className="pointer-events-none hidden lg:block absolute inset-y-0 left-0 w-28 bg-gradient-to-r from-[#F2F2FC] via-[#F2F2FC]/70 to-transparent dark:from-[#1A1C2E] dark:via-[#1A1C2E]/70"
                   />
-                  <div className="absolute bottom-3.5 right-3.5 sm:bottom-4 sm:right-4 rounded-lg border border-white/70 bg-white/85 px-3.5 py-2 backdrop-blur-md shadow-xs dark:border-[#343858] dark:bg-[#151726]/85">
-                    <p className="text-[11px] sm:text-xs font-medium text-[#1D1F30] dark:text-[#F4F2FA]">
-                      Bersih, terawat, dan diperiksa sebelum serah terima.
+                  <div className="absolute bottom-4 right-4 rounded-lg border border-white/70 bg-white/85 px-3 py-1.5 backdrop-blur-md shadow-xs dark:border-[#343858] dark:bg-[#151726]/85">
+                    <p className="text-[11px] font-medium tracking-[0.02em] text-[#1D1F30] dark:text-[#F4F2FA]">
+                      Bersih &middot; Terawat &middot; Siap pakai
                     </p>
                   </div>
                 </div>
               </div>
             </section>
 
-            {/* COMPACT 4-ITEM HIGHLIGHTS */}
-            <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {/* AIRY 4-COLUMN HIGHLIGHTS STRIP (Hairline dividers, zero heavy boxes) */}
+            <section className="grid grid-cols-2 lg:grid-cols-4 border-y border-[#E5DFF2] py-5 lg:divide-x lg:divide-[#E5DFF2] dark:border-[#2D3049] dark:lg:divide-[#2D3049]">
               {[
+                { num: '01', title: 'Lengkap & Siap Acara', meta: 'Kostum, Busana & Properti' },
+                { num: '02', title: 'Stok Real-Time', meta: 'Cek jadwal anti-bentrok' },
+                { num: '03', title: 'Bayar Fleksibel', meta: 'Transfer, QRIS & COD' },
                 {
-                  kicker: '01. LENGKAP',
-                  title: 'Kostum, Busana & Properti',
-                },
-                {
-                  kicker: '02. ANTI-BENTROK',
-                  title: 'Cek Stok Tanggal Real-Time',
-                },
-                {
-                  kicker: '03. FLEKSIBEL',
-                  title: `Transfer, QRIS & COD`,
-                },
-                {
-                  kicker: '04. TERJADWAL',
-                  title: `Ambil H-${policy?.pickupLeadDays ?? 1} · Kembali H+${policy?.returnGraceDays ?? 1}`,
+                  num: '04',
+                  title: 'Jadwal Teratur',
+                  meta: `Ambil H-${policy?.pickupLeadDays ?? 1} · Kembali H+${policy?.returnGraceDays ?? 1}`,
                 },
               ].map((item) => (
-                <div
-                  key={item.kicker}
-                  className="rounded-xl border border-[#E5DFF2] bg-white/85 px-4 py-3 backdrop-blur-xs dark:border-[#2D3049] dark:bg-[#181A2A]"
-                >
-                  <p className="font-mono-tabular text-[10px] font-bold tracking-[0.12em] text-[#7A639B] dark:text-[#DFBCEF]">
-                    {item.kicker}
+                <div key={item.num} className="px-2 py-2 lg:px-6 lg:first:pl-1">
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-mono-tabular text-[11px] font-medium text-[#7A639B] dark:text-[#DFBCEF]">
+                      {item.num}
+                    </span>
+                    <h2 className="text-[13px] sm:text-sm font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
+                      {item.title}
+                    </h2>
+                  </div>
+                  <p className="mt-1 pl-6 text-xs text-[#6C6B84] dark:text-[#9190AB]">
+                    {item.meta}
                   </p>
-                  <h2 className="mt-0.5 text-xs sm:text-sm font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
-                    {item.title}
-                  </h2>
                 </div>
               ))}
             </section>
 
             {/* CATEGORY FILTERS + CATALOG GRID */}
-            <section id="katalog-section" className="space-y-4">
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-                <div>
-                  <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
+            <section id="katalog-section" className="space-y-6">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                <div className="flex items-baseline gap-3">
+                  <h2 className="font-display text-3xl sm:text-[36px] font-semibold leading-tight tracking-[-0.015em] text-[#1D1F30] dark:text-[#F4F2FA]">
                     Katalog Perlengkapan
                   </h2>
+                  <span className="text-xs font-medium text-[#6C6B84] tabular-nums dark:text-[#9190AB]">
+                    {filteredProducts.length} item
+                  </span>
                 </div>
 
-                {/* Shopee-style Quick Filter + Search + Sort Strip */}
-                <div className="flex flex-col gap-2.5">
-                  <div className="flex flex-wrap items-center justify-end gap-2">
-                    <div className="relative w-full sm:w-64">
-                      <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6C6B84]" />
+                {/* Clean Single-Row Controls */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Urutkan katalog"
+                    value={catalogSort}
+                    onChange={(e) =>
+                      setCatalogSort(
+                        e.target.value as 'default' | 'price-asc' | 'price-desc' | 'stock-desc'
+                      )
+                    }
+                    className="h-9 rounded-lg border border-[#E5DFF2] bg-white/90 px-3 text-xs font-medium text-[#1D1F30] focus:outline-none focus:ring-2 focus:ring-[#4A497A] dark:border-[#2D3049] dark:bg-[#181A2A] dark:text-[#F4F2FA]"
+                  >
+                    <option value="default">Rekomendasi</option>
+                    <option value="price-asc">Harga Terendah</option>
+                    <option value="price-desc">Harga Tertinggi</option>
+                    <option value="stock-desc">Stok Terbanyak</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setOnlyAvailable((prev) => !prev)}
+                    className={`h-9 rounded-lg border px-3 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                      onlyAvailable
+                        ? 'border-[#4A497A] bg-[#EFE8FB] text-[#4A497A] font-semibold dark:border-[#8E89E6] dark:bg-[#1F213B] dark:text-[#B9B4F4]'
+                        : 'border-[#E5DFF2] bg-white/90 text-[#4D4C66] hover:text-[#1D1F30] dark:border-[#2D3049] dark:bg-[#181A2A] dark:text-[#C2C0D6]'
+                    }`}
+                  >
+                    {onlyAvailable ? '✓ Tersedia' : 'Tersedia'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOnlyFavorites((prev) => !prev)}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                      onlyFavorites
+                        ? 'border-[#C98D9F] bg-[#FCEAF1] text-[#843B54] font-semibold dark:border-[#DFBCEF] dark:bg-[#281E3B] dark:text-[#DFBCEF]'
+                        : 'border-[#E5DFF2] bg-white/90 text-[#4D4C66] hover:text-[#1D1F30] dark:border-[#2D3049] dark:bg-[#181A2A] dark:text-[#C2C0D6]'
+                    }`}
+                  >
+                    <Heart className={`h-3.5 w-3.5 ${onlyFavorites ? 'fill-current' : ''}`} />
+                    Favorit ({favoriteIds.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowDateChecker((prev) => !prev)}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                      showDateChecker || catalogAvailRangeKey === `${startDate}__${endDate}`
+                        ? 'border-[#4A497A] bg-[#4A497A] text-white dark:border-[#8E89E6] dark:bg-[#8E89E6] dark:text-[#11121D]'
+                        : 'border-[#E5DFF2] bg-white/90 text-[#4A497A] hover:border-[#4A497A]/50 dark:border-[#2D3049] dark:bg-[#181A2A] dark:text-[#B9B4F4]'
+                    }`}
+                  >
+                    <Calendar className="h-3.5 w-3.5" />
+                    {catalogAvailRangeKey === `${startDate}__${endDate}`
+                      ? `${formatDateID(startDate)} – ${formatDateID(endDate)}`
+                      : 'Cek Tanggal'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Clean Underline Category Tabs */}
+              <div className="flex items-center gap-6 overflow-x-auto border-b border-[#E5DFF2] dark:border-[#2D3049]">
+                <button
+                  type="button"
+                  onClick={() => setActiveCategorySlug('semua')}
+                  className={`pb-3 text-[13px] border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    activeCategorySlug === 'semua'
+                      ? 'border-[#4A497A] text-[#1D1F30] font-semibold dark:border-[#8E89E6] dark:text-[#F4F2FA]'
+                      : 'border-transparent text-[#6C6B84] font-medium hover:text-[#1D1F30] dark:text-[#9190AB] dark:hover:text-[#F4F2FA]'
+                  }`}
+                >
+                  Semua
+                </button>
+                {categories.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setActiveCategorySlug(cat.slug)}
+                    className={`pb-3 text-[13px] border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      activeCategorySlug === cat.slug
+                        ? 'border-[#4A497A] text-[#1D1F30] font-semibold dark:border-[#8E89E6] dark:text-[#F4F2FA]'
+                        : 'border-transparent text-[#6C6B84] font-medium hover:text-[#1D1F30] dark:text-[#9190AB] dark:hover:text-[#F4F2FA]'
+                    }`}
+                  >
+                    {cat.name}
+                  </button>
+                ))}
+              </div>
+
+              {/* Progressive Disclosure: Date Range Live Stock Checker */}
+              {showDateChecker || catalogAvailRangeKey === `${startDate}__${endDate}` ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5DFF2] bg-white/85 px-4 py-3 text-xs dark:border-[#2D3049] dark:bg-[#181A2A]">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
+                      Jadwal Acara:
+                    </span>
+                    <div className="flex items-center gap-1.5">
                       <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Filter cepat nama / SKU..."
-                        className="h-9 w-full rounded-lg border border-[#E5DFF2] bg-white/90 pl-9 pr-3 text-xs text-[#1D1F30] focus:outline-none focus:ring-2 focus:ring-[#4A497A] dark:border-[#2D3049] dark:bg-[#181A2A] dark:text-[#F4F2FA]"
+                        type="date"
+                        aria-label="Tanggal mulai acara"
+                        value={startDate}
+                        min={todayStr}
+                        onChange={(e) => handleStartDateChange(e.target.value)}
+                        className="h-8 rounded-md border border-[#DFD8EE] bg-[#F8F5FC] px-2.5 text-xs font-medium text-[#1D1F30] dark:border-[#323654] dark:bg-[#212438] dark:text-[#F4F2FA]"
+                      />
+                      <span className="text-[#6C6B84]">–</span>
+                      <input
+                        type="date"
+                        aria-label="Tanggal selesai acara"
+                        value={endDate}
+                        min={startDate}
+                        onChange={(e) => handleEndDateChange(e.target.value)}
+                        className="h-8 rounded-md border border-[#DFD8EE] bg-[#F8F5FC] px-2.5 text-xs font-medium text-[#1D1F30] dark:border-[#323654] dark:bg-[#212438] dark:text-[#F4F2FA]"
                       />
                     </div>
-                    <select
-                      aria-label="Urutkan katalog"
-                      value={catalogSort}
-                      onChange={(e) =>
-                        setCatalogSort(
-                          e.target.value as 'default' | 'price-asc' | 'price-desc' | 'stock-desc'
-                        )
-                      }
-                      className="h-9 rounded-lg border border-[#E5DFF2] bg-white/90 px-3 text-xs font-medium text-[#1D1F30] focus:outline-none focus:ring-2 focus:ring-[#4A497A] dark:border-[#2D3049] dark:bg-[#181A2A] dark:text-[#F4F2FA]"
-                    >
-                      <option value="default">Urutan: Rekomendasi</option>
-                      <option value="price-asc">Harga: Terendah</option>
-                      <option value="price-desc">Harga: Tertinggi</option>
-                      <option value="stock-desc">Stok Terbanyak</option>
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => setOnlyAvailable((prev) => !prev)}
-                      className={`h-9 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                        onlyAvailable
-                          ? 'border-[#4A497A] bg-[#EFE8FB] text-[#4A497A] dark:border-[#8E89E6] dark:bg-[#1F213B] dark:text-[#B9B4F4]'
-                          : 'border-[#E5DFF2] bg-white/90 text-[#4D4C66] hover:text-[#1D1F30] dark:border-[#2D3049] dark:bg-[#181A2A] dark:text-[#C2C0D6]'
-                      }`}
-                    >
-                      {onlyAvailable ? '✓ Hanya Tersedia' : 'Hanya Tersedia'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setOnlyFavorites((prev) => !prev)}
-                      className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                        onlyFavorites
-                          ? 'border-[#C98D9F] bg-[#FCEAF1] text-[#843B54] dark:border-[#DFBCEF] dark:bg-[#281E3B] dark:text-[#DFBCEF]'
-                          : 'border-[#E5DFF2] bg-white/90 text-[#4D4C66] hover:text-[#1D1F30] dark:border-[#2D3049] dark:bg-[#181A2A] dark:text-[#C2C0D6]'
-                      }`}
-                    >
-                      <Heart
-                        className={`h-3.5 w-3.5 ${onlyFavorites ? 'fill-current' : ''}`}
-                      />
-                      Favorit ({favoriteIds.length})
-                    </button>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E5DFF2] bg-white/90 p-1 dark:border-[#2D3049] dark:bg-[#181A2A]">
-                    <button
-                      type="button"
-                      onClick={() => setActiveCategorySlug('semua')}
-                      className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        activeCategorySlug === 'semua'
-                          ? 'bg-[#4A497A] text-white dark:bg-[#8E89E6] dark:text-[#11121D]'
-                          : 'text-[#4D4C66] hover:text-[#1D1F30] dark:text-[#C2C0D6] dark:hover:text-[#F4F2FA]'
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span
+                      className={`tabular-nums ${
+                        catalogAvailRangeKey === `${startDate}__${endDate}`
+                          ? 'font-medium text-[#1D5C43] dark:text-[#9BE0C2]'
+                          : 'text-[#6C6B84] dark:text-[#9190AB]'
                       }`}
                     >
-                      Semua
-                    </button>
-                    {categories.map((cat) => (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => setActiveCategorySlug(cat.slug)}
-                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                          activeCategorySlug === cat.slug
-                            ? 'bg-[#4A497A] text-white dark:bg-[#8E89E6] dark:text-[#11121D]'
-                            : 'text-[#4D4C66] hover:text-[#1D1F30] dark:text-[#C2C0D6] dark:hover:text-[#F4F2FA]'
-                        }`}
-                      >
-                        {cat.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Compact Event Date Range Live Stock Checker */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5DFF2] bg-white/90 px-4 py-2.5 text-xs dark:border-[#2D3049] dark:bg-[#181A2A]">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#4A497A] dark:text-[#B9B4F4]">
-                    <Calendar className="h-3.5 w-3.5" />
-                    Cek Stok per Tanggal Acara:
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <input
-                      type="date"
-                      aria-label="Tanggal mulai acara"
-                      value={startDate}
-                      min={todayStr}
-                      onChange={(e) => handleStartDateChange(e.target.value)}
-                      className="h-8 rounded-md border border-[#DFD8EE] bg-[#F8F5FC] px-2 text-xs font-medium text-[#1D1F30] dark:border-[#323654] dark:bg-[#212438] dark:text-[#F4F2FA]"
-                    />
-                    <span className="text-[#6C6B84]">s/d</span>
-                    <input
-                      type="date"
-                      aria-label="Tanggal selesai acara"
-                      value={endDate}
-                      min={startDate}
-                      onChange={(e) => handleEndDateChange(e.target.value)}
-                      className="h-8 rounded-md border border-[#DFD8EE] bg-[#F8F5FC] px-2 text-xs font-medium text-[#1D1F30] dark:border-[#323654] dark:bg-[#212438] dark:text-[#F4F2FA]"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {catalogAvailRangeKey === `${startDate}__${endDate}` ? (
-                    <span className="font-medium text-[#1D5C43] dark:text-[#9BE0C2]">
-                      ✓ Menampilkan stok tanggal {formatDateID(startDate)} – {formatDateID(endDate)}
+                      {catalogAvailRangeKey === `${startDate}__${endDate}`
+                        ? '✓ Stok sesuai tanggal aktif'
+                        : `${Math.max(1, computeDaysInclusive(startDate, endDate))} hari`}
                     </span>
-                  ) : (
-                    <span className="text-[#6C6B84] dark:text-[#9190AB]">
-                      Durasi {Math.max(1, computeDaysInclusive(startDate, endDate))} hari
-                    </span>
-                  )}
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={handleCheckCatalogDates}
-                    disabled={checkingCatalogDates}
-                  >
-                    {checkingCatalogDates ? 'Memeriksa...' : 'Cek Stok Tanggal'}
-                  </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="primary"
+                      onClick={handleCheckCatalogDates}
+                      disabled={checkingCatalogDates}
+                    >
+                      {checkingCatalogDates ? 'Memeriksa...' : 'Terapkan'}
+                    </Button>
+                  </div>
                 </div>
-              </div>
+              ) : null}
 
               {loadingCatalog ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -2014,28 +2011,32 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                             </div>
                           </div>
 
-                          <div className="px-4 pt-3.5 pb-4">
-                            {/* Quiet editorial metadata */}
-                            <div className="flex items-center justify-between gap-2 text-[11px] font-medium tracking-[0.04em] text-[#6C6B84] uppercase dark:text-[#9190AB]">
-                              <span className="truncate">{product.categoryName}</span>
+                          <div className="px-4 pt-3.5 pb-2">
+                            {/* Quiet typographic metadata */}
+                            <div className="flex items-center justify-between gap-2 text-[11px] text-[#6C6B84] dark:text-[#9190AB]">
+                              <span className="truncate font-medium tracking-[0.04em] uppercase">
+                                {product.categoryName}
+                              </span>
                               <span
-                                className={`tabular-nums whitespace-nowrap normal-case tracking-normal ${
+                                className={`tabular-nums whitespace-nowrap ${
                                   dateAvailInfo && avail === 0
                                     ? 'text-[#8B2B2B] font-semibold dark:text-[#F0AAAA]'
-                                    : ''
+                                    : avail > 0
+                                    ? 'font-medium'
+                                    : 'text-[#8B2B2B]/80 dark:text-[#F0AAAA]/80'
                                 }`}
                               >
                                 {dateAvailInfo
                                   ? avail > 0
-                                    ? `${avail} bebas tgl ini`
-                                    : 'Penuh tgl ini'
+                                    ? `${avail} bebas`
+                                    : 'Penuh'
                                   : avail > 0
-                                  ? `${avail} tersedia`
-                                  : 'Stok terpakai'}
+                                  ? `${avail} stok`
+                                  : 'Habis'}
                               </span>
                             </div>
 
-                            <h3 className="mt-1.5 min-h-[2.65rem] line-clamp-2 text-[15px] font-semibold leading-snug text-[#1D1F30] dark:text-[#F4F2FA]">
+                            <h3 className="mt-1.5 min-h-[2.6rem] line-clamp-2 text-[15px] font-semibold leading-snug tracking-[-0.01em] text-[#1D1F30] dark:text-[#F4F2FA]">
                               <button
                                 type="button"
                                 onClick={() => openProductDetail(product)}
@@ -2045,9 +2046,9 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                               </button>
                             </h3>
 
-                            <p className="mt-2 font-mono-tabular text-[15px] font-bold text-[#1D1F30] dark:text-[#F4F2FA]">
+                            <p className="mt-2 font-mono-tabular text-[16px] font-bold tracking-[-0.01em] text-[#1D1F30] dark:text-[#F4F2FA]">
                               {formatIDR(product.dailyRate)}
-                              <span className="font-sans text-xs font-normal text-[#6C6B84] dark:text-[#9190AB]">
+                              <span className="font-sans text-[12px] font-normal text-[#6C6B84] dark:text-[#9190AB]">
                                 {' '}
                                 / hari
                               </span>
@@ -2055,15 +2056,14 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 border-t border-[#EEEAF7] px-4 py-3 dark:border-[#262940]">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            className="flex-1"
+                        <div className="flex items-center justify-between gap-2 px-4 pt-2 pb-4">
+                          <button
+                            type="button"
                             onClick={() => openProductDetail(product)}
+                            className="text-xs font-medium text-[#4D4C66] hover:text-[#4A497A] hover:underline whitespace-nowrap cursor-pointer dark:text-[#C2C0D6] dark:hover:text-[#B9B4F4]"
                           >
-                            Detail
-                          </Button>
+                            Lihat Detail &rarr;
+                          </button>
                           {inCartQty > 0 ? (
                             <div className="inline-flex h-8 items-center rounded-lg border border-[#4A497A] bg-[#EFE8FB]/65 dark:border-[#8E89E6] dark:bg-[#1F213B]">
                               <button
@@ -2095,7 +2095,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                               onClick={() => addToCart(product, 1, false)}
                               title={selectable ? 'Tambah ke daftar sewa' : 'Stok tidak tersedia'}
                             >
-                              <Plus className="h-4 w-4" />
+                              <Plus className="h-3.5 w-3.5" />
                               {selectable ? 'Sewa' : 'Habis'}
                             </Button>
                           )}
@@ -2107,91 +2107,109 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               )}
             </section>
 
-            {/* CURATED EVENT BUNDLES */}
+            {/* CURATED EVENT BUNDLES (Progressive Disclosure) */}
             {curatedBundles.length > 0 && (
-              <section className="space-y-4 border-t border-[#E5DFF2] pt-8 dark:border-[#2D3049]">
+              <section className="space-y-6 border-t border-[#E5DFF2] pt-10 dark:border-[#2D3049]">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold tracking-[0.12em] text-[#82629C] uppercase dark:text-[#DFBCEF]">
-                      REKOMENDASI SIAP ACARA
+                    <p className="text-[11px] font-semibold tracking-[0.16em] text-[#82629C] uppercase dark:text-[#DFBCEF]">
+                      Rekomendasi Cepat
                     </p>
-                    <h2 className="mt-0.5 font-display text-2xl sm:text-3xl font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
-                      Paket Padu Padan Perlengkapan
+                    <h2 className="mt-1 font-display text-3xl sm:text-[34px] font-semibold leading-tight text-[#1D1F30] dark:text-[#F4F2FA]">
+                      Paket Siap Acara
                     </h2>
                   </div>
-                  <p className="text-xs text-[#4D4C66] dark:text-[#C2C0D6]">
-                    Tambahkan kombinasi perlengkapan yang sering disewa bersama dalam satu klik.
+                  <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
+                    Tambah kombinasi populer dalam satu klik.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                   {curatedBundles.map((bundle) => {
                     const daysCount = Math.max(1, draftDays);
                     const estForDates = bundle.dailyTotal * daysCount;
+                    const isExpanded = expandedBundleId === bundle.id;
                     return (
                       <div
                         key={bundle.id}
-                        className="flex flex-col justify-between rounded-xl border border-[#E5DFF2] bg-white p-5 space-y-4 dark:border-[#2D3049] dark:bg-[#181A2A]"
+                        className="flex flex-col justify-between rounded-xl border border-[#E5DFF2] bg-white p-6 space-y-5 transition-colors hover:border-[#C5BAE0] dark:border-[#2D3049] dark:bg-[#181A2A] dark:hover:border-[#4A4E75]"
                       >
                         <div className="space-y-3">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 font-mono-tabular text-[10px] font-bold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
-                              <Layers className="h-3.5 w-3.5" />
-                              {bundle.kicker}
-                            </span>
-                            <span className="font-mono-tabular text-xs font-semibold text-[#82629C] dark:text-[#DFBCEF]">
-                              {formatIDR(bundle.dailyTotal)}/hari
-                            </span>
-                          </div>
+                          <p className="text-[11px] font-semibold tracking-[0.1em] text-[#82629C] uppercase dark:text-[#DFBCEF]">
+                            {bundle.kicker}
+                          </p>
                           <div>
-                            <h3 className="text-base font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
+                            <h3 className="font-display text-2xl font-semibold leading-snug text-[#1D1F30] dark:text-[#F4F2FA]">
                               {bundle.title}
                             </h3>
-                            <p className="mt-1 text-xs leading-relaxed text-[#4D4C66] dark:text-[#C2C0D6]">
-                              {bundle.subtitle}
+                            <p className="mt-1.5 text-xs text-[#6C6B84] tabular-nums dark:text-[#9190AB]">
+                              {bundle.items.length} item · Estimasi {daysCount} hari:{' '}
+                              <span className="font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
+                                {formatIDR(estForDates)}
+                              </span>
                             </p>
                           </div>
-                          <ul className="space-y-1.5 border-t border-[#E5DFF2] pt-3 text-xs dark:border-[#2D3049]">
-                            {bundle.items.map(({ prod, qty }) => (
-                              <li
-                                key={prod.id}
-                                className="flex items-center justify-between gap-2 text-[#1D1F30] dark:text-[#F4F2FA]"
-                              >
-                                <button
-                                  type="button"
-                                  onClick={() => openProductDetail(prod)}
-                                  className="truncate text-left hover:text-[#4A497A] hover:underline cursor-pointer dark:hover:text-[#B9B4F4]"
-                                >
-                                  {qty}× {prod.name}
-                                </button>
-                                <span className="font-mono-tabular shrink-0 text-[11px] text-[#6C6B84] dark:text-[#9190AB]">
-                                  {formatIDR(prod.dailyRate * qty)}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
+
+                          <p className="font-mono-tabular text-lg font-bold text-[#4A497A] dark:text-[#B9B4F4]">
+                            {formatIDR(bundle.dailyTotal)}
+                            <span className="font-sans text-xs font-normal text-[#6C6B84] dark:text-[#9190AB]">
+                              {' '}
+                              / hari
+                            </span>
+                          </p>
+
+                          <button
+                            type="button"
+                            aria-expanded={isExpanded}
+                            onClick={() => setExpandedBundleId(isExpanded ? null : bundle.id)}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#4D4C66] hover:text-[#4A497A] cursor-pointer dark:text-[#C2C0D6] dark:hover:text-[#B9B4F4]"
+                          >
+                            <span>{isExpanded ? 'Sembunyikan isi paket' : 'Lihat isi paket'}</span>
+                            <ChevronDown
+                              className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                                isExpanded ? 'rotate-180' : ''
+                              }`}
+                            />
+                          </button>
+
+                          {isExpanded ? (
+                            <div className="space-y-2 border-t border-[#EEEAF7] pt-3 dark:border-[#262940]">
+                              <p className="text-xs leading-relaxed text-[#6C6B84] dark:text-[#9190AB]">
+                                {bundle.subtitle}
+                              </p>
+                              <ul className="space-y-1.5 text-xs">
+                                {bundle.items.map(({ prod, qty }) => (
+                                  <li
+                                    key={prod.id}
+                                    className="flex items-center justify-between gap-2 text-[#1D1F30] dark:text-[#F4F2FA]"
+                                  >
+                                    <button
+                                      type="button"
+                                      onClick={() => openProductDetail(prod)}
+                                      className="truncate text-left hover:text-[#4A497A] hover:underline cursor-pointer dark:hover:text-[#B9B4F4]"
+                                    >
+                                      {qty}× {prod.name}
+                                    </button>
+                                    <span className="font-mono-tabular shrink-0 text-[11px] text-[#6C6B84] dark:text-[#9190AB]">
+                                      {formatIDR(prod.dailyRate * qty)}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          ) : null}
                         </div>
 
-                        <div className="space-y-2.5 border-t border-[#E5DFF2] pt-3 dark:border-[#2D3049]">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="text-[#6C6B84] dark:text-[#9190AB]">
-                              Estimasi {daysCount} hari
-                            </span>
-                            <span className="font-mono-tabular font-bold text-[#4A497A] dark:text-[#B9B4F4]">
-                              {formatIDR(estForDates)}
-                            </span>
-                          </div>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="secondary"
-                            className="w-full"
-                            onClick={() => addBundleToCart(bundle.title, bundle.items)}
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                            Tambah Paket ke Keranjang
-                          </Button>
-                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          className="w-full"
+                          onClick={() => addBundleToCart(bundle.title, bundle.items)}
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          Tambah Paket
+                        </Button>
                       </div>
                     );
                   })}
@@ -2199,74 +2217,72 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               </section>
             )}
 
-            {/* TUTORIAL SEWA + STUDIO CONTACT (CONCISE & ACTIONABLE) */}
+            {/* TUTORIAL SEWA + STUDIO CONTACT (Spacious Editorial Layout) */}
             <section
               id="cara-sewa-section"
-              className="grid grid-cols-1 lg:grid-cols-12 gap-6 border-t border-[#E5DFF2] pt-8 dark:border-[#2D3049]"
+              className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 border-t border-[#E5DFF2] pt-10 dark:border-[#2D3049]"
             >
-              <div className="lg:col-span-7 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-display text-2xl font-semibold">
-                    Cara Menyewa (5 Langkah Singkat)
-                  </h2>
-                  <Button
-                    variant="secondary"
-                    size="sm"
+              <div className="lg:col-span-7 space-y-5">
+                <div className="flex items-end justify-between gap-4">
+                  <div>
+                    <p className="text-[11px] font-semibold tracking-[0.16em] text-[#7A639B] uppercase dark:text-[#DFBCEF]">
+                      Alur Sewa
+                    </p>
+                    <h2 className="mt-1 font-display text-3xl sm:text-[34px] font-semibold leading-tight text-[#1D1F30] dark:text-[#F4F2FA]">
+                      Cara Menyewa
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
                     onClick={() => {
                       setView('SOP');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
+                    className="text-xs font-semibold text-[#4A497A] hover:underline whitespace-nowrap cursor-pointer dark:text-[#B9B4F4]"
                   >
-                    <ScrollText className="h-4 w-4" />
-                    Baca SOP
-                  </Button>
+                    SOP Lengkap &rarr;
+                  </button>
                 </div>
 
                 {(() => {
                   const tutorialSteps = [
                     {
                       num: '01',
-                      shortTitle: 'Pilih Barang',
-                      title: '1. Pilih perlengkapan & cek tanggal',
-                      summary:
-                        'Pilih item dari katalog, tentukan tanggal sewa, lalu klik Cek jadwal untuk memastikan stok tersedia.',
+                      shortTitle: 'Pilih',
+                      title: 'Pilih perlengkapan & tanggal',
+                      summary: 'Cek stok di katalog sesuai jadwal acara Anda.',
                       ctaLabel: 'Pilih di Katalog',
                       onCta: () => scrollToSection('katalog-section'),
                     },
                     {
                       num: '02',
-                      shortTitle: 'Isi Form',
-                      title: '2. Isi data & kirim pengajuan',
-                      summary:
-                        'Masukkan nama, nomor WhatsApp aktif, dan metode rencana bayar. Kode BR-XXXXXX langsung diterbitkan.',
+                      shortTitle: 'Pesan',
+                      title: 'Isi data & kirim pengajuan',
+                      summary: 'Lengkapi nama & WhatsApp aktif. Kode BR diterbitkan otomatis.',
                       ctaLabel: 'Isi Formulir',
                       onCta: () => setView('BOOKING_FORM'),
                     },
                     {
                       num: '03',
                       shortTitle: 'Bayar',
-                      title: '3. Konfirmasi bayar dengan foto bukti',
-                      summary: `Setelah disetujui, buka Lacak & Bayar (atau Riwayat Sewa) lalu unggah foto bukti Transfer/QRIS (DP min. ${
-                        policy?.minDpPercent ?? 50
-                      }% atau Lunas), atau pilih COD.`,
+                      title: 'Konfirmasi pembayaran',
+                      summary: `Transfer/QRIS (DP min. ${policy?.minDpPercent ?? 50}% atau Lunas) + bukti, atau COD.`,
                       ctaLabel: 'Lacak & Bayar',
                       onCta: () => setView('TRACKER'),
                     },
                     {
                       num: '04',
-                      shortTitle: `Ambil H-${policy?.pickupLeadDays ?? 1}`,
-                      title: `4. Ambil barang pada H-${policy?.pickupLeadDays ?? 1}`,
-                      summary: `Datang ke BUMB RENTAL Studio dengan membawa kartu identitas asli (KTP/SIM/KTM).`,
+                      shortTitle: 'Ambil',
+                      title: `Ambil pada H-${policy?.pickupLeadDays ?? 1}`,
+                      summary: 'Datang ke studio dengan kartu identitas asli (KTP/SIM/KTM).',
                       ctaLabel: 'Lihat Lokasi',
                       onCta: () => scrollToSection('kontak-section'),
                     },
                     {
                       num: '05',
-                      shortTitle: `Kembali H+${policy?.returnGraceDays ?? 1}`,
-                      title: `5. Kembalikan maksimal H+${policy?.returnGraceDays ?? 1}`,
-                      summary: `Kembalikan barang tepat waktu untuk hindari denda ${formatIDR(
-                        policy?.lateFeePerDay ?? 25000
-                      )}/hari. Perawatan khusus ditangani studio.`,
+                      shortTitle: 'Kembali',
+                      title: `Kembali maks. H+${policy?.returnGraceDays ?? 1}`,
+                      summary: `Tepat waktu untuk hindari denda ${formatIDR(policy?.lateFeePerDay ?? 25000)}/hari.`,
                       ctaLabel: 'Riwayat Sewa',
                       onCta: () => setView('HISTORY'),
                     },
@@ -2274,11 +2290,11 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                   const currentStep = tutorialSteps[activeTutorialStep] ?? tutorialSteps[0];
 
                   return (
-                    <div className="overflow-hidden rounded-xl border border-[#E5DFF2] bg-white dark:border-[#2D3049] dark:bg-[#181A2A]">
+                    <div className="space-y-6">
                       <div
                         role="tablist"
                         aria-label="Langkah tutorial sewa"
-                        className="flex items-center gap-1.5 overflow-x-auto border-b border-[#E5DFF2] bg-[#F8F5FC]/70 p-2 dark:border-[#2D3049] dark:bg-[#151726]"
+                        className="flex items-center gap-5 sm:gap-7 overflow-x-auto border-b border-[#E5DFF2] dark:border-[#2D3049]"
                       >
                         {tutorialSteps.map((step, idx) => {
                           const isActive = idx === activeTutorialStep;
@@ -2289,54 +2305,42 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                               role="tab"
                               aria-selected={isActive}
                               onClick={() => setActiveTutorialStep(idx)}
-                              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                              className={`pb-3 border-b-2 text-[13px] transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-baseline gap-1.5 ${
                                 isActive
-                                  ? 'bg-[#4A497A] text-white dark:bg-[#8E89E6] dark:text-[#11121D]'
-                                  : 'text-[#4D4C66] hover:bg-white hover:text-[#1D1F30] dark:text-[#C2C0D6] dark:hover:bg-[#212438] dark:hover:text-[#F4F2FA]'
+                                  ? 'border-[#4A497A] text-[#1D1F30] font-semibold dark:border-[#8E89E6] dark:text-[#F4F2FA]'
+                                  : 'border-transparent text-[#6C6B84] font-medium hover:text-[#1D1F30] dark:text-[#9190AB] dark:hover:text-[#F4F2FA]'
                               }`}
                             >
-                              <span className="font-mono-tabular">{step.num}.</span>
+                              <span className="font-mono-tabular text-[11px]">{step.num}</span>
                               <span>{step.shortTitle}</span>
                             </button>
                           );
                         })}
                       </div>
 
-                      <div className="p-5 space-y-3">
-                        <h3 className="font-display text-lg font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
-                          {currentStep.title}
-                        </h3>
-                        <p className="text-sm leading-relaxed text-[#4D4C66] dark:text-[#C2C0D6]">
-                          {currentStep.summary}
-                        </p>
-                        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5 rounded-xl bg-white/75 border border-[#E5DFF2] p-6 dark:border-[#2D3049] dark:bg-[#181A2A]">
+                        <div className="space-y-1.5 max-w-md">
+                          <h3 className="font-display text-2xl font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
+                            {currentStep.title}
+                          </h3>
+                          <p className="text-sm text-[#4D4C66] leading-relaxed dark:text-[#C2C0D6]">
+                            {currentStep.summary}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
                           <Button size="sm" variant="primary" onClick={currentStep.onCta}>
                             {currentStep.ctaLabel}
                           </Button>
-                          <div className="flex items-center gap-2">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              disabled={activeTutorialStep === 0}
-                              onClick={() => setActiveTutorialStep((s) => Math.max(0, s - 1))}
-                            >
-                              Sebelumnya
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              onClick={() =>
-                                setActiveTutorialStep((s) => (s + 1) % tutorialSteps.length)
-                              }
-                            >
-                              <span>
-                                {activeTutorialStep === tutorialSteps.length - 1
-                                  ? 'Ulangi'
-                                  : 'Berikutnya'}
-                              </span>
-                              <ArrowRight className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label="Langkah berikutnya"
+                            onClick={() =>
+                              setActiveTutorialStep((s) => (s + 1) % tutorialSteps.length)
+                            }
+                          >
+                            <ArrowRight className="h-4 w-4" />
+                          </Button>
                         </div>
                       </div>
                     </div>
@@ -2346,38 +2350,37 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
 
               <div
                 id="kontak-section"
-                className="lg:col-span-5 rounded-xl border border-[#E5DFF2] bg-white p-6 flex flex-col justify-between dark:border-[#2D3049] dark:bg-[#181A2A]"
+                className="lg:col-span-5 flex flex-col justify-between space-y-6 lg:border-l lg:border-[#E5DFF2] lg:pl-10 dark:lg:border-[#2D3049]"
               >
-                <div className="space-y-3">
+                <div className="space-y-4">
                   <div>
-                    <p className="text-xs font-semibold tracking-[0.12em] text-[#7A639B] uppercase dark:text-[#DFBCEF]">
+                    <p className="text-[11px] font-semibold tracking-[0.16em] text-[#7A639B] uppercase dark:text-[#DFBCEF]">
                       Lokasi &amp; Bantuan
                     </p>
-                    <h3 className="mt-1 font-display text-2xl font-semibold">
+                    <h3 className="mt-1 font-display text-3xl font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
                       BUMB RENTAL Studio
                     </h3>
                   </div>
-                  <div className="space-y-2.5 text-sm text-[#4D4C66] dark:text-[#C2C0D6]">
+
+                  <div className="space-y-3 text-sm text-[#4D4C66] dark:text-[#C2C0D6]">
                     <p className="flex items-start gap-2.5">
                       <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#4A497A] dark:text-[#B9B4F4]" />
                       <span>
-                        Gedung PKM FEB UNDIP, Tembalang, Semarang ·{' '}
+                        Gedung PKM FEB UNDIP, Semarang{' '}
                         <a
                           href="https://maps.google.com/?q=Gedung+PKM+FEB+UNDIP+Tembalang+Semarang"
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-medium text-[#4A497A] hover:underline dark:text-[#B9B4F4]"
+                          className="ml-1 inline-flex items-center gap-0.5 font-medium text-[#4A497A] hover:underline dark:text-[#B9B4F4]"
                         >
-                          Buka di Google Maps
+                          Maps
                           <ExternalLink className="h-3 w-3" />
                         </a>
                       </span>
                     </p>
-                    <p className="flex items-start gap-2.5">
-                      <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#4A497A] dark:text-[#B9B4F4]" />
-                      <span>
-                        Senin–Sabtu, 09.00–17.00 WIB (pengambilan &amp; pengembalian sesuai jadwal)
-                      </span>
+                    <p className="flex items-center gap-2.5">
+                      <Clock className="h-4 w-4 shrink-0 text-[#4A497A] dark:text-[#B9B4F4]" />
+                      <span>Sen–Sab &middot; 09.00–17.00 WIB</span>
                     </p>
                     <p className="flex items-center gap-2.5">
                       <Phone className="h-4 w-4 shrink-0 text-[#4A497A] dark:text-[#B9B4F4]" />
@@ -2385,43 +2388,56 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                         href="https://wa.me/6285848454265"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-medium text-[#4A497A] hover:underline tabular-nums dark:text-[#B9B4F4]"
+                        className="font-semibold text-[#4A497A] hover:underline tabular-nums dark:text-[#B9B4F4]"
                       >
-                        +62 858-4845-4265 (WhatsApp Tim BUMB RENTAL)
+                        +62 858-4845-4265
                       </a>
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-5 flex flex-wrap gap-2.5 border-t border-[#E5DFF2] pt-4 dark:border-[#2D3049]">
-                  <Button variant="secondary" size="sm" onClick={() => setView('HISTORY')}>
-                    Riwayat Sewa
-                  </Button>
-                  <Button variant="secondary" size="sm" onClick={() => setView('TRACKER')}>
-                    Lacak &amp; Bayar
-                  </Button>
+                <div className="flex flex-wrap items-center gap-4 pt-1">
                   <Button variant="primary" size="sm" onClick={() => setView('BOOKING_FORM')}>
                     Ajukan Sewa
                   </Button>
+                  <button
+                    type="button"
+                    onClick={() => setView('TRACKER')}
+                    className="text-xs font-medium text-[#4D4C66] hover:text-[#4A497A] hover:underline cursor-pointer dark:text-[#C2C0D6] dark:hover:text-[#B9B4F4]"
+                  >
+                    Lacak &amp; Bayar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setView('HISTORY')}
+                    className="text-xs font-medium text-[#4D4C66] hover:text-[#4A497A] hover:underline cursor-pointer dark:text-[#C2C0D6] dark:hover:text-[#B9B4F4]"
+                  >
+                    Riwayat Sewa
+                  </button>
                 </div>
               </div>
             </section>
 
-            {/* FREQUENTLY ASKED QUESTIONS (FAQ - CONCISE) */}
+            {/* FREQUENTLY ASKED QUESTIONS (Clean Hairline Accordion) */}
             <section
               id="faq-section"
-              className="space-y-4 border-t border-[#E5DFF2] pt-8 dark:border-[#2D3049]"
+              className="space-y-5 border-t border-[#E5DFF2] pt-10 dark:border-[#2D3049]"
             >
-              <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                <h2 className="font-display text-2xl font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
-                  Pertanyaan Umum (FAQ)
-                </h2>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className="text-[11px] font-semibold tracking-[0.16em] text-[#7A639B] uppercase dark:text-[#DFBCEF]">
+                    Info Cepat
+                  </p>
+                  <h2 className="mt-1 font-display text-3xl sm:text-[34px] font-semibold leading-tight text-[#1D1F30] dark:text-[#F4F2FA]">
+                    Pertanyaan Umum
+                  </h2>
+                </div>
 
-                <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#E5DFF2] bg-white p-1 dark:border-[#2D3049] dark:bg-[#181A2A]">
+                <div className="flex flex-wrap items-center gap-5 border-b border-[#E5DFF2] sm:border-b-0 dark:border-[#2D3049]">
                   {[
                     { id: 'semua', label: 'Semua' },
-                    { id: 'sewa', label: 'Sewa & Jadwal' },
-                    { id: 'pembayaran', label: 'Pembayaran' },
+                    { id: 'sewa', label: 'Sewa' },
+                    { id: 'pembayaran', label: 'Bayar' },
                     { id: 'aturan', label: 'Aturan' },
                   ].map((tab) => (
                     <button
@@ -2430,10 +2446,10 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                       onClick={() =>
                         setFaqCategory(tab.id as 'semua' | 'sewa' | 'pembayaran' | 'aturan')
                       }
-                      className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`pb-1.5 border-b-2 text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         faqCategory === tab.id
-                          ? 'bg-[#4A497A] text-white dark:bg-[#8E89E6] dark:text-[#11121D]'
-                          : 'text-[#4D4C66] hover:text-[#1D1F30] dark:text-[#C2C0D6] dark:hover:text-[#F4F2FA]'
+                          ? 'border-[#4A497A] text-[#1D1F30] font-semibold dark:border-[#8E89E6] dark:text-[#F4F2FA]'
+                          : 'border-transparent text-[#6C6B84] font-medium hover:text-[#1D1F30] dark:text-[#9190AB] dark:hover:text-[#F4F2FA]'
                       }`}
                     >
                       {tab.label}
@@ -2447,35 +2463,27 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                   {
                     id: 'faq-1',
                     category: 'sewa' as const,
-                    question: 'Apakah BUMB RENTAL terbuka untuk masyarakat umum?',
+                    question: 'Apakah terbuka untuk masyarakat umum?',
                     answer:
-                      'Ya, terbuka untuk umum, mahasiswa, sekolah, instansi, hingga kebutuhan acara pribadi dan pertunjukan di Semarang & sekitarnya.',
+                      'Ya, melayani umum, mahasiswa, sekolah, instansi, hingga pertunjukan di Semarang & sekitarnya.',
                   },
                   {
                     id: 'faq-2',
                     category: 'sewa' as const,
-                    question: 'Kapan barang diambil dan dikembalikan?',
-                    answer: `Pengambilan pada H-${
-                      policy?.pickupLeadDays ?? 1
-                    } sebelum acara dan pengembalian maksimal H+${
-                      policy?.returnGraceDays ?? 1
-                    } setelah acara di Gedung PKM FEB UNDIP.`,
+                    question: 'Kapan jadwal ambil dan kembali?',
+                    answer: `Ambil H-${policy?.pickupLeadDays ?? 1} sebelum acara, kembali maks. H+${policy?.returnGraceDays ?? 1} di Gedung PKM FEB UNDIP.`,
                   },
                   {
                     id: 'faq-3',
                     category: 'pembayaran' as const,
-                    question: 'Bagaimana cara bayar dan mengirim bukti pembayaran?',
-                    answer: `Setelah disetujui, buka Lacak & Bayar atau Riwayat Sewa. Pilih Transfer/QRIS (DP min. ${
-                      policy?.minDpPercent ?? 50
-                    }% atau Lunas) lalu unggah foto/screenshot bukti transfer. Khusus COD, bayar tunai di lokasi tanpa unggah foto.`,
+                    question: 'Bagaimana cara pembayaran?',
+                    answer: `Pilih Transfer/QRIS (DP min. ${policy?.minDpPercent ?? 50}% atau Lunas) + unggah bukti, atau bayar COD di lokasi.`,
                   },
                   {
                     id: 'faq-4',
                     category: 'aturan' as const,
-                    question: 'Apa syarat pengambilan & ketentuan perawatan kostum?',
-                    answer: `Wajib membawa kartu identitas asli (KTP/SIM/KTM). Jangan mencuci paksa dengan mesin; laundry khusus ditangani studio. Keterlambatan dikenakan denda ${formatIDR(
-                      policy?.lateFeePerDay ?? 25000
-                    )}/hari.`,
+                    question: 'Apa syarat & aturan denda?',
+                    answer: `Wajib identitas asli (KTP/SIM/KTM). Denda keterlambatan ${formatIDR(policy?.lateFeePerDay ?? 25000)}/hari. Jangan dicuci paksa.`,
                   },
                 ];
 
@@ -2485,7 +2493,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                     : faqItems.filter((item) => item.category === faqCategory);
 
                 return (
-                  <div className="rounded-xl border border-[#E5DFF2] bg-white divide-y divide-[#E5DFF2] dark:border-[#2D3049] dark:bg-[#181A2A] dark:divide-[#2D3049]">
+                  <div className="divide-y divide-[#E5DFF2] border-y border-[#E5DFF2] dark:divide-[#2D3049] dark:border-[#2D3049]">
                     {visibleFaqs.map((item) => {
                       const isOpen = openFaqId === item.id;
                       return (
@@ -2494,21 +2502,25 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                             type="button"
                             aria-expanded={isOpen}
                             onClick={() => setOpenFaqId(isOpen ? null : item.id)}
-                            className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left transition-colors hover:bg-[#F8F5FC]/70 cursor-pointer dark:hover:bg-[#212438]/70"
+                            className="flex w-full items-center justify-between gap-4 py-4 text-left transition-colors hover:text-[#4A497A] cursor-pointer dark:hover:text-[#B9B4F4]"
                           >
-                            <span className="text-sm font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
+                            <span
+                              className={`text-[15px] text-[#1D1F30] dark:text-[#F4F2FA] ${
+                                isOpen ? 'font-semibold' : 'font-medium'
+                              }`}
+                            >
                               {item.question}
                             </span>
                             <ChevronDown
-                              className={`h-4 w-4 shrink-0 text-[#4D4C66] transition-transform duration-150 dark:text-[#C2C0D6] ${
+                              className={`h-4 w-4 shrink-0 text-[#6C6B84] transition-transform duration-150 dark:text-[#9190AB] ${
                                 isOpen ? 'rotate-180 text-[#4A497A] dark:text-[#B9B4F4]' : ''
                               }`}
                             />
                           </button>
                           {isOpen ? (
-                            <div className="px-5 pb-4 pt-0 text-sm leading-relaxed text-[#4D4C66] dark:text-[#C2C0D6]">
+                            <p className="pb-4 max-w-2xl text-sm leading-relaxed text-[#4D4C66] dark:text-[#C2C0D6]">
                               {item.answer}
-                            </div>
+                            </p>
                           ) : null}
                         </div>
                       );
@@ -2612,58 +2624,56 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
                       {favoriteIds.includes(selectedProduct.id) ? 'Tersimpan' : 'Simpan Favorit'}
                     </button>
                   </div>
-                  <h1 className="font-display text-3xl font-semibold leading-tight">
+                  <h1 className="font-display text-3xl sm:text-4xl font-semibold leading-[1.08] tracking-[-0.015em] text-[#1D1F30] dark:text-[#F4F2FA]">
                     {selectedProduct.name}
                   </h1>
-                  <p className="text-base leading-relaxed text-[#4D4C66] dark:text-[#C2C0D6]">
+                  <div className="flex flex-wrap items-baseline gap-3">
+                    <p className="font-mono-tabular text-2xl font-bold tracking-[-0.01em] text-[#1D1F30] dark:text-[#F4F2FA]">
+                      {formatIDR(selectedProduct.dailyRate)}
+                      <span className="font-sans text-sm font-normal text-[#6C6B84] dark:text-[#9190AB]">
+                        {' '}
+                        / hari
+                      </span>
+                    </p>
+                    <span className="text-xs font-medium text-[#6C6B84] tabular-nums dark:text-[#9190AB]">
+                      · {getConditionLabel(selectedProduct.inventory?.physicalCondition || 'BAIK')} ·{' '}
+                      {selectedProduct.inventory?.availableQuantity ?? 0}/
+                      {selectedProduct.inventory?.totalQuantity ?? 0} tersedia
+                    </span>
+                  </div>
+                  <p className="text-sm leading-relaxed text-[#4D4C66] dark:text-[#C2C0D6]">
                     {selectedProduct.description}
                   </p>
 
-                  <div className="grid grid-cols-2 gap-4 rounded-xl border border-[#E5DFF2] bg-white p-4 dark:border-[#2D3049] dark:bg-[#181A2A]">
-                    <div>
-                      <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">Tarif sewa</p>
-                      <p className="mt-0.5 font-mono-tabular text-lg font-bold text-[#1D1F30] dark:text-[#F4F2FA]">
-                        {formatIDR(selectedProduct.dailyRate)}
-                        <span className="text-xs font-normal text-[#6C6B84]"> / hari</span>
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
-                        Kondisi &amp; Stok Fisik
-                      </p>
-                      <p className="mt-0.5 text-sm font-semibold">
-                        {getConditionLabel(
-                          selectedProduct.inventory?.physicalCondition || 'BAIK'
-                        )}{' '}
-                        ·{' '}
-                        <span className="tabular-nums">
-                          {selectedProduct.inventory?.availableQuantity ?? 0}/
-                          {selectedProduct.inventory?.totalQuantity ?? 0} tersedia
-                        </span>
-                      </p>
-                    </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-4 border-y border-[#E5DFF2] py-4 dark:border-[#2D3049]">
                     {selectedProduct.sizeSpec ? (
                       <div>
-                        <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">Ukuran</p>
-                        <p className="mt-0.5 text-xs font-medium">{selectedProduct.sizeSpec}</p>
+                        <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6C6B84] dark:text-[#9190AB]">
+                          Ukuran
+                        </p>
+                        <p className="mt-1 text-sm font-medium text-[#1D1F30] dark:text-[#F4F2FA]">
+                          {selectedProduct.sizeSpec}
+                        </p>
                       </div>
                     ) : null}
                     {selectedProduct.materialNote ? (
                       <div>
-                        <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">Material</p>
-                        <p className="mt-0.5 text-xs font-medium">
+                        <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6C6B84] dark:text-[#9190AB]">
+                          Material
+                        </p>
+                        <p className="mt-1 text-sm font-medium text-[#1D1F30] dark:text-[#F4F2FA]">
                           {selectedProduct.materialNote}
                         </p>
                       </div>
                     ) : null}
                     <div>
-                      <p className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
-                        Deposit Jaminan
+                      <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#6C6B84] dark:text-[#9190AB]">
+                        Deposit
                       </p>
-                      <p className="mt-0.5 font-mono-tabular text-xs font-semibold">
+                      <p className="mt-1 font-mono-tabular text-sm font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
                         {selectedProduct.depositAmount > 0
-                          ? `${formatIDR(selectedProduct.depositAmount)} / unit`
-                          : 'Tanpa deposit tambahan'}
+                          ? formatIDR(selectedProduct.depositAmount)
+                          : 'Tanpa deposit'}
                       </p>
                     </div>
                   </div>
@@ -3814,21 +3824,17 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
           </div>
         )}
 
-        {/* DEDICATED SOP & REGULASI PAGE */}
+        {/* DEDICATED SOP & REGULASI PAGE (Scannable Summary + Expandable Clauses) */}
         {view === 'SOP' && (
-          <div className="w-full px-4 py-10 sm:px-6 lg:px-8 xl:px-10 space-y-8">
-            <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="w-full px-4 py-10 sm:px-6 lg:px-10 xl:px-12 space-y-10">
+            <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold tracking-[0.14em] text-[#7A639B] uppercase dark:text-[#DFBCEF]">
-                  Regulasi Resmi Penyewaan
+                <p className="text-[11px] font-semibold tracking-[0.16em] text-[#7A639B] uppercase dark:text-[#DFBCEF]">
+                  Regulasi Penyewaan
                 </p>
-                <h1 className="mt-1 font-display text-3xl sm:text-4xl font-semibold">
-                  {policy?.title || 'SOP & Regulasi Penyewaan BUMB RENTAL'}
+                <h1 className="mt-1 font-display text-3xl sm:text-[42px] font-semibold leading-tight text-[#1D1F30] dark:text-[#F4F2FA]">
+                  {policy?.title || 'SOP & Regulasi'}
                 </h1>
-                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#4D4C66] dark:text-[#C2C0D6]">
-                  {policy?.summary ||
-                    'Berlaku untuk seluruh penyewa umum, instansi, acara pribadi, maupun komunitas seni demi menjaga kualitas busana dan ketepatan jadwal.'}
-                </p>
               </div>
               <Button variant="secondary" size="sm" onClick={() => setView('HOME')}>
                 <ArrowLeft className="h-4 w-4" />
@@ -3836,136 +3842,159 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               </Button>
             </div>
 
-            {/* 3-Step Timeline Diagram */}
-            <div className="rounded-xl border border-[#D5CCF0] bg-[#EFE8FB]/55 p-6 space-y-4 dark:border-[#3C4063] dark:bg-[#1F213B]">
-              <p className="text-xs font-semibold tracking-[0.12em] text-[#4A497A] uppercase dark:text-[#B9B4F4]">
-                Skema Jadwal Pengambilan &amp; Pengembalian
-              </p>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="rounded-lg border border-[#D5CCF0] bg-white p-4 dark:border-[#2D3049] dark:bg-[#181A2A]">
-                  <p className="font-mono-tabular text-xs font-bold text-[#4A497A] dark:text-[#B9B4F4]">
-                    TAHAP 1 · H-{policy?.pickupLeadDays ?? 1}
-                  </p>
-                  <h3 className="mt-1 text-sm font-semibold">
-                    Pengambilan ({policy?.pickupLeadDays ?? 1} hari sebelum acara)
-                  </h3>
-                  <p className="mt-1 text-xs text-[#4D4C66] dark:text-[#C2C0D6]">
-                    Pembayaran DP/Lunas terverifikasi &amp; penyewa datang mengambil barang
-                    dengan membawa kartu identitas asli.
-                  </p>
-                </div>
-                <div className="rounded-lg border border-[#D5CCF0] bg-white p-4 dark:border-[#2D3049] dark:bg-[#181A2A]">
-                  <p className="font-mono-tabular text-xs font-bold text-[#7A639B] dark:text-[#DFBCEF]">
-                    TAHAP 2 · HARI ACARA
-                  </p>
-                  <h3 className="mt-1 text-sm font-semibold">
-                    Pemakaian Sesuai Durasi Sewa
-                  </h3>
-                  <p className="mt-1 text-xs text-[#4D4C66] dark:text-[#C2C0D6]">
-                    Barang digunakan sepanjang tanggal acara yang disepakati pada formulir
-                    penyewaan (1 hari atau multi-hari).
-                  </p>
-                </div>
-                <div className="rounded-lg border border-[#D5CCF0] bg-white p-4 dark:border-[#2D3049] dark:bg-[#181A2A]">
-                  <p className="font-mono-tabular text-xs font-bold text-[#4A497A] dark:text-[#B9B4F4]">
-                    TAHAP 3 · H+{policy?.returnGraceDays ?? 1}
-                  </p>
-                  <h3 className="mt-1 text-sm font-semibold">
-                    Pengembalian ({policy?.returnGraceDays ?? 1} hari setelah acara)
-                  </h3>
-                  <p className="mt-1 text-xs text-[#4D4C66] dark:text-[#C2C0D6]">
-                    Barang dikembalikan maksimal H+{policy?.returnGraceDays ?? 1} untuk
-                    inspeksi kelengkapan, kondisi fisik, dan pelunasan sisa biaya.
-                  </p>
-                </div>
+            {/* Key Numbers Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 border-y border-[#E5DFF2] py-5 lg:divide-x lg:divide-[#E5DFF2] dark:border-[#2D3049] dark:lg:divide-[#2D3049]">
+              <div className="px-2 py-2 lg:px-6 lg:first:pl-1">
+                <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#6C6B84] dark:text-[#9190AB]">
+                  Pengambilan
+                </p>
+                <p className="mt-1 font-display text-3xl font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
+                  H-{policy?.pickupLeadDays ?? 1}
+                </p>
+              </div>
+              <div className="px-2 py-2 lg:px-6">
+                <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#6C6B84] dark:text-[#9190AB]">
+                  Minimal DP
+                </p>
+                <p className="mt-1 font-display text-3xl font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
+                  {policy?.minDpPercent ?? 50}%
+                </p>
+              </div>
+              <div className="px-2 py-2 lg:px-6">
+                <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#6C6B84] dark:text-[#9190AB]">
+                  Batas Kembali
+                </p>
+                <p className="mt-1 font-display text-3xl font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
+                  H+{policy?.returnGraceDays ?? 1}
+                </p>
+              </div>
+              <div className="px-2 py-2 lg:px-6">
+                <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#8B2B2B] dark:text-[#F0AAAA]">
+                  Denda / Hari
+                </p>
+                <p className="mt-1 font-display text-3xl font-semibold text-[#8B2B2B] dark:text-[#F0AAAA]">
+                  {formatIDR(policy?.lateFeePerDay ?? 25000)}
+                </p>
               </div>
             </div>
 
-            {/* 4 Key Policy Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-xl border border-[#E5DFF2] bg-white p-5 space-y-2 dark:border-[#2D3049] dark:bg-[#181A2A]">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#4A497A] dark:text-[#B9B4F4]">
-                  <IdCard className="h-4 w-4" />
-                  <span>Kartu Identitas</span>
+            {/* 4 Concise Policy Summary Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div className="rounded-xl border border-[#E5DFF2] bg-white p-5 space-y-1.5 dark:border-[#2D3049] dark:bg-[#181A2A]">
+                <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#4A497A] dark:text-[#B9B4F4]">
+                  <IdCard className="h-3.5 w-3.5" />
+                  <span>Identitas</span>
                 </div>
-                <p className="text-sm font-semibold">
+                <p className="text-base font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
                   {policy?.identityCardRequired ?? true
-                    ? 'Wajib Membawa Kartu Identitas Asli'
+                    ? 'Kartu Identitas Asli Wajib'
                     : 'Verifikasi Identitas Fleksibel'}
                 </p>
                 <p className="text-xs leading-relaxed text-[#4D4C66] dark:text-[#C2C0D6]">
                   {policy?.identityRuleText ||
-                    'Penyewa wajib menunjukkan KTP/SIM/Kartu Pelajar/KTM asli saat pengambilan perlengkapan.'}
+                    'Tunjukkan KTP/SIM/Kartu Pelajar/KTM asli saat serah terima.'}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-[#E5DFF2] bg-white p-5 space-y-2 dark:border-[#2D3049] dark:bg-[#181A2A]">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#7A639B] dark:text-[#DFBCEF]">
-                  <CreditCard className="h-4 w-4" />
-                  <span>Pembayaran &amp; Uang Muka</span>
+              <div className="rounded-xl border border-[#E5DFF2] bg-white p-5 space-y-1.5 dark:border-[#2D3049] dark:bg-[#181A2A]">
+                <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#7A639B] dark:text-[#DFBCEF]">
+                  <CreditCard className="h-3.5 w-3.5" />
+                  <span>Pembayaran</span>
                 </div>
-                <p className="text-sm font-semibold">
-                  Minimal DP {policy?.minDpPercent ?? 50}% Setelah Disetujui
+                <p className="text-base font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
+                  DP min. {policy?.minDpPercent ?? 50}%, Lunas, atau COD
                 </p>
                 <p className="text-xs leading-relaxed text-[#4D4C66] dark:text-[#C2C0D6]">
                   {policy?.paymentInstructions ||
-                    'Pembayaran dilakukan setelah penyewaan disetujui melalui menu Lacak & Bayar.'}
+                    'Bayar setelah disetujui melalui menu Lacak & Bayar.'}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-[#E5DFF2] bg-white p-5 space-y-2 dark:border-[#2D3049] dark:bg-[#181A2A]">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#8B2B2B] dark:text-[#F0AAAA]">
-                  <Clock className="h-4 w-4" />
-                  <span>Denda Keterlambatan</span>
+              <div className="rounded-xl border border-[#E5DFF2] bg-white p-5 space-y-1.5 dark:border-[#2D3049] dark:bg-[#181A2A]">
+                <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#8B2B2B] dark:text-[#F0AAAA]">
+                  <Clock className="h-3.5 w-3.5" />
+                  <span>Keterlambatan</span>
                 </div>
-                <p className="font-mono-tabular text-sm font-semibold">
-                  {formatIDR(policy?.lateFeePerDay ?? 25000)} / hari keterlambatan
+                <p className="font-mono-tabular text-base font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
+                  {formatIDR(policy?.lateFeePerDay ?? 25000)} / hari
                 </p>
                 <p className="text-xs leading-relaxed text-[#4D4C66] dark:text-[#C2C0D6]">
                   {policy?.lateFeeRuleText ||
-                    'Keterlambatan pengembalian melewati H+1 akan dikenakan denda harian.'}
+                    'Berlaku setelah melewati batas kembali H+1.'}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-[#E5DFF2] bg-white p-5 space-y-2 dark:border-[#2D3049] dark:bg-[#181A2A]">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#4A497A] dark:text-[#B9B4F4]">
-                  <FileText className="h-4 w-4" />
-                  <span>Kerusakan &amp; Kehilangan</span>
+              <div className="rounded-xl border border-[#E5DFF2] bg-white p-5 space-y-1.5 dark:border-[#2D3049] dark:bg-[#181A2A]">
+                <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#4A497A] dark:text-[#B9B4F4]">
+                  <FileText className="h-3.5 w-3.5" />
+                  <span>Perawatan &amp; Kerusakan</span>
                 </div>
-                <p className="text-sm font-semibold">Ketentuan Perawatan &amp; Ganti Rugi</p>
+                <p className="text-base font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
+                  Ganti Rugi Kerusakan Permanen
+                </p>
                 <p className="text-xs leading-relaxed text-[#4D4C66] dark:text-[#C2C0D6]">
                   {policy?.damagePolicyText ||
-                    'Biaya perbaikan kerusakan permanen atau kehilangan komponen ditanggung penyewa.'}
+                    'Biaya perbaikan kerusakan permanen atau kehilangan ditanggung penyewa.'}
                 </p>
               </div>
             </div>
 
-            {/* Numbered Clauses */}
-            <div className="rounded-xl border border-[#E5DFF2] bg-white p-6 space-y-4 dark:border-[#2D3049] dark:bg-[#181A2A]">
-              <h2 className="font-display text-2xl font-semibold">
-                Daftar Klausul &amp; Aturan Penyewaan
-              </h2>
-              <div className="divide-y divide-[#E5DFF2] dark:divide-[#2D3049]">
-                {(policy?.rulesJson || []).map((rule) => (
-                  <div key={rule.id} className="py-4 flex items-start gap-4">
-                    <span className="font-mono-tabular text-xs font-bold text-[#4A497A] pt-0.5 shrink-0 dark:text-[#B9B4F4]">
-                      {rule.code}
-                    </span>
-                    <div>
-                      <h3 className="text-sm font-semibold">{rule.title}</h3>
-                      <p className="mt-1 text-xs leading-relaxed text-[#4D4C66] dark:text-[#C2C0D6]">
-                        {rule.description}
-                      </p>
+            {/* Expandable Clause Accordion */}
+            <div className="space-y-4">
+              <div className="flex items-baseline justify-between gap-4">
+                <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#1D1F30] dark:text-[#F4F2FA]">
+                  Daftar Klausul
+                </h2>
+                <span className="text-xs text-[#6C6B84] dark:text-[#9190AB]">
+                  Klik judul untuk membaca rincian
+                </span>
+              </div>
+              <div className="divide-y divide-[#E5DFF2] border-y border-[#E5DFF2] dark:divide-[#2D3049] dark:border-[#2D3049]">
+                {(policy?.rulesJson || []).map((rule) => {
+                  const isOpen = openSopRuleId === String(rule.id);
+                  return (
+                    <div key={rule.id}>
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={() =>
+                          setOpenSopRuleId(isOpen ? null : String(rule.id))
+                        }
+                        className="flex w-full items-center justify-between gap-4 py-4 text-left transition-colors hover:text-[#4A497A] cursor-pointer dark:hover:text-[#B9B4F4]"
+                      >
+                        <div className="flex items-baseline gap-4 min-w-0">
+                          <span className="font-mono-tabular text-xs font-semibold text-[#7A639B] shrink-0 dark:text-[#DFBCEF]">
+                            {rule.code}
+                          </span>
+                          <span
+                            className={`text-[15px] text-[#1D1F30] dark:text-[#F4F2FA] ${
+                              isOpen ? 'font-semibold' : 'font-medium'
+                            }`}
+                          >
+                            {rule.title}
+                          </span>
+                        </div>
+                        <ChevronDown
+                          className={`h-4 w-4 shrink-0 text-[#6C6B84] transition-transform duration-150 dark:text-[#9190AB] ${
+                            isOpen ? 'rotate-180 text-[#4A497A] dark:text-[#B9B4F4]' : ''
+                          }`}
+                        />
+                      </button>
+                      {isOpen ? (
+                        <p className="pb-4 pl-10 max-w-3xl text-sm leading-relaxed text-[#4D4C66] dark:text-[#C2C0D6]">
+                          {rule.description}
+                        </p>
+                      ) : null}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-3">
-              <Button onClick={() => setView('HOME')}>Pilih perlengkapan di katalog</Button>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Button onClick={() => setView('HOME')}>Lihat Katalog</Button>
               <Button variant="secondary" onClick={() => setView('TRACKER')}>
-                Lacak &amp; Bayar Penyewaan
+                Lacak &amp; Bayar
               </Button>
             </div>
           </div>
@@ -6032,18 +6061,22 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
       ) : null}
 
       {/* FOOTER */}
-      <footer className="border-t border-[#E5DFF2] bg-[#FAF7FD]/85 backdrop-blur-sm py-6 dark:border-[#2D3049] dark:bg-[#161827]">
-        <div className="flex w-full flex-col sm:flex-row items-center justify-between gap-3 px-4 text-xs text-[#4D4C66] sm:px-6 lg:px-8 xl:px-10 dark:text-[#9190AB]">
-          <p className="font-medium text-[#1D1F30] dark:text-[#F4F2FA]">
-            BUMB RENTAL · Sewa Busana &amp; Perlengkapan Acara (Semarang &amp; Sekitarnya)
-          </p>
-          <div className="flex flex-wrap items-center gap-4">
+      <footer className="mt-6 border-t border-[#E5DFF2] bg-[#FAF7FD]/85 backdrop-blur-sm py-8 dark:border-[#2D3049] dark:bg-[#161827]">
+        <div className="flex w-full flex-col sm:flex-row items-center justify-between gap-4 px-4 text-xs text-[#6C6B84] sm:px-6 lg:px-10 xl:px-12 dark:text-[#9190AB]">
+          <div className="flex items-center gap-2.5">
+            <span className="font-display text-base font-semibold tracking-[0.04em] text-[#1D1F30] dark:text-[#F4F2FA]">
+              BUMB RENTAL
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>Semarang &amp; Sekitarnya</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-6">
             <button
               type="button"
               onClick={() => scrollToSection('cara-sewa-section')}
               className="hover:text-[#1D1F30] hover:underline whitespace-nowrap shrink-0 cursor-pointer dark:hover:text-[#F4F2FA]"
             >
-              Tutorial Sewa
+              Cara Sewa
             </button>
             <button
               type="button"
@@ -6060,7 +6093,7 @@ export function CustomerPortal({ onOpenAdminWorkspace }: CustomerPortalProps) {
               }}
               className="hover:text-[#1D1F30] hover:underline whitespace-nowrap shrink-0 cursor-pointer dark:hover:text-[#F4F2FA]"
             >
-              SOP &amp; Regulasi
+              SOP
             </button>
           </div>
         </div>
